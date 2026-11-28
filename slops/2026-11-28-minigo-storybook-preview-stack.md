@@ -133,7 +133,7 @@ minigo.WithOutput(writer{n: &n})(e)
 
 たとえば、画面描画の途中で `LoadUser` や `Now` のような package-level source function を呼んでいるとする。preview では DB や時計ではなく固定値を返したい。従来なら、interface を挟む、factory を渡す、package 変数に差し替え口を作る、といった設計を本体側に入れる必要があった。
 
-`ReplaceSourceFunc` は package を初期化する前に、対象関数だけを置き換える。script replacement は source declaration と意味的に同じ signature が必要で、Go func や targeted builtin も渡せる。API の境界は明示されている。
+`ReplaceSourceFunc` は package を初期化する前に、対象関数だけを置き換える。script replacement は source declaration と意味的に同じ signature が必要だ。Go func や targeted builtin も渡せるが、こちらは predeclared basic と `error` だけ Go type が一致し、それ以外の source type は `any` として表される source-compatible host type と一致する必要がある。API の境界は明示されている。
 
 - 対象は package-level の non-generic source function
 - method、generic function、host-bound package は対象外
@@ -155,7 +155,7 @@ minigo.WithOutput(writer{n: &n})(e)
 | 対象 | `time.Now` のような host-bound symbol | `app.LoadUser` のような source package の関数 |
 | 残るもの | binding 経由で見える symbol 表。登録し直す場合は他 symbol の維持が必要 | 元の package の型、他の関数、package state |
 | 呼び出しへの効き方 | host binding 経由で解決される interpreted call | source 内の直接呼び出し、package-qualified call、関数値 |
-| 検査 | host symbol の置き換えなので、source declaration との署名検査はない | source declaration と意味的に同じ signature を検査する |
+| 検査 | host symbol の置き換えなので、source declaration との署名検査はない | script function は signature 一致、Go func / targeted builtin は source-compatible host type で検査する |
 | 効かない方向 | `ModeSource` で source 実行される package、compiled host implementation の内部 | host-bound package、method、compiled host implementation の内部 |
 
 つまり `time.Now` の patch は「標準ライブラリや環境の入口を preview 用に制御する」仕組みで、`ReplaceSourceFunc` は「アプリケーション側の source コードに開いた穴を、preview 層から点で塞ぐ」仕組みだ。時計を固定したいなら前者、DB アクセスやアプリ固有の分岐だけを fake にしたいなら後者、という分担になる。両方とも compiled host code の内部までは書き換えない点は共通している。
