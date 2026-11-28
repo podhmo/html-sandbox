@@ -144,6 +144,24 @@ minigo.WithOutput(writer{n: &n})(e)
 
 一方で、これは強い機能なので境界も重要だ。review では session 間で replacement closure が package state を共有する可能性、`any` 越境で script struct が失われる可能性、signature edit 後の refresh、初期化保証などが残課題として整理された。つまり、便利な差し替え口はできたが、「何でも安全に hot patch できる」意味ではない。
 
+## 従来の `time.Now` patch と何が違うのか
+
+ここで「前から `time.Now` も差し替えられたのでは？」という疑問が出る。実際、host binding 層では前から似たことができた。`time` のような標準ライブラリは intrinsic な host package として登録されているので、preview runner が `Engine.Bind` で package を登録し直せば、interpreted code から見える `time.Now` を固定時刻にできる。実装上は `Engine.BoundOf(...).Globals.Set(...)` で 1 symbol だけ書き換えられる場合もあるが、それは host binding の表を触る操作であって、source 関数全般の部分差し替えを保証する API ではない。host binding patch は時計、乱数、外部 I/O のような環境依存を抑える方法として今も有効だ。
+
+ただし、それは source function の部分差し替えではない。レイヤーが違う。
+
+| 観点 | 従来の host binding patch | 今回の `ReplaceSourceFunc` |
+| --- | --- | --- |
+| 対象 | `time.Now` のような host-bound symbol | `app.LoadUser` のような source package の関数 |
+| 残るもの | binding 経由で見える symbol 表。登録し直す場合は他 symbol の維持が必要 | 元の package の型、他の関数、package state |
+| 呼び出しへの効き方 | host binding 経由で解決される interpreted call | source 内の直接呼び出し、package-qualified call、関数値 |
+| 検査 | host symbol の置き換えなので、source declaration との署名検査はない | source declaration と意味的に同じ signature を検査する |
+| 効かない方向 | `ModeSource` で source 実行される package、compiled host implementation の内部 | host-bound package、method、compiled host implementation の内部 |
+
+つまり `time.Now` の patch は「標準ライブラリや環境の入口を preview 用に制御する」仕組みで、`ReplaceSourceFunc` は「アプリケーション側の source コードに開いた穴を、preview 層から点で塞ぐ」仕組みだ。時計を固定したいなら前者、DB アクセスやアプリ固有の分岐だけを fake にしたいなら後者、という分担になる。両方とも compiled host code の内部までは書き換えない点は共通している。
+
+storybook でいえば、固定時刻で描画したい画面には従来の binding patch を使い、`loadUser` だけ固定値にして本物の handler/template を走らせたい画面には `ReplaceSourceFunc` を使う。今回の PR は前者を置き換えたのではなく、足りなかった後者を足した形だ。
+
 ## 4 枚目: 型から表示用 fixture を作れるようにした
 
 [PR #1455](https://github.com/podhmo/minigo/pull/1455) は `x/storybook/fixture` を足した。こちらは利用者から一番見えやすい。
