@@ -1,0 +1,49 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-minigo-storybook-loop.mbtx -- the shape of the preview loop before
+// and after the storybook stack. Position carries the work: the upper
+// lane detours through application build and data preparation, while the
+// lower lane feeds preview-only controls directly into the next render.
+
+fn main {
+  let c = @svg.Canvas(margin=14.0)
+  let friction = c.color(3)
+  let loopc = c.color(0)
+  let control = c.color(5)
+  let base = c.color(1)
+
+  c.text(24.0, 16.0, "before: preview がアプリ準備に引きずられる", size=13.0, opacity=Some(0.75))
+  let e0 = c.box(24.0, 36.0, @svg.Auto, 42.0, label=Some("story / template\nを編集"), size=11.0)
+  let b0 = c.box(190.0, 36.0, @svg.Auto, 42.0, label=Some("アプリ全体を\nbuild / run"), color=friction, width=2.5, size=11.0)
+  let d0 = c.box(380.0, 36.0, @svg.Auto, 42.0, label=Some("表示用データを\n手で用意"), color=friction, width=2.5, size=11.0)
+  let w0 = c.box(570.0, 36.0, @svg.Auto, 42.0, label=Some("ブラウザで\n確認"), size=11.0)
+  c.arrow(c.anchor(e0, @svg.E), c.anchor(b0, @svg.W), color=friction)
+  c.arrow(c.anchor(b0, @svg.E), c.anchor(d0, @svg.W), color=friction)
+  c.arrow(c.anchor(d0, @svg.E), c.anchor(w0, @svg.W), color=friction)
+
+  c.text(24.0, 128.0, "after: preview loop", size=13.0, opacity=Some(0.75))
+  let e1 = c.box(24.0, 150.0, @svg.Auto, 42.0, label=Some("story / template\nを編集"), size=11.0)
+  let r1 = c.box(300.0, 150.0, @svg.Auto, 48.0, label=Some("forked session\nで render"), color=loopc, width=2.5, size=11.0)
+  let w1 = c.box(570.0, 150.0, @svg.Auto, 42.0, label=Some("browser\nreload"), color=loopc, size=11.0)
+  c.arrow(c.anchor(e1, @svg.E), c.anchor(r1, @svg.W), color=loopc, width=2.0)
+  c.arrow(c.anchor(r1, @svg.E), c.anchor(w1, @svg.W), color=loopc, width=2.0)
+  c.arrow(c.anchor(w1, @svg.S), (620.0, 238.0), ends=@svg.Single(@svg.NoHead), color=loopc, dash=Some("4 3"))
+  c.arrow((620.0, 238.0), (72.0, 238.0), ends=@svg.Single(@svg.NoHead), color=loopc, dash=Some("4 3"))
+  c.arrow((72.0, 238.0), c.anchor(e1, @svg.S), color=loopc, dash=Some("4 3"))
+  c.text(180.0, 258.0, "edit → render → reload の loop", size=11.0, opacity=Some(0.7), anchor=@svg.Middle)
+
+  let out = c.box(170.0, 88.0, @svg.Auto, 34.0, label=Some("script writer / policy"), color=control, size=10.5)
+  let rep = c.box(340.0, 88.0, @svg.Auto, 34.0, label=Some("source function\nreplacement"), color=control, size=10.5)
+  let fix = c.box(510.0, 88.0, @svg.Auto, 34.0, label=Some("type-driven\nfixtures"), color=control, size=10.5)
+  c.arrow(c.anchor(out, @svg.S), c.anchor(r1, @svg.N), color=control, dash=Some("3 3"))
+  c.arrow(c.anchor(rep, @svg.S), c.anchor(r1, @svg.N), color=control, dash=Some("3 3"))
+  c.arrow(c.anchor(fix, @svg.S), c.anchor(r1, @svg.N), color=control, dash=Some("3 3"))
+
+  let foundation = c.box(180.0, 276.0, @svg.Auto, 36.0, label=Some("interpreter gaps closed\nminigo test / embedding boundary"), color=base, size=11.0)
+  c.arrow(c.anchor(foundation, @svg.N), (346.0, 238.0), color=base, dash=Some("5 3"))
+  c.text(24.0, 330.0, "schematic: 時間短縮量ではなく、preview loop に入る準備の位置を示す", size=10.5, opacity=Some(0.65))
+
+  println(c.render(label=Some("before the stack, preview preparation detours through application build and manual data; after it, script options, replacement functions and fixtures feed the next render directly")))
+}
