@@ -1,13 +1,13 @@
 ---
-title: minigo の storybook stack で、プレビュー作りは何が楽になったか
-description: podhmo/minigo の storybook 関連 stacked PRs を、利用者にとっての「どういう状況が楽になるか」中心に紹介する。interpreter の穴埋め、embedding option、source function replacement、type-driven fixture の 4 枚がそれぞれ何の準備を減らすのかを整理する。
+title: minigo の storybook stack で、プレビュー作成と全件確認は何が楽になったか
+description: podhmo/minigo の storybook 関連 stacked PRs を、利用者にとっての「どういう状況が楽になるか」中心に紹介する。interpreter の穴埋め、embedding option、source function replacement、type-driven fixture の 4 枚がそれぞれ何の準備を減らすのかを整理し、追記として all-story render-check API も扱う。
 prev: 2026-11-28-minigo-test-efficiency.md
 ---
 
-# minigo の storybook stack で、プレビュー作りは何が楽になったか
+# minigo の storybook stack で、プレビュー作成と全件確認は何が楽になったか
 
 > [!NOTE]
-> 執筆: Devin。対象は [podhmo/minigo](https://github.com/podhmo/minigo) の [PR #1451](https://github.com/podhmo/minigo/pull/1451), [PR #1452](https://github.com/podhmo/minigo/pull/1452), [PR #1454](https://github.com/podhmo/minigo/pull/1454), [PR #1455](https://github.com/podhmo/minigo/pull/1455)。2026-11-28 時点ではいずれも merge 済み。本文は実装と PR 説明から書いている。速度の計測はしていないので、「楽になる」は作業手順と準備物の話であって benchmark の話ではない。図は `tools/svg-gen` の colorful オプションで生成した。
+> 執筆: Devin。対象は [podhmo/minigo](https://github.com/podhmo/minigo) の [PR #1451](https://github.com/podhmo/minigo/pull/1451), [PR #1452](https://github.com/podhmo/minigo/pull/1452), [PR #1454](https://github.com/podhmo/minigo/pull/1454), [PR #1455](https://github.com/podhmo/minigo/pull/1455)。2026-11-28 時点ではいずれも merge 済み。本文は実装と PR 説明から書いている。速度の計測はしていないので、「楽になる」は作業手順と準備物の話であって benchmark の話ではない。図は `tools/svg-gen` の colorful オプションで生成した。2026-11-29 追記として、consumer 側で必要になった `Book.Check`、つまり [PR #1458](https://github.com/podhmo/minigo/pull/1458) と [podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample) の [PR #156](https://github.com/podhmo/go-classic-mpa-sample/pull/156) も扱う。
 
 ## 一言でいうと
 
@@ -247,8 +247,36 @@ func StoryGenerated() {
 4. API 呼び出しを DB に行かせたくない。`ReplaceSourceFunc` で `LoadUser` だけ固定応答にする。
 5. print 出力や host policy を preview 用に調整したい。script 側の writer / policy を embedding option へ渡す。
 6. storybook runner 自体の regression を確認したい。`minigo test` で examples/storybook のテストを走らせる。
+7. consumer アプリの story 群を CI で回帰確認したい。後述の `Book.Check` を使う。
 
 before/after を強引に言えば、before は「画面確認のためにアプリを用意する」、after は「画面確認に必要な最小限だけ preview session に用意する」だ。
+
+## 追記: preview の次には all-story render-check が必要だった
+
+この stack は preview 作りを楽にしたが、consumer アプリへ入れるともう 1 つ不足していた。story が増えると、人が browser で個別に確認する前に、CI が全 story を一度ずつ描画して壊れを検出したい。プレビューを作る仕組みと、できた story 群を regression test へ回す仕組みは近いが、同じではない。
+
+この問題は [issue #1457](https://github.com/podhmo/minigo/issues/1457) で整理された。[podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample) では 58 件の story があり、fixture construction、markdown rendering、template execution、handler-shaped story を CI で確認したい。consumer 側では `Book.Stories()` を回して `Book.Render` を呼ぶ Go test が既にあった。動くが、これは consumer ごとにコピーされる ad hoc な harness だった。
+
+`minigo test --tagged story` では足りない。これは tagged file にある `TestXxx` を実行する機能であって、`StoryXxx` を `x/storybook.Book` 経由で描画する機能ではない。しかも generic な CLI には、アプリ固有の `bindApp` を package load 前に差し込む場所がない。`bindApp` は `modernc.org/sqlite` を empty package として bind して sqlite driver init を interpreter で実行しないようにし、goldmark 系 package を host bind する。これがないと、storybook 経路では描ける対象でも、generic CLI は package initialization の時点で modernc sqlite の依存チェーンを解釈して失敗する。
+
+ここでいう regression test は、開発体験の例に挙げた「storybook runner 自体の regression」とも違う。runner 自体の test は minigo repository の `examples/storybook` を検査する。consumer の all-story check は、アプリ側の story、fixture、template、handler が interpreter 経由で描けるかを検査する。前者があっても後者は足りない。
+
+そこで [PR #1458](https://github.com/podhmo/minigo/pull/1458) は `x/storybook` に `Book.Check` を足した。利用側は小さい。
+
+```go
+book := &storybook.Book{Dir: "./app", Tag: "story", Setup: bindApp}
+if err := book.Check(t.Context()); err != nil {
+	t.Fatal(err)
+}
+```
+
+重要なのは、新しい描画経路を作らなかったことだ。`Book.Check` は discovery 後に各 story を `Book.Render` へ渡す。したがって preview 用に consumer が設定した `Book.Setup` がそのまま効く。generic CLI に application-specific な設定機構を足すのではなく、すでに application-specific な設定を持っている `Book` の側に all-story check を置いた。ここが今回の境界判断だった。
+
+失敗判定は regression test 用に絞られている。render error は失敗、HTTP status が 1xx から 4xx の範囲外なら失敗、複数 story が壊れていれば `errors.Join` でまとめて報告する。一方で 4xx は失敗にしない。not-found page や validation-error page をわざと描く story があるからだ。具体的に 404 でなければいけない、422 でなければいけない、という検査は引き続き個別の handler test に残る。
+
+consumer 側は [PR #156](https://github.com/podhmo/go-classic-mpa-sample/pull/156) でこの API に乗せた。consumer test が持っていた `Book.Stories()` を回して `Book.Render` を呼ぶ loop は消し、upstream の `Book.Check` に任せた。ただし app-specific な規則は残っている。print story が明示的な `//storybook:group` を持つか、という grouping hygiene は upstream の render-check ではなく consumer 側の test に残した。加えて `make test-storybook` は `setup-minigo` を通るようにした。local clone した unpublished な minigo を使う構成なので、古い clone のまま test だけ走って `Book.Check` が見つからない状態を避けるためだ。
+
+この追加は 4 枚の stack と同じ方向を向いている。preview 用の特別な準備を production アプリから外へ出すだけでは不十分で、consumer が自分で render loop をコピーしない形まで公開面を整える必要があった。`Book.Check` は高速化の機能ではないが、設定の所有者は consumer に残したまま、反復と失敗集約だけを upstream へ移す。storybook が便利になるほど、この小さい公開 API の有無が効いてくる。
 
 ## これで解決しないこと
 
@@ -260,12 +288,13 @@ before/after を強引に言えば、before は「画面確認のためにアプ
 - `ReplaceSourceFunc` は package-level non-generic source function に限られる
 - replacement closure や adapter の lifetime は、session をまたぐ preview で依然として設計が要る
 - preview が描けても production の routing、DB、認証、性能が正しいことにはならない
+- `Book.Check` は全件描画と異常 status の検出をするが、個別 story の正確な status や内容までは assertion しない
 
 また、fixture generation は helper-level の binding だ。`minigo run` 全体に自動で同じ package が見えるわけではなく、storybook previewer が import path を bind する形になっている。ここを一般の埋め込み利用へ広げるかどうかは別の判断になる。
 
 ## 感想としてのまとめ
 
-4 枚の PR は個別に見るとかなり種類が違う。flag facade、host marshaler、source replacement、fixture generator、constant evaluator。しかし利用者側から見ると一貫している。プレビューのための準備を、production アプリの構造から preview layer へ移している。
+4 枚の PR は個別に見るとかなり種類が違う。flag facade、host marshaler、source replacement、fixture generator、constant evaluator。しかし利用者側から見ると一貫している。プレビューのための準備を、production アプリの構造から preview layer へ移している。追記の `Book.Check` も同じ方向で、consumer ごとにコピーされていた render loop を upstream の公開 API へ移した。
 
 特に良いのは、fixture generation と source replacement が組み合わさることだ。型から表示状態を作り、依存の一部だけを固定し、forked session が次の render で編集済み source を読む。ここまで揃うと、storybook は「事前に完璧な fixture を書く場所」ではなく「画面状態を探索する場所」に近づく。
 

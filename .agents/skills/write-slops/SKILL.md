@@ -160,10 +160,11 @@ when asking an agent to create several files.
 After writing — an article member or the Markdown for `/preview` — pass the
 result through `tools/slops-fmt`, which fixes the two artifacts that keep
 slipping in: stray `*` emphasis is unwrapped, and an unlabelled fence whose
-body starts with `<svg` gains the `svg` label. From the repository root,
-`go run ./tools/slops-fmt` reads stdin and writes to stdout (pipe a draft
-through it before pasting into `/preview`), and `go run ./tools/slops-fmt
--w <file or dir>` rewrites article files in place.
+body starts with `<svg` gains the `svg` label. The tool is its own Go module:
+from the repository root, `cd tools/slops-fmt && go run .` reads stdin and
+writes to stdout (pipe a draft through it before pasting into `/preview`),
+and `cd tools/slops-fmt && go run . -w ../../slops/<file-or-dir>` rewrites
+article files in place.
 
 A literal `*` belongs in a `code span`; to keep an intentionally
 unlabelled fence unlabelled, as a counterexample does, start its body
