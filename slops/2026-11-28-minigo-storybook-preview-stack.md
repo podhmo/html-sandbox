@@ -43,10 +43,10 @@ func StoryHttpUser(w http.ResponseWriter, r *http.Request) // handler 型
 <rect x="24" y="36" width="128.79999999999998" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
 <text x="88.39999999999999" y="49.85" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">story / template</text>
 <text x="88.39999999999999" y="64.15" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">を編集</text>
-<rect x="190" y="36" width="98.55" height="42" rx="8" fill="none" stroke="#D55E00" stroke-width="1.5"/>
+<rect x="190" y="36" width="98.55" height="42" rx="8" fill="none" stroke="#D55E00" stroke-width="2.5"/>
 <text x="239.275" y="49.85" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">アプリ全体を</text>
 <text x="239.275" y="64.15" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">build / run</text>
-<rect x="380" y="36" width="109" height="42" rx="8" fill="none" stroke="#D55E00" stroke-width="1.5"/>
+<rect x="380" y="36" width="109" height="42" rx="8" fill="none" stroke="#D55E00" stroke-width="2.5"/>
 <text x="434.5" y="49.85" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">表示用データを</text>
 <text x="434.5" y="64.15" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">手で用意</text>
 <rect x="570" y="36" width="87" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>

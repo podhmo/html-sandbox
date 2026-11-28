@@ -16,8 +16,8 @@ fn main {
 
   c.text(24.0, 16.0, "before: preview がアプリ準備に引きずられる", size=13.0, opacity=Some(0.75))
   let e0 = c.box(24.0, 36.0, @svg.Auto, 42.0, label=Some("story / template\nを編集"), size=11.0)
-  let b0 = c.box(190.0, 36.0, @svg.Auto, 42.0, label=Some("アプリ全体を\nbuild / run"), color=friction, size=11.0)
-  let d0 = c.box(380.0, 36.0, @svg.Auto, 42.0, label=Some("表示用データを\n手で用意"), color=friction, size=11.0)
+  let b0 = c.box(190.0, 36.0, @svg.Auto, 42.0, label=Some("アプリ全体を\nbuild / run"), color=friction, width=2.5, size=11.0)
+  let d0 = c.box(380.0, 36.0, @svg.Auto, 42.0, label=Some("表示用データを\n手で用意"), color=friction, width=2.5, size=11.0)
   let w0 = c.box(570.0, 36.0, @svg.Auto, 42.0, label=Some("ブラウザで\n確認"), size=11.0)
   c.arrow(c.anchor(e0, @svg.E), c.anchor(b0, @svg.W), color=friction)
   c.arrow(c.anchor(b0, @svg.E), c.anchor(d0, @svg.W), color=friction)
