@@ -1,0 +1,56 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-minigo-fixture-states.mbtx -- four display states generated from
+// the same type. The small cards imitate one list-like view: empty space,
+// one row, crowded rows, and wrapping long text are visible as spatial
+// differences rather than as names in a table.
+
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+  let card_w = 150.0
+  let card_h = 150.0
+  let gap = 28.0
+
+  let card = fn(x : Double, y : Double, title : String, color : String) -> @svg.Shape {
+    let outer = c.box(x, y, @svg.Fixed(card_w), card_h, rx=8.0, color=color, width=2.0)
+    c.text(x + card_w / 2.0, y - 9.0, title, anchor=@svg.Middle, size=12.0)
+    outer
+  }
+
+  // Empty: the type is present, but no generated content occupies it.
+  let y = 28.0
+  let e = card(10.0, y, "Empty[T]", c.color(0))
+  ignore(c.rect(e.x + 24.0, e.y + 42.0, card_w - 48.0, 54.0, dash=Some("4 4"), color=c.color(0), opacity=Some(0.55)))
+  c.text(e.x + card_w / 2.0, e.y + 70.0, "zero value", anchor=@svg.Middle, central=true, size=10.0, opacity=Some(0.55))
+
+  // Minimal: one small item is enough to see spacing and alignment.
+  let x1 = 10.0 + card_w + gap
+  let m = card(x1, y, "Minimal[T]", c.color(1))
+  ignore(c.rect(m.x + 16.0, m.y + 24.0, card_w - 32.0, 16.0, rx=4.0, fill=c.color(1), fill_opacity=Some(0.22), color=c.color(1)))
+  ignore(c.rect(m.x + 16.0, m.y + 52.0, card_w - 54.0, 14.0, rx=4.0, fill=c.color(1), fill_opacity=Some(0.14), color=c.color(1), width=1.0))
+  ignore(c.rect(m.x + 16.0, m.y + 76.0, card_w - 78.0, 14.0, rx=4.0, fill=c.color(1), fill_opacity=Some(0.10), color=c.color(1), width=1.0))
+
+  // Maximal: repeated full-width bars make density and overflow pressure visible.
+  let x2 = x1 + card_w + gap
+  let mx = card(x2, y, "Maximal[T]", c.color(3))
+  for i in [0, 1, 2, 3] {
+    let yy = mx.y + 20.0 + i.to_double() * 27.0
+    ignore(c.rect(mx.x + 12.0, yy, card_w - 24.0, 18.0, rx=4.0, fill=c.color(3), fill_opacity=Some(0.16), color=c.color(3), width=1.2))
+    ignore(c.rect(mx.x + 18.0, yy + 5.0, card_w - 48.0 - i.to_double() * 11.0, 7.0, rx=3.0, fill=c.color(3), fill_opacity=Some(0.40), color=c.color(3), width=0.8))
+  }
+
+  // LongText: the same content width becomes several ragged lines.
+  let x3 = x2 + card_w + gap
+  let lt = card(x3, y, "LongText[T]", c.color(5))
+  let widths = [112.0, 118.0, 96.0, 122.0, 74.0]
+  for i, w in widths {
+    ignore(c.rect(lt.x + 16.0, lt.y + 22.0 + i.to_double() * 22.0, w, 12.0, rx=4.0, fill=c.color(5), fill_opacity=Some(0.16), color=c.color(5), width=1.0))
+  }
+
+  c.text(10.0, y + card_h + 28.0, "同じ型から、empty / typical / crowded / wrapping の確認開始点を作る", size=11.5, opacity=Some(0.75))
+  c.text(10.0, y + card_h + 46.0, "schematic: 実際の生成値ではなく、4 mode が開く画面状態の違い", size=10.5, opacity=Some(0.65))
+
+  println(c.render(label=Some("Empty, Minimal, Maximal and LongText fixture modes shown as four spatially different cards")))
+}
