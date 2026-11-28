@@ -1,13 +1,13 @@
 ---
-title: minigo test を速くしたとき、何を共有し、何を分け、何を公開したか
-description: minigo test の in-process 化と difffuzz 並列化で何が速くなったのか、なぜ速くなったのか、どこに使えてどこに使えないのかを整理する。shared state にすると速いが意味が変わる、という当たり前で厄介な境界と、tagged オプションの余談、その先で必要になった storybook render-check API。
+title: minigo test を速くしたとき、何を共有し何を分けたか
+description: minigo test の in-process 化と difffuzz 並列化で何が速くなったのか、なぜ速くなったのか、どこに使えてどこに使えないのかを整理する。shared state にすると速いが意味が変わる、という当たり前で厄介な境界と、tagged オプションの余談。
 prev: 2026-11-27-svg-gen-figure-docs-required.md
 ---
 
-# minigo test を速くしたとき、何を共有し、何を分け、何を公開したか
+# minigo test を速くしたとき、何を共有し何を分けたか
 
 > [!NOTE]
-> 執筆: Devin。本文の計測部分の対象は [podhmo/minigo](https://github.com/podhmo/minigo) の [PR #1447](https://github.com/podhmo/minigo/pull/1447) と [PR #1449](https://github.com/podhmo/minigo/pull/1449)。計測値は [PR #1449](https://github.com/podhmo/minigo/pull/1449) に記録したローカル実行で、厳密な benchmark ではなく実行形態の比較として読む。図は `tools/svg-gen` の colorful オプションで生成した。2026-11-29 追記として、tagged オプションだけでは足りなかった storybook render-check API、つまり [PR #1458](https://github.com/podhmo/minigo/pull/1458) と consumer 側の [PR #156](https://github.com/podhmo/go-classic-mpa-sample/pull/156) も扱う。
+> 執筆: Devin。対象は [podhmo/minigo](https://github.com/podhmo/minigo) の [PR #1447](https://github.com/podhmo/minigo/pull/1447) と [PR #1449](https://github.com/podhmo/minigo/pull/1449)。2026-11-28時点ではいずれも open。計測値は [PR #1449](https://github.com/podhmo/minigo/pull/1449) に記録したローカル実行で、厳密な benchmark ではなく実行形態の比較として読む。図は `tools/svg-gen` の colorful オプションで生成した。
 
 ## 依頼と前提
 
@@ -196,40 +196,11 @@ difffuzz は host `go` の出力と比較する differential test なので、�
 
 つまり `--tags` は「世界を変える」フラグ、`--tagged` は「世界を変えたうえで、その世界にだけある test を選ぶ」フラグだ。go test にない機能なので名前を分けたのは正しいと思う。混ぜると、build tag を足しただけなのに untagged test が走らない、という驚きが出る。
 
-## 追記: tagged だけでは足りず、render-check API が必要だった
-
-この tagged の話には続きがあった。`--tagged` は「どの `TestXxx` を選ぶか」を解決するが、storybook の regression test に必要なのはそれだけではなかった。実際の consumer が必要としていたのは、tag 付き test 関数の選択ではなく、consumer が組み立てた `storybook.Book` を使って、発見された `StoryXxx` をすべて 1 回ずつ render する API だった。
-
-これは [issue #1457](https://github.com/podhmo/minigo/issues/1457) で整理された。[podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample) では 58 件の story があり、fixture construction、markdown rendering、template execution、handler-shaped story を CI で壊れていないか見たい。ところが `minigo test --tagged story` は tagged file にある `TestXxx` を実行するだけで、`StoryXxx` を `x/storybook.Book` 経由で描画するわけではない。しかも generic な CLI には、アプリ固有の `bindApp` を package load 前に差し込む場所がない。
-
-この `bindApp` は実質的な依存だった。例えば `modernc.org/sqlite` を empty package として bind し、sqlite driver の init を interpreter で実行しないようにする。goldmark 系の package も host bind する。これがないと、storybook として描けるはずの対象でも、generic CLI から package initialization を始めた時点で modernc sqlite の依存チェーンを解釈して失敗する。つまり `--tagged` は test selection の機能であって、application embedding の機能ではなかった。
-
-そこで [PR #1458](https://github.com/podhmo/minigo/pull/1458) では `x/storybook` に `Book.Check` を足した。形は小さい。
-
-```go
-book := &storybook.Book{Dir: "./app", Tag: "story", Setup: bindApp}
-if err := book.Check(t.Context()); err != nil {
-	t.Fatal(err)
-}
-```
-
-重要なのは、新しい描画経路を作らなかったことだ。`Book.Check` は discovery 後に各 story を `Book.Render` へ渡す。したがって preview 用に consumer が設定した `Book.Setup` がそのまま効く。`minigo test` の CLI に application-specific な設定機構を足すのではなく、すでに application-specific な設定を持っている `Book` の側に all-story check を置いた、というのが今回の判断だった。
-
-失敗判定も regression test 用に絞られている。render error は失敗、HTTP status が 1xx から 4xx の範囲外なら失敗、複数 story が壊れていれば `errors.Join` でまとめて報告する。一方で 4xx は失敗にしない。not-found page や validation-error page をわざと描く story があるからだ。具体的に 404 でなければいけない、422 でなければいけない、という検査は引き続き個別の handler test に残る。
-
-consumer 側は [PR #156](https://github.com/podhmo/go-classic-mpa-sample/pull/156) でこの API に乗せた。もともと consumer test が持っていた `Book.Stories()` を回して `Book.Render` を呼ぶ loop は消し、upstream の `Book.Check` に任せた。ただし app-specific な規則は残っている。print story が明示的な `//storybook:group` を持つか、という grouping hygiene は upstream の render-check ではなく consumer 側の test に残した。加えて `make test-storybook` は `setup-minigo` を通るようにした。local clone した unpublished な minigo を使う構成なので、古い clone のまま test だけ走って `Book.Check` が見つからない、という状態を避けるためだ。
-
-効率化の記事に重ねると少し話がずれるように見えるが、ここは同じ境界の話だと思う。速くする話では「何を共有し、何を分けるか」が重要だった。今回は「どこに API を置くか」が重要だった。`minigo test` を速くできても、generic CLI からはアプリ固有の host binding を表現できない。逆に `Book.Check` は高速化の機能ではないが、consumer がすでに持っている設定を壊さずに regression test へ使える。必要だったのは実行速度そのものではなく、埋め込み利用でも consumer の設定を失わない公開面だった。
-
-なお、[storybook stack の記事](2026-11-28-minigo-storybook-preview-stack.md) は preview を作りやすくする stack を扱った。今回の `Book.Check` はその preview 作りの話というより、できた story 群を CI で全件描画確認できるようにする話だ。preview layer が便利になるほど、consumer 側に同じ render loop を持たせない公開 API も必要になる。
-
 ## 残っている境界
 
 現時点でも、`minigo test` は go test の完全互換ではない。external test package、Example output、Fuzz、TestMain、benchmark 実行はこれからの領域だ。timeout も interpreter の制御下にある実行には効くが、process 死亡を見ない任意の host blocking call までは保証しない。
 
 それでも今回の効率化で分かったのは、速くする前に「もとの実行形態が何を隔離していたか」を書き出す必要がある、ということだ。process-per-test は遅いが、隔離の意味がはっきりしている。in-process session はその意味を残せるところでは強い。difffuzz の並列化も同じで、独立な fixture にだけ適用すれば速い。逆に、意味を壊す共有をすればもっと速くできるが、それは test の価値を下げる。
-
-公開面でも同じことが言える。consumer が自分で render loop をコピーしている状態は、便利な内部機能があっても利用者向けの境界としては未完成だった。`Book.Check` は小さい API だが、設定の所有者は consumer に残したまま、反復と失敗集約だけを upstream へ移す。速さと同じく、API も「どこまで共有し、どこからは利用者側の責任か」を決める話だった。
 
 ## 確認したもの
 
@@ -238,7 +209,5 @@ consumer 側は [PR #156](https://github.com/podhmo/go-classic-mpa-sample/pull/1
 - `docs/sketch/ja/exploration-minigo-test.md` の `minigo test` 設計、`--tags` / `--tagged` の分離
 - `internal/testrun/run.go` / `internal/testrun/scan_gate.go` / `difffuzz_test.go` / `tools/tmpltests` の実装
 - `make format`、`make lint`、`make test`、対象 race test、[PR #1449](https://github.com/podhmo/minigo/pull/1449) の CI 4 件
-- 追記部分: [issue #1457](https://github.com/podhmo/minigo/issues/1457)、[PR #1458](https://github.com/podhmo/minigo/pull/1458)、`x/storybook/check.go`、`examples/storybook/README.md`
-- consumer 側: [PR #156](https://github.com/podhmo/go-classic-mpa-sample/pull/156)、`cmd/storybook/book_test.go`、`docs/ja/decisions.md`、`Makefile`
 
 この記事自体の図は `tools/svg-gen/examples/fig-minigo-test-speed.mbtx` と `tools/svg-gen/examples/fig-minigo-test-isolation.mbtx` から生成した。
