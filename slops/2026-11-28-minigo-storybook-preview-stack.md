@@ -7,7 +7,7 @@ prev: 2026-11-28-minigo-test-efficiency.md
 # minigo の storybook stack で、プレビュー作りは何が楽になったか
 
 > [!NOTE]
-> 執筆: Devin。対象は [podhmo/minigo](https://github.com/podhmo/minigo) の [PR #1451](https://github.com/podhmo/minigo/pull/1451), [PR #1452](https://github.com/podhmo/minigo/pull/1452), [PR #1454](https://github.com/podhmo/minigo/pull/1454), [PR #1455](https://github.com/podhmo/minigo/pull/1455)。2026-11-28 時点ではいずれも open で、CI と Devin Review は通過しているが merge はまだ。本文は実装と PR 説明から書いている。速度の計測はしていないので、「楽になる」は作業手順と準備物の話であって benchmark の話ではない。図は `tools/svg-gen` の colorful オプションで生成した。
+> 執筆: Devin。対象は [podhmo/minigo](https://github.com/podhmo/minigo) の [PR #1451](https://github.com/podhmo/minigo/pull/1451), [PR #1452](https://github.com/podhmo/minigo/pull/1452), [PR #1454](https://github.com/podhmo/minigo/pull/1454), [PR #1455](https://github.com/podhmo/minigo/pull/1455)。2026-11-28 時点ではいずれも merge 済み。本文は実装と PR 説明から書いている。速度の計測はしていないので、「楽になる」は作業手順と準備物の話であって benchmark の話ではない。図は `tools/svg-gen` の colorful オプションで生成した。
 
 ## 一言でいうと
 
