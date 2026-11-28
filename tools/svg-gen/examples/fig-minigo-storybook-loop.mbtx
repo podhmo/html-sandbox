@@ -32,7 +32,7 @@ fn main {
   c.arrow(c.anchor(w1, @svg.S), (620.0, 238.0), ends=@svg.Single(@svg.NoHead), color=loopc, dash=Some("4 3"))
   c.arrow((620.0, 238.0), (72.0, 238.0), ends=@svg.Single(@svg.NoHead), color=loopc, dash=Some("4 3"))
   c.arrow((72.0, 238.0), c.anchor(e1, @svg.S), color=loopc, dash=Some("4 3"))
-  c.text(346.0, 258.0, "edit → render → reload の loop", size=11.0, opacity=Some(0.7), anchor=@svg.Middle)
+  c.text(180.0, 258.0, "edit → render → reload の loop", size=11.0, opacity=Some(0.7), anchor=@svg.Middle)
 
   let out = c.box(170.0, 88.0, @svg.Auto, 34.0, label=Some("script writer / policy"), color=control, size=10.5)
   let rep = c.box(340.0, 88.0, @svg.Auto, 34.0, label=Some("source function\nreplacement"), color=control, size=10.5)

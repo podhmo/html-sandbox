@@ -70,7 +70,7 @@ func StoryHttpUser(w http.ResponseWriter, r *http.Request) // handler 型
 <path d="M607.9806852911445 194.88978739903703 L619.1943147088555 235.11021260096297" fill="none" stroke="#3B82C4" stroke-width="1.5" stroke-dasharray="4 3"/>
 <path d="M617 238 L75 238" fill="none" stroke="#3B82C4" stroke-width="1.5" stroke-dasharray="4 3"/>
 <path d="M73.00745243988159 235.1742187661858 L87.3925475601184 194.8257812338142" fill="none" stroke="#3B82C4" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M88.18499490612284 204.66318572909702 L87.3925475601184 194.8257812338142 L80.55538557482443 201.94306414141673" fill="none" stroke="#3B82C4" stroke-width="1.5" stroke-dasharray="4 3"/>
-<text x="346" y="258" font-size="11" text-anchor="middle" fill="currentColor" opacity="0.7">edit → render → reload の loop</text>
+<text x="180" y="258" font-size="11" text-anchor="middle" fill="currentColor" opacity="0.7">edit → render → reload の loop</text>
 <rect x="170" y="88" width="159.05000000000007" height="34" rx="8" fill="none" stroke="#56B4E9" stroke-width="1.5"/>
 <text x="249.52500000000003" y="105" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">script writer / policy</text>
 <rect x="340" y="88" width="118.62500000000001" height="34" rx="8" fill="none" stroke="#56B4E9" stroke-width="1.5"/>
