@@ -8,6 +8,7 @@ let site : @site.Site = @content.site(
 ///|
 /// bench renders /, or the largest page when big is 1, and returns the
 /// body's length, without sending anything to the host.
+#export_name("bench")
 pub fn bench(big : Int32) -> Int32 {
   let p = if big == 1 { "/docs/sketch/ja/moonbit-modernize" } else { "/" }
   site.render(p).body.text().length()

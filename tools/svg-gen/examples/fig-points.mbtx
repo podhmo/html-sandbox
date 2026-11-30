@@ -1,19 +1,22 @@
 ---
-import { "podhmo/svg-gen" @svg }
+import {
+  "podhmo/svg-gen" @svg,
+}
 ---
 
 // fig-points.mbtx -- P0: the article's whole input is ten unlabeled
 // points. Every later figure reuses this set (geom.mbt sites).
 
+///|
 fn main {
+  let label = "the shared input: ten points, no structure yet"
   let c = @svg.Canvas()
+  c.raw("<desc>\{label}</desc>")
   for p in @svg.sites {
     c.raw(
       "<circle cx=\"\{p.0}\" cy=\"\{p.1}\" r=\"3.5\" fill=\"currentColor\"/>",
       covered=[p],
     )
   }
-  println(
-    c.render(label=Some("the shared input: ten points, no structure yet")),
-  )
+  println(c.render(label=Some(label)))
 }

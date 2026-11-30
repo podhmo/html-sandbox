@@ -7,6 +7,7 @@
 ///|
 /// render turns src into the article of the page it would become, as an
 /// HTML fragment, for the browser to call.
+#export_name("render")
 pub fn render(src : String, files : String) -> String {
   let list = []
   for f in files.split("\n") {

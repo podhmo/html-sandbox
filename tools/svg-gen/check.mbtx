@@ -582,8 +582,12 @@ async fn check(file : String) -> Unit {
     }
   }
 
-  if text_count == 0 {
-    report(Warn, file, "no <text> elements; labels will not be searchable")
+  if text_count == 0 && !svg.contains("<desc>") {
+    report(
+      Warn,
+      file,
+      "no <text> or <desc> elements; labels will not be searchable or accessible",
+    )
   }
   let off : Array[String] = []
   for c, _ in colors {

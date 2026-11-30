@@ -32,7 +32,7 @@ fn main {
   let mean = fn(a : Array[Double]) {
     a.fold(init=0.0, fn(acc, v) { acc + v }) / a.length().to_double()
   }
-  let drop = ((1.0 - mean(p90[8:].to_array()) / mean(p90[0:8].to_array())) *
+  let drop = ((1.0 - mean(p90[8:].to_owned()) / mean(p90[0:8].to_owned())) *
   100.0).round()
   let drop_i = drop.to_int64()
 

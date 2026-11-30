@@ -26,6 +26,7 @@ fn load(base : String) -> Result[@site.Site, String] {
 ///|
 /// serve answers a request with JS strings in and out, returning the
 /// response as "status\nname\tvalue\n...\n\n" followed by the body.
+#export_name("serve")
 pub fn serve(
   base : String,
   verb : String,

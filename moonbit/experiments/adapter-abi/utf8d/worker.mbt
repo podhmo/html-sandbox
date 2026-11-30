@@ -39,6 +39,7 @@ fn write8(at : Int32, s : String) -> Int32 {
 }
 
 ///|
+#export_name("serve")
 pub fn serve(n : Int32) -> Int32 {
   let req = @utf8.decode(Bytes::makei(n, i => load8(i).to_byte())) catch {
     _ => ""

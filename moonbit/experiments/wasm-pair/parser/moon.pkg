@@ -1,3 +1,5 @@
+pkgtype(kind: "foreign_library")
+
 import {
   "podhmo/html-sandbox/pkg/tinymarkdown",
 }
@@ -5,5 +7,5 @@ import {
 supported_targets = "+wasm-gc"
 
 options(
-  link: { "wasm-gc": { "exports": [ "parse" ], "use-js-builtin-string": true } },
+  link: { "wasm-gc": { "use-js-builtin-string": true } },
 )

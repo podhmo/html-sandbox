@@ -51,6 +51,7 @@ let app : @http.Router = {
 }
 
 ///|
+#export_name("serve")
 pub fn serve(id : Int32, n : Int32) -> Unit {
   host_done(id, @wasm.handle(n, req => app.serve(req)))
 }

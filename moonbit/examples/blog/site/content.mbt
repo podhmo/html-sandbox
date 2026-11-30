@@ -563,7 +563,7 @@ pub fn load_docs(
       if emitted.contains(bundle_dir) {
         continue
       }
-      emitted.add(bundle_dir)
+      emitted.insert(bundle_dir)
       let p = bundle_dir.strip_suffix(".md").unwrap_or(bundle_dir)
       let p = p.strip_prefix("docs/").unwrap_or(p).to_owned()
       if seen.get(p) is Some(prev) {
@@ -717,7 +717,7 @@ fn order_docs(docs : Array[Doc], src : String) -> Array[Doc] raise LoadError {
           message="\{metadata_file}: docs.\{key}: \{s.escape()} is listed twice",
         )
       }
-      listed.add(i)
+      listed.insert(i)
       picked.push(docs[i])
     }
     picked

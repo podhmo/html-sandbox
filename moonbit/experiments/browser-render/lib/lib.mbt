@@ -5,6 +5,7 @@
 
 ///|
 /// render turns Markdown into an HTML fragment, for the browser to call.
+#export_name("render")
 pub fn render(md : String) -> String {
   let doc = @tinymarkdown.parse(md)
   @el.render_html(@picoel.article(blocks(doc.children)))

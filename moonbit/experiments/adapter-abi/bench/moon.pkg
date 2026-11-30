@@ -1,10 +1,8 @@
+pkgtype(kind: "foreign_library")
+
 import {
   "podhmo/html-sandbox/examples/blog/site",
   "podhmo/adapter-abi/content",
 }
 
 supported_targets = "+wasm-gc"
-
-options(
-  link: { "wasm-gc": { "exports": [ "bench" ] } },
-)

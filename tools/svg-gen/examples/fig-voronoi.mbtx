@@ -1,16 +1,21 @@
 ---
-import { "podhmo/svg-gen" @svg }
+import {
+  "podhmo/svg-gen" @svg,
+}
 ---
 
 // fig-voronoi.mbtx -- V2: the completed Voronoi diagram of the shared
 // set. Dashed cells, one featured cell washed; unbounded cells
 // belong to convex-hull sites (asserted).
 
+///|
 fn main {
+  let label = "the Voronoi diagram: every point of the plane assigned to its nearest site"
   let s = @svg.sites
   let tris = @svg.delaunay(s)
   let clip = (0.0, 0.0, 230.0, 230.0)
   let c = @svg.Canvas()
+  c.raw("<desc>\{label}</desc>")
   let col_vor = c.color(1)
 
   // Unbounded cells: boundary Delaunay edges (one adjacent triangle)
@@ -23,7 +28,7 @@ fn main {
     }
   }
 
-  for seg in @svg.voronoi_segments(s, tris=tris, rect=clip) {
+  for seg in @svg.voronoi_segments(s, tris~, rect=clip) {
     c.line(seg.0, seg.1, dash=Some("4 3"), width=1.5, color=col_vor)
   }
 
@@ -43,7 +48,5 @@ fn main {
     )
   }
 
-  println(
-    c.render(label=Some("the Voronoi diagram: every point of the plane assigned to its nearest site")),
-  )
+  println(c.render(label=Some(label)))
 }

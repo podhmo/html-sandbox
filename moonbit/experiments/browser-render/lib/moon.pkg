@@ -1,3 +1,5 @@
+pkgtype(kind: "foreign_library")
+
 import {
   "podhmo/html-sandbox/pkg/el",
   "podhmo/html-sandbox/pkg/picoel",
@@ -7,7 +9,7 @@ import {
 options(
   link: {
     // The baseline: the same render through the JS that MoonBit generates.
-    "js": { "exports": [ "render" ], "format": "esm" },
-    "wasm-gc": { "exports": [ "render" ], "use-js-builtin-string": true },
+    "js": { "format": "esm" },
+    "wasm-gc": { "use-js-builtin-string": true },
   },
 )

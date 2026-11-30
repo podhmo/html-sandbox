@@ -1,8 +1,8 @@
 ---
 import {
   "podhmo/svg-gen" @svg,
-  "moonbitlang/core/math" @math,
-  "moonbitlang/core/double" @double,
+  "moonbitlang/core/math",
+  "moonbitlang/core/double",
 }
 ---
 
@@ -12,7 +12,9 @@ import {
 // orange) for the shared point set in geom.mbt. Asserts the claims
 // the figure illustrates: every circumcircle is empty, T = 2n-2-h.
 
+///|
 fn main {
+  let label = "Delaunay triangulation (solid) and its dual Voronoi diagram (dashed); one empty circumcircle shown"
   let s = @svg.sites
   let tris = @svg.delaunay(s)
   let centers = tris.map(fn(t) { @svg.circum(s[t.0], s[t.1], s[t.2]).o })
@@ -33,13 +35,20 @@ fn main {
   }
 
   let c = @svg.Canvas()
+  c.raw("<desc>\{label}</desc>")
   let col_dt = c.color(0) // Delaunay: solid blue
   let col_vor = c.color(1) // Voronoi: dashed orange
   let bsize = 230.0 // clip box for Voronoi rays (figure bounds)
   for entry in @svg.edge_adjacency(tris) {
     let (ea, eb, t) = entry
     if t.length() == 2 {
-      c.line(centers[t[0]], centers[t[1]], dash=Some("4 3"), opacity=Some(0.8), color=col_vor)
+      c.line(
+        centers[t[0]],
+        centers[t[1]],
+        dash=Some("4 3"),
+        opacity=Some(0.8),
+        color=col_vor,
+      )
     } else {
       // ray from the single center along the edge's perpendicular
       // bisector, away from the triangle's third vertex.
@@ -63,10 +72,26 @@ fn main {
       let o = centers[t[0]]
       let far : @svg.Point = (o.0 + dir.0 * bsize, o.1 + dir.1 * bsize)
       let cand = [
-        if far.0 > 0.0 { bsize / far.0 } else { @double.infinity },
-        if far.0 < 0.0 { -20.0 / far.0 } else { @double.infinity },
-        if far.1 > 0.0 { bsize / far.1 } else { @double.infinity },
-        if far.1 < 0.0 { -20.0 / far.1 } else { @double.infinity },
+        if far.0 > 0.0 {
+          bsize / far.0
+        } else {
+          @double.infinity
+        },
+        if far.0 < 0.0 {
+          -20.0 / far.0
+        } else {
+          @double.infinity
+        },
+        if far.1 > 0.0 {
+          bsize / far.1
+        } else {
+          @double.infinity
+        },
+        if far.1 < 0.0 {
+          -20.0 / far.1
+        } else {
+          @double.infinity
+        },
       ]
       let mut tt = @double.infinity
       for v in cand {
@@ -106,7 +131,5 @@ fn main {
     )
   }
 
-  println(
-    c.render(label=Some("Delaunay triangulation (solid) and its dual Voronoi diagram (dashed); one empty circumcircle shown")),
-  )
+  println(c.render(label=Some(label)))
 }

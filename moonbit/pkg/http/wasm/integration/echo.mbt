@@ -120,6 +120,7 @@ fn router() -> @http.Router {
 let app : @http.Router = router()
 
 ///|
+#export_name("serve")
 pub fn serve(n : Int32) -> Int32 {
   @wasm.handle(n, req => app.serve(req))
 }
@@ -128,6 +129,7 @@ pub fn serve(n : Int32) -> Int32 {
 /// file stores the file the host wrote at address 0, n bytes long, as
 /// "name \t content", for /stored/{name}. It returns 0, or the length of an
 /// error message written at address 0.
+#export_name("file")
 pub fn file(n : Int32) -> Int32 {
   let (name, content) = @wasm.read_file(n) catch {
     e => return @wasm.write_error("\{e}")

@@ -1387,7 +1387,7 @@ pub fn Canvas::connect(
   opacity~ : Double? = None,
   width~ : Double = 1.5,
   color~ : String = "currentColor",
-  label_offset~ : Double = 4.0,
+  label_offset~ : Double = 10.0,
 ) -> Unit {
   let from = self.port(from_shape, from_side, t=t_from)
   let to = self.port(to_shape, to_side, t=t_to)
@@ -1408,7 +1408,14 @@ pub fn Canvas::connect(
     color~,
   )
   match label {
-    Some(s) => self.label_edge([from] + bends + [to], t=0.5, s, size=12.0)
+    Some(s) =>
+      self.label_edge(
+        [from] + bends + [to],
+        t=0.5,
+        s,
+        offset=label_offset,
+        size=12.0,
+      )
     None => ()
   }
 }

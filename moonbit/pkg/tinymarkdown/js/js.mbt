@@ -53,6 +53,7 @@ fn object(kind : String, fields : Array[(String, Js)]) -> Js {
 
 ///|
 /// parse is tinymarkdown's parse, returning a Document of the TS port.
+#export_name("parse")
 pub fn parse(src : String) -> Js {
   let doc = @tinymarkdown.parse(src)
   let o = new_object()
@@ -139,6 +140,7 @@ fn item(it : @tinymarkdown.Item) -> Js {
 
 ///|
 /// inlines is tinymarkdown's inlines, returning the Inline[] of the TS port.
+#export_name("inlines")
 pub fn inlines(s : String) -> Js {
   inline_array(@tinymarkdown.inlines(s))
 }
