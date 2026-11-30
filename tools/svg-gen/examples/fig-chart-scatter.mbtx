@@ -1,8 +1,8 @@
 ---
 import {
   "podhmo/svg-gen" @svg,
-  "moonbitlang/core/math" @math,
-  "moonbitlang/core/double" @double,
+  "moonbitlang/core/math",
+  "moonbitlang/core/double",
 }
 ---
 
@@ -11,6 +11,7 @@ import {
 // of raw request pairs. Data is virtual — 220 requests from a
 // seeded PRNG, with a handful of timeout-ish outliers.
 
+///|
 fn main {
   let c = @svg.Canvas()
   let rand = @svg.rng(20261031U)
@@ -35,15 +36,13 @@ fn main {
   let n = xs.length().to_double()
   let mx = xs.fold(init=0.0, fn(acc, v) { acc + v }) / n
   let my = ys.fold(init=0.0, fn(acc, v) { acc + v }) / n
-  let num = xs.fold(init=0.0, fn(acc, i) { acc }) // placeholder
-  ignore(num)
-  let mut num2 = 0.0
+  let mut num = 0.0
   let mut den = 0.0
   for i, v in xs {
-    num2 = num2 + (v - mx) * (ys[i] - my)
+    num = num + (v - mx) * (ys[i] - my)
     den = den + (v - mx) * (v - mx)
   }
-  let slope = num2 / den
+  let slope = num / den
   let per_decade = slope.round().to_int64()
 
   let p = @svg.Plot(
@@ -103,6 +102,10 @@ fn main {
   }
 
   println(
-    c.render(label=Some("scatter of payload size vs latency: about +\{per_decade} ms per decade of payload (virtual data)")),
+    c.render(
+      label=Some(
+        "scatter of payload size vs latency: about +\{per_decade} ms per decade of payload (virtual data)",
+      ),
+    ),
   )
 }

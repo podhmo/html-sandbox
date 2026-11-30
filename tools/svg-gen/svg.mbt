@@ -1408,7 +1408,14 @@ pub fn Canvas::connect(
     color~,
   )
   match label {
-    Some(s) => self.label_edge([from] + bends + [to], t=0.5, s, size=12.0)
+    Some(s) =>
+      self.label_edge(
+        [from] + bends + [to],
+        t=0.5,
+        s,
+        offset=label_offset,
+        size=12.0,
+      )
     None => ()
   }
 }
