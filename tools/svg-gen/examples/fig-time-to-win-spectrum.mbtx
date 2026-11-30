@@ -1,0 +1,43 @@
+---
+import {
+  "podhmo/svg-gen" @svg,
+}
+---
+
+// Qualitative spectrum behind the essay's game chapters. Horizontal
+// position is the meaning: the left edge asks the player to revise their
+// own action, while the right edge lets invested time carry the player.
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+  let y = 74.0
+
+  c.text(30.0, 0.0, "Skill to win から Time to win へ（模式図）", size=13.0)
+  c.text(30.0, 16.0, "横の位置は厳密な計量ではなく、本文の対比を置き直したもの", size=10.0, opacity=Some(0.65))
+
+  c.arrow((42.0, y), (438.0, y), width=3.0, ends=@svg.Single(@svg.Both), opacity=Some(0.78))
+  c.text(40.0, 50.0, "自分の所作を直す", anchor=@svg.Start, size=11.0)
+  c.text(440.0, 50.0, "時間が肩代わりする", anchor=@svg.End, size=11.0)
+
+  let entries = [
+    (70.0, "対戦ゲーム", "格闘・FPS", 0),
+    (180.0, "ソロアクション", "一定品質でクリア", 1),
+    (300.0, "RPG", "レベル上げ", 2),
+    (410.0, "インクリメンタル", "放置も進捗", 3),
+  ]
+  for e in entries {
+    let x = e.0
+    ignore(c.circle(x, y, 6.0, fill=c.color(e.3), fill_opacity=Some(0.35), width=2.0, color=c.color(e.3)))
+    c.line((x, y + 8.0), (x, y + 18.0), width=1.0, opacity=Some(0.55))
+    c.text(x, y + 34.0, e.1, anchor=@svg.Middle, size=11.0)
+    c.text(x, y + 48.0, e.2, anchor=@svg.Middle, size=9.5, opacity=Some(0.68))
+  }
+
+
+  println(
+    c.render(
+      label=Some(
+        "Qualitative spectrum from games demanding immediate player correction to games where invested time produces progress",
+      ),
+    ),
+  )
+}

@@ -1,0 +1,96 @@
+---
+import {
+  "podhmo/svg-gen" @svg,
+}
+---
+
+// Two equally wide time lines. In the divided-work row, dashed waiting
+// blocks consume the same finite horizontal resource as execution. In
+// the simulator row, perception, judgement, execution, and feedback form
+// one contiguous strip, so the loop can close without a communication
+// gap.
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+  let x0 = 92.0
+  let h = 34.0
+
+  c.text(20.0, 0.0, "待ち時間が連続性を切る（模式図）", size=13.0)
+  c.text(20.0, 16.0, "横幅は経過時間。上下の帯の長さを揃えてある", size=10.0, opacity=Some(0.65))
+
+  c.text(18.0, 55.0, "現実の分業", size=11.0)
+  let real_y = 34.0
+  let real = [
+    ("判断", 70.0, false),
+    ("承認待ち", 110.0, true),
+    ("実行", 100.0, false),
+    ("返事待ち", 100.0, true),
+    ("再読込", 80.0, false),
+    ("実行", 60.0, false),
+  ]
+  let mut x = x0
+  for b in real {
+    ignore(
+      c.box(
+        x,
+        real_y,
+        @svg.Fixed(b.1),
+        h,
+        label=Some(b.0),
+        dash=(if b.2 { Some("5 4") } else { None }),
+        opacity=Some(if b.2 { 0.48 } else { 0.95 }),
+        size=10.5,
+        pad_x=8.0,
+        rx=4.0,
+      ),
+    )
+    x = x + b.1
+  }
+  c.text(x + 8.0, 55.0, "同じ時間幅", size=9.5, opacity=Some(0.6))
+
+  c.text(18.0, 116.0, "シミュレーター", size=11.0)
+  let sim_y = 95.0
+  let sim = [
+    ("状況を見る", 80.0),
+    ("判断", 80.0),
+    ("実行", 220.0),
+    ("フィードバック", 140.0),
+  ]
+  x = x0
+  for b in sim {
+    ignore(
+      c.box(
+        x,
+        sim_y,
+        @svg.Fixed(b.1),
+        h,
+        label=Some(b.0),
+        size=10.5,
+        pad_x=8.0,
+        rx=4.0,
+      ),
+    )
+    x = x + b.1
+  }
+
+  // The loop literally returns to the start without crossing a waiting
+  // block; the lower arc is continuity, not an extra communication step.
+  c.arrow(
+    (x0 + 500.0, sim_y + h),
+    (x0 + 20.0, sim_y + h),
+    via=[(x0 + 500.0, sim_y + 58.0), (x0 + 20.0, sim_y + 58.0)],
+    width=1.8,
+    dash=Some("7 4"),
+    opacity=Some(0.72),
+  )
+  c.text(x0 + 260.0, sim_y + 72.0, "遅延なく次の判断へ戻る", anchor=@svg.Middle, size=10.0, opacity=Some(0.7))
+
+  c.text(x0 + 255.0, 83.0, "待ちの破片が工程のあいだに入り込む", anchor=@svg.Middle, size=9.5, opacity=Some(0.65))
+
+  println(
+    c.render(
+      label=Some(
+        "Two equal-width schematic timelines: divided work is fragmented by waiting, while a simulator keeps perception, judgement, action, and feedback continuous",
+      ),
+    ),
+  )
+}
