@@ -1,7 +1,7 @@
 ---
 import {
   "podhmo/svg-gen" @svg,
-  "moonbitlang/core/math" @math,
+  "moonbitlang/core/math",
 }
 ---
 
@@ -9,14 +9,17 @@ import {
 // meet — it is the circumcenter of the three sites, and its circle
 // contains no other site. This is the bridge to the Delaunay dual.
 
+///|
 fn main {
+  let label = "a Voronoi vertex sits at the circumcenter of its three sites; the circle contains no other site"
   let s = @svg.sites
   let tris = @svg.delaunay(s)
   let clip = (0.0, 0.0, 230.0, 230.0)
   let c = @svg.Canvas()
+  c.raw("<desc>\{label}</desc>")
   let col_vor = c.color(1)
 
-  for seg in @svg.voronoi_segments(s, tris=tris, rect=clip) {
+  for seg in @svg.voronoi_segments(s, tris~, rect=clip) {
     c.line(seg.0, seg.1, dash=Some("4 3"), opacity=Some(0.6), color=col_vor)
   }
 
@@ -53,7 +56,5 @@ fn main {
     covered=[cc.o],
   )
 
-  println(
-    c.render(label=Some("a Voronoi vertex sits at the circumcenter of its three sites; the circle contains no other site")),
-  )
+  println(c.render(label=Some(label)))
 }
