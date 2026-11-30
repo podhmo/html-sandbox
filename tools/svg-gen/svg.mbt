@@ -1387,7 +1387,7 @@ pub fn Canvas::connect(
   opacity~ : Double? = None,
   width~ : Double = 1.5,
   color~ : String = "currentColor",
-  label_offset~ : Double = 4.0,
+  label_offset~ : Double = 10.0,
 ) -> Unit {
   let from = self.port(from_shape, from_side, t=t_from)
   let to = self.port(to_shape, to_side, t=t_to)
