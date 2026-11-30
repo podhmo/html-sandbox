@@ -30,7 +30,7 @@ pub fn unescape(s : StringView, plus~ : Bool = false) -> String? {
       Some(j) => i + j
       None => s.length()
     }
-    bytes.write_bytes(@utf8.encode(s[i:end]))
+    bytes.write_bytesview(@utf8.encode(s[i:end]))
     continue end
   }
   Some(@utf8.decode_lossy(bytes.to_bytes()))
