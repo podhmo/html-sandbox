@@ -5,6 +5,7 @@
 ///|
 /// parse reads md and writes its blocks as JSON, with the inline Markdown
 /// already split into text, code spans and links.
+#export_name("parse")
 pub fn parse(md : String) -> String {
   Json::array(@tinymarkdown.parse(md).children.map(block)).stringify()
 }

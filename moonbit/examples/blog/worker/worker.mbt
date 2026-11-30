@@ -47,6 +47,7 @@ fn put(
 /// directory: posts/... for the blog's posts, docs/... for the repository's
 /// documents. It returns 0, or the length of an error message written at
 /// address 0. The host calls it for every file before the first request.
+#export_name("file")
 pub fn file(n : Int32) -> Int32 {
   let (name, src) = @wasm.read_file(n) catch {
     e => return @wasm.write_error("\{e}")
@@ -116,6 +117,7 @@ fn answer(req : @http.Request) -> @http.Response {
 /// serve answers the request the host (../../../pkg/http/wasm/adapter.mjs)
 /// wrote at address 0 of the memory, n bytes long, and writes the response
 /// over it, returning its length; see the http/wasm package for the format.
+#export_name("serve")
 pub fn serve(n : Int32) -> Int32 {
   @wasm.handle(n, answer)
 }

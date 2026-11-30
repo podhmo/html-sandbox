@@ -1,3 +1,5 @@
+pkgtype(kind: "foreign_library")
+
 import {
   "podhmo/html-sandbox/examples/blog/site",
   "podhmo/adapter-abi/content",
@@ -8,11 +10,3 @@ import {
 // comparison CLI in compare/cmd is built.
 
 supported_targets = "+wasm-gc"
-
-options(
-  link: {
-    "wasm-gc": {
-      "exports": [ "path_push", "set_base_url", "set_query", "serve" ],
-    },
-  },
-)

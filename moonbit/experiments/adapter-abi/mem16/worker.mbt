@@ -9,6 +9,7 @@ fn write16(at : Int32, s : String) -> Int32 {
 ///|
 /// serve reads the request, n UTF-16 code units at address 0, and writes
 /// the response there in UTF-16, returning its length in code units.
+#export_name("serve")
 pub fn serve(n : Int32) -> Int32 {
   let sb = StringBuilder()
   for i in 0..<n {

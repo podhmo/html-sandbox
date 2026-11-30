@@ -7,6 +7,7 @@ fn render(json : String) -> String = "html" "render"
 
 ///|
 /// preview parses md and renders it through the imported render.
+#export_name("preview")
 pub fn preview(md : String) -> String {
   render(@parser.parse(md))
 }

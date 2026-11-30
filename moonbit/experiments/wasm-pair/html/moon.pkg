@@ -1,3 +1,5 @@
+pkgtype(kind: "foreign_library")
+
 import {
   "moonbitlang/core/json",
   "podhmo/html-sandbox/pkg/el",
@@ -8,6 +10,6 @@ supported_targets = "+wasm-gc"
 
 options(
   link: {
-    "wasm-gc": { "exports": [ "render" ], "use-js-builtin-string": true },
+    "wasm-gc": { "use-js-builtin-string": true },
   },
 )

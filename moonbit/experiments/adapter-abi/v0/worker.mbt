@@ -30,6 +30,7 @@ let path : StringBuilder = StringBuilder()
 ///|
 /// path_push appends one UTF-16 code unit of the request path, or of the
 /// base URL before set_base_url, or of the query before set_query.
+#export_name("path_push")
 pub fn path_push(code : Int32) -> Unit {
   path.write_char(code.unsafe_to_char())
 }
@@ -50,6 +51,7 @@ let site_state : Ref[SiteState] = Ref(Unloaded(base=""))
 /// set_base_url takes what path_push pushed as the public origin for the
 /// OGP tags (BASE_URL in wrangler.jsonc). The host calls it once, before
 /// the first serve.
+#export_name("set_base_url")
 pub fn set_base_url() -> Unit {
   site_state.val = Unloaded(base=path.to_string())
   path.reset()
@@ -63,6 +65,7 @@ let query : Ref[String] = Ref("")
 /// set_query takes what path_push pushed as the raw query string (without
 /// "?") of the next request. The host calls it before pushing the path,
 /// when the request has a query; serve clears it.
+#export_name("set_query")
 pub fn set_query() -> Unit {
   query.val = path.to_string()
   path.reset()
@@ -86,6 +89,7 @@ fn load() -> Result[@site.Site, String] {
 /// sends the status, then each header as a name and a value, then the
 /// body, which is what the host's buffer holds when serve returns. If the
 /// embedded content cannot be loaded, every request gets a 500 saying why.
+#export_name("serve")
 pub fn serve() -> Unit {
   let p = path.to_string()
   path.reset()

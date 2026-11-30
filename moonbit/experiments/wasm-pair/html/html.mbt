@@ -5,6 +5,7 @@
 /// render turns the blocks in json into HTML. Text goes through
 /// @picoel.text, so the output is escaped; JSON it does not understand is
 /// dropped.
+#export_name("render")
 pub fn render(json : String) -> String {
   let blocks = try @json.parse(json) catch {
     _ => []
