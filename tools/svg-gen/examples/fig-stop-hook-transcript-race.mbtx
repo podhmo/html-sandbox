@@ -1,0 +1,60 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-stop-hook-transcript-race.mbtx -- Why reading transcript_path produced
+// empty output at Stop hook time (55ms) even though re-running on the saved
+// transcript afterward succeeded, and how last_assistant_message + live gh
+// with cache fallback solved it.
+
+fn main {
+  let c = @svg.Canvas(margin=14.0)
+  let ok_c = c.color(0)   // blue: primary path
+  let live_c = c.color(2) // green: live gh success
+  let fb_c = c.color(1)   // orange: cache fallback
+  let err_c = c.color(3)  // vermillion: race gap / empty
+
+  c.text(16.0, 14.0, "Stop フック発火時の読み取り元と、後から再現する理由", size=14.0)
+  c.text(16.0, 34.0, "横軸は時刻の順序（等縮尺ではない）。t0 では transcript JSONL 末尾の本文がまだ書かれていない", size=11.0, opacity=Some(0.7))
+
+  // Vertical timing markers t0 and t1
+  let t0_x = 228.0
+  let t1_x = 516.0
+  c.line((t0_x, 58.0), (t0_x, 304.0), dash=Some("4 4"), opacity=Some(0.45))
+  c.text(t0_x, 52.0, "t0: Stop フック発火", anchor=@svg.Middle, size=10.5, opacity=Some(0.8))
+  c.line((t1_x, 58.0), (t1_x, 152.0), dash=Some("4 4"), opacity=Some(0.45))
+  c.text(t1_x, 52.0, "t1: transcript 書込み完了", anchor=@svg.Middle, size=10.5, opacity=Some(0.8))
+
+  // Top lane: transcript_path race
+  c.text(16.0, 86.0, "初期版:", size=11.0, opacity=Some(0.85))
+  c.text(16.0, 101.0, "transcript_path", size=10.5, opacity=Some(0.75))
+  let gen0 = c.box(128.0, 76.0, @svg.Auto, 34.0, label=Some("応答生成"), size=10.5)
+  let gap0 = c.box(244.0, 76.0, @svg.Auto, 34.0, label=Some("末尾本文が未書込み\n(55ms, 0件で終了)"), color=err_c, dash=Some("4 3"), size=10.5)
+  let late0 = c.box(534.0, 76.0, @svg.Auto, 34.0, label=Some("事後に手動実行すると\n全件が取得できる"), opacity=Some(0.75), size=10.5)
+  c.arrow(c.anchor(gen0, @svg.E), c.anchor(gap0, @svg.W), color=err_c)
+  c.arrow(c.anchor(gap0, @svg.E), c.anchor(late0, @svg.W), dash=Some("3 3"), opacity=Some(0.5))
+
+  c.text(244.0, 128.0, "画面には出ないが事後の単体テストは通る", size=10.5, opacity=Some(0.7))
+
+  // Bottom lane: last_assistant_message + live gh + cache fallback
+  c.text(16.0, 192.0, "修正版:", size=11.0, opacity=Some(0.85))
+  c.text(16.0, 207.0, "stdin JSON", size=10.5, opacity=Some(0.75))
+  let gen1 = c.box(128.0, 182.0, @svg.Auto, 38.0, label=Some("応答生成"), color=ok_c, size=10.5)
+  let stdin1 = c.box(244.0, 182.0, @svg.Auto, 38.0, label=Some("last_assistant_message\n+ regex 抽出"), color=ok_c, width=2.0, size=10.5)
+  let gh1 = c.box(428.0, 182.0, @svg.Auto, 38.0, label=Some("gh api 並列取得\n(~1s / timeout 30s)"), color=ok_c, size=10.5)
+
+  c.arrow(c.anchor(gen1, @svg.E), c.anchor(stdin1, @svg.W), color=ok_c, width=2.0)
+  c.arrow(c.anchor(stdin1, @svg.E), c.anchor(gh1, @svg.W), color=ok_c, width=2.0)
+
+  // Live success vs cache fallback
+  let ok_out = c.box(608.0, 152.0, @svg.Auto, 34.0, label=Some("成功: [closed] / [merged]\nキャッシュを更新"), color=live_c, size=10.5)
+  let fb_out = c.box(608.0, 212.0, @svg.Auto, 34.0, label=Some("失敗: cache 予備\n[closed?] / [?]"), color=fb_c, dash=Some("4 3"), size=10.5)
+
+  c.arrow(c.anchor(gh1, @svg.E), c.anchor(ok_out, @svg.W), color=live_c)
+  c.arrow(c.anchor(gh1, @svg.E), c.anchor(fb_out, @svg.W), color=fb_c, dash=Some("4 3"))
+
+  c.text(244.0, 276.0, "2.1.336 の stdin には本文が直接入る。transcript_path は欠落時のフォールバックのみ", size=10.5, opacity=Some(0.75))
+  c.text(16.0, 318.0, "朱破線=書込み前の空振り(55ms) / 青=stdin直読み経路 / 緑=gh成功時の最新state / 橙破線=失敗時キャッシュ予備", size=10.5, opacity=Some(0.7))
+
+  println(c.render(label=Some("Timeline showing transcript_path missing the final message at t0 Stop hook firing versus reading last_assistant_message directly from stdin JSON and fetching live issue state with cache fallback")))
+}
