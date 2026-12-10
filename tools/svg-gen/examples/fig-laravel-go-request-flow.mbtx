@@ -1,0 +1,42 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// A concrete mutation path before and after the rearchitecture. The point
+// is not that every layer became smaller; it is that validation, domain
+// writes, invalidation hints, and the response contract now have separate
+// owners.
+
+fn main {
+  let c = @svg.Canvas()
+
+  c.text(16.0, 18.0, "POST /w/{workspace}/issues — before", size=12.0, opacity=Some(0.7))
+  let form0 = c.box(20.0, 42.0, @svg.Auto, 42.0, label=Some("HTML form"), color=c.color(0), size=11.0)
+  let mux0 = c.box(176.0, 42.0, @svg.Auto, 42.0, label=Some("net/http mux"), color=c.color(0), size=11.0)
+  let handler0 = c.box(340.0, 42.0, @svg.Auto, 42.0, label=Some("internal/web handler\nparse + validate"), color=c.color(1), size=10.0)
+  let store0 = c.box(542.0, 42.0, @svg.Auto, 42.0, label=Some("internal/store\nwrite + change hint"), color=c.color(2), size=10.0)
+  c.arrow(c.anchor(form0, @svg.E), c.anchor(mux0, @svg.W), width=1.5)
+  c.arrow(c.anchor(mux0, @svg.E), c.anchor(handler0, @svg.W), width=1.5)
+  c.arrow(c.anchor(handler0, @svg.E), c.anchor(store0, @svg.W), width=1.5)
+  c.text(462.0, 34.0, "one transaction", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  c.text(340.0, 102.0, "303 or 422 HTML", size=10.0, opacity=Some(0.65), anchor=@svg.Middle)
+
+  c.text(16.0, 150.0, "POST /w/{workspace}/issues — after PR166", size=12.0, opacity=Some(0.7))
+  let form1 = c.box(20.0, 174.0, @svg.Auto, 42.0, label=Some("HTML form\n+ csrfField"), color=c.color(0), size=10.0)
+  let route1 = c.box(176.0, 174.0, @svg.Auto, 42.0, label=Some("routes/web.go\nissues.store"), color=c.color(3), size=10.0)
+  let handler1 = c.box(340.0, 174.0, @svg.Auto, 42.0, label=Some("handlers/issues.Store\nValidateInto"), color=c.color(1), size=10.0)
+  let action1 = c.box(510.0, 154.0, @svg.Auto, 42.0, label=Some("actions.CreateIssue\nmodel + labels + hints"), color=c.color(2), size=10.0)
+  let response1 = c.box(340.0, 246.0, @svg.Auto, 42.0, label=Some("303 PRG\nor fragment/422"), color=c.color(4), size=10.0)
+  c.arrow(c.anchor(form1, @svg.E), c.anchor(route1, @svg.W), width=1.5)
+  c.arrow(c.anchor(route1, @svg.E), c.anchor(handler1, @svg.W), width=1.5)
+  c.arrow(c.anchor(handler1, @svg.E), c.anchor(action1, @svg.W), width=1.6, color=c.color(2))
+  c.arrow(c.anchor(handler1, @svg.S), c.anchor(response1, @svg.N), width=1.4, dash=Some("4 3"))
+  c.text(466.0, 166.0, "domain transaction", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  c.text(456.0, 232.0, "HTTP contract", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+
+  c.text(20.0, 318.0, "solid arrows are the mutation path; the dashed arrow is response selection", size=10.0, opacity=Some(0.6))
+
+  println(
+    c.render(label=Some("issue create の mutation path が、net/http mux と internal/web handler から internal/store へ直接行く形から、Laravel routes・handlers/issues.Store・actions.CreateIssue・response contract という分かれた所有関係へ変わった対比図")),
+  )
+}
