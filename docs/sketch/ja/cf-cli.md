@@ -9,7 +9,7 @@
   1. まず `cf migrate` で `cloudflare.config.ts` に移し、Wrangler ベースのまま `cf` を使う。
   2. wrangler 依存まで消したくなったら、Cloudflare Vite plugin 2.0 に移す。
 - **Wrangler ベースのままなら、記事や MoonBit のソースを watch する今の仕組みをほぼ保てる。** ただし `cf deploy` / `cf build` では、Static Assets のディレクトリが無いと custom build を始める前に失敗する。`mkdir -p build/content` を先に入れる必要がある。
-- **Vite ベースなら wrangler を消せるが、MoonBit と記事のビルドは Vite の外で自分で回す。** `cf deploy` の前に `make build` が必要で、`cf dev` 中の再ビルドの仕組みも自分で用意することになる。開発中の手軽さは今より落ちる。
+- **Vite ベースなら wrangler を消せるが、MoonBit と記事のビルドは Vite の外で自分で回す。** 小さな Vite plugin に寄せる形は可能そうだが、dev server の restart loop を避けるため、出力を変わったときだけ書き換える incremental な作りが必要になる。
 
 ## `cf` で何が変わるか
 
@@ -204,6 +204,99 @@ Total Upload: 271.29 KiB / gzip: 92.16 KiB
 
 Vite ベースは「wrangler を完全に消す」には正しい方向だが、このリポジトリの価値である「記事や MoonBit を編集すると `make dev` が再ビルドする」をそのままでは保てない。完全移行は、開発用の watch をどうするか決めてからにしたい。
 
+## Vite plugin にビルドを寄せられるか
+
+「make ではなく」やるなら、MoonBit 側のビルドを呼ぶ小さな Vite plugin を `vite.config.ts` に inline で書く形が自然そう。Cloudflare Vite plugin に、外部コマンドをビルドへ組み込む専用の hook は見つからなかった。ただし Vite 標準の plugin API でかなり埋められる。
+
+Vite のドキュメントで関係するのは次の点。
+
+- plugin は `vite.config.ts` に inline で書ける。
+- Rolldown の build hook は dev でも呼ばれ、`buildStart` はサーバー開始時に 1 回呼ばれる。
+- hook は environment ごとに呼ばれ、`this.environment` から `name` と `mode` が取れる。
+- `configureServer` では `server.watcher` にアクセスできる。root の外にあるディレクトリは `server.watcher.add(path)` で監視に足せる。
+- 変更通知は `watchChange` か `hotUpdate` で受けられる。`hotUpdate` は environment ごとに複数回呼ばれるので、重複実行を抑える必要がある。Vite 8 の型には後方互換の `handleHotUpdate` も残っている。
+
+実際に小さな plugin を `/tmp` のコピーへ入れて確かめた。`enforce: "pre"` の plugin の `buildStart` で environment を表示すると、呼ばれ方は次のとおりだった。
+
+| 実行 | 呼ばれた environment |
+| --- | --- |
+| `cf deploy --dry-run`（`vite build`） | `ssr` / `mode=build`、`client` / `mode=build` |
+| `cf dev` | `client` / `mode=dev` |
+
+そこで build 時は `ssr` の `buildStart` だけで外部ビルドを実行する形にし、`build/` を消してから `cf deploy --dry-run` を実行した。`build/app.wasm` と `build/content` が無い状態でもビルドが先に走り、dry-run は成功した。Cloudflare Vite plugin 2.0 と Vite 8.4.2 のこの構成では、Worker の `ssr` build が先で、assets を作る `client` build が後なので、`publicDir` のコピーにも間に合う。環境の順番に依存したくなければ、最初のビルドを表す Promise を共有し、どちらの environment から呼ばれても同じ 1 回だけを待つ形にするとよい。
+
+dev でも、`buildStart` で無条件に外部ビルドする版なら、`build/` を消した状態から `cf dev` が起動した。dev では `client` environment だけに呼ばれるので、environment ごとの分岐は次のようになる。
+
+```ts
+const shouldBuild =
+	this.environment.mode === "build"
+		? this.environment.name === "ssr"
+		: this.environment.name === "client";
+```
+
+ただし、最初に `configureServer` で無条件に `make build` する版を試したところ、`[vite] server restarted.` のあとにビルドが繰り返された。いまの `make build` は入力が変わっていなくても `content.bin` と `app.wasm` を毎回書き換えるので、「出力が書き換わる → server restart → またビルド」という循環に入ったように見える。ここが plugin 実装のいちばんの注意点。
+
+実装の形は、おおよそ次のようになる。これは動作確認済みのコードではなく設計のたたき台。
+
+```ts
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { spawn } from "node:child_process";
+import { defineConfig } from "vite";
+
+function moonbitBuild() {
+	let running: Promise<void> | undefined;
+
+	const run = () => {
+		// 変更が重なっても直列化する。出力の書き換えは、buildMoonbitAndContent 側で
+		// 内容を比較し、変わったときだけ行うのが肝心。
+		running ??= buildMoonbitAndContent().finally(() => {
+			running = undefined;
+		});
+		return running;
+	};
+
+	return {
+		name: "vite-plugin-moonbit-build",
+		enforce: "pre",
+		buildStart() {
+			const shouldBuild =
+				this.environment.mode === "build"
+					? this.environment.name === "ssr"
+					: this.environment.name === "client";
+			if (shouldBuild) return run();
+		},
+		configureServer(server) {
+			// wrangler の watch_dir に相当するもの。root の外も足せる。
+			for (const path of inputPaths) server.watcher.add(path);
+		},
+		async watchChange(id) {
+			if (isInputFile(id)) await run();
+		},
+	};
+}
+
+export default defineConfig({
+	plugins: [moonbitBuild(), cloudflare()],
+	publicDir: "./build/content",
+});
+```
+
+`buildMoonbitAndContent()` は、必ずしも処理を TypeScript に書き直す必要はない。Makefile を orchestration から外しつつ、いまある部品を直接呼べばよい。
+
+- `sh examples/blog/scripts/embed-assets.sh ...`
+- `sh examples/blog/scripts/content.sh ...`
+- `moon build --target wasm-gc --release examples/blog/worker`
+- `moon-wasm-opt ...`
+
+この場合でも、loop を避ける工夫は必要。
+
+- 入力ファイル（`pkg/`、`examples/blog/{site,worker,scripts}`、`posts/`、`slops/`、`TODO.md`、`docs/`、Go 側の assets）と出力ファイル（`cloudflare/build/`）を分ける。出力の変更では外部ビルドを再実行しない。
+- `content.bin` と `app.wasm` は、いったん別ファイルに書き、byte 比較して変わったときだけ置き換える。mtime だけの更新を避ける。
+- 連続したファイル変更を debounce し、ビルドは直列化する。
+- `watchChange` ではなく `hotUpdate` を使う場合は、environment ごとの多重呼び出しを捨てる。
+
+この形にすると、Makefile は `test` や `compare` の入口として残せるが、Workers のビルド順序は Vite plugin が持つ。`cf dev` / `cf build` / `cf deploy` のどれでも同じ経路になる。一方で、いま Makefile が暗にやっている冪等性の低い部分（毎回の `wasm-opt` と `content.bin` 書き換え）を直さないと、dev server の restart loop に入りうることが分かった。
+
 ## 実際の移行手順の案
 
 ### 案 A: まずコマンドだけ `cf` にする（低リスク）
@@ -223,8 +316,8 @@ Vite ベースは「wrangler を完全に消す」には正しい方向だが、
 1. 案 A のあと、`vite` と `@cloudflare/vite-plugin@2` を入れ、`wrangler` を外す。
 2. `vite.config.ts` に `publicDir: "./build/content"` を書く。
 3. `worker.mjs` の assets fetch を、固定の `https://assets.local` ではなく request の origin から作る。
-4. Makefile の deploy を `make build` → `cf deploy` に変える。
-5. dev 用の再ビルドを決める。少なくとも初回は `make build`、そのあとは MoonBit 側の変更を検知して `make build` を再実行する何かが要る。
+4. 最初は Makefile の deploy を `make build` → `cf deploy` にしてもよいが、最終的には「Vite plugin にビルドを寄せられるか」の形にして、`buildStart` から MoonBit 側のビルドを呼ぶ。
+5. dev 用の再ビルドは、`server.watcher.add()` と `watchChange` で入力ファイルだけを見て実行する。出力は内容が変わったときだけ置き換え、restart loop を避ける。
 6. `cf dev` と Go 版との `make compare` が通ることを確認する。
 
 ## CI での使い方
@@ -244,7 +337,7 @@ Vite ベースは「wrangler を完全に消す」には正しい方向だが、
     CF_SEND_TELEMETRY: "false"
 ```
 
-ただしこの形でも、案 A の Wrangler ベースでは `build/content` の空ディレクトリ問題、案 B の Vite ベースでは事前の `make build` が必要。`cf deploy --dry-run` は credentials なしで動くので、deploy とは別の PR チェックにも使える。
+ただしこの形でも、案 A の Wrangler ベースでは `build/content` の空ディレクトリ問題が残る。案 B の Vite ベースでも、Vite plugin にビルドを組み込むまでは事前の `make build` が必要になる。`cf deploy --dry-run` は credentials なしで動くので、deploy とは別の PR チェックにも使える。
 
 ## ほかの wrangler 設定
 
@@ -266,3 +359,6 @@ Vite ベースは「wrangler を完全に消す」には正しい方向だが、
 - [Develop, build, and deploy](https://developers.cloudflare.com/cf/projects/)
 - [Use cf in CI](https://developers.cloudflare.com/cf/ci/)
 - [Static Assets in the Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/reference/static-assets/)
+- [Vite Plugin API](https://vite.dev/guide/api-plugin.html)
+- [Vite Environment API for Plugins](https://vite.dev/guide/api-environment-plugins)
+- [`this.environment` in Hooks](https://vite.dev/changes/this-environment-in-hooks)
