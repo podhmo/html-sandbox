@@ -1,0 +1,42 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Persistence ownership inversion in PR166. The SQLite file remains one
+// database, but the system of record moves from the legacy store API to
+// Laravel migrations + models + actions. internal/store stays as a frozen
+// classic comparison implementation.
+
+fn main {
+  let c = @svg.Canvas()
+
+  c.text(16.0, 18.0, "before — internal/store is the system of record", size=12.0, opacity=Some(0.7))
+  let browser0 = c.box(20.0, 44.0, @svg.Auto, 42.0, label=Some("browser"), color=c.color(0), size=11.0)
+  let api0 = c.box(20.0, 112.0, @svg.Auto, 42.0, label=Some("API / CLI"), color=c.color(1), size=11.0)
+  let store0 = c.box(230.0, 78.0, @svg.Auto, 62.0, label=Some("internal/store\nschema + CRUD + tx\nsessions + seed"), color=c.color(2), size=10.0)
+  let db0 = c.box(470.0, 88.0, @svg.Auto, 42.0, label=Some("zatudan.db"), color=c.color(3), size=11.0)
+  c.arrow(c.anchor(browser0, @svg.E), c.anchor(store0, @svg.W), width=1.5)
+  c.arrow(c.anchor(api0, @svg.E), c.anchor(store0, @svg.W), width=1.5)
+  c.arrow(c.anchor(store0, @svg.E), c.anchor(db0, @svg.W), width=1.8, color=c.color(2))
+
+  c.text(16.0, 190.0, "after — production owns models/actions, classic stays frozen", size=12.0, opacity=Some(0.7))
+  let browser1 = c.box(20.0, 216.0, @svg.Auto, 42.0, label=Some("browser"), color=c.color(0), size=11.0)
+  let api1 = c.box(20.0, 284.0, @svg.Auto, 42.0, label=Some("API / CLI"), color=c.color(1), size=11.0)
+  let actions = c.box(220.0, 216.0, @svg.Auto, 42.0, label=Some("actions\nwrite transactions"), color=c.color(2), size=10.0)
+  let models = c.box(220.0, 284.0, @svg.Auto, 42.0, label=Some("models + query builder\nread projections"), color=c.color(4), size=10.0)
+  let migrations = c.box(420.0, 180.0, @svg.Auto, 42.0, label=Some("database/migrations\nforward-only"), color=c.color(5), size=10.0)
+  let db1 = c.box(610.0, 238.0, @svg.Auto, 42.0, label=Some("zatudan.db"), color=c.color(3), size=11.0)
+  let frozen = c.box(420.0, 318.0, @svg.Auto, 42.0, label=Some("internal/store + web\nfrozen comparison"), dash=Some("5 4"), size=10.0)
+
+  c.arrow(c.anchor(browser1, @svg.E), c.anchor(actions, @svg.W), width=1.5)
+  c.arrow(c.anchor(api1, @svg.E), c.anchor(models, @svg.W), width=1.5)
+  c.arrow(c.anchor(actions, @svg.E), c.anchor(db1, @svg.W), width=1.8, color=c.color(2))
+  c.arrow(c.anchor(models, @svg.E), c.anchor(db1, @svg.W), width=1.6, color=c.color(4))
+  c.arrow(c.anchor(migrations, @svg.E), c.anchor(db1, @svg.N), width=1.4, color=c.color(5))
+  c.arrow(c.anchor(frozen, @svg.E), c.anchor(db1, @svg.S), width=1.2, dash=Some("4 3"), ends=@svg.Single(@svg.NoHead))
+  c.text(20.0, 382.0, "solid arrows are production ownership; dashed shapes are compatibility or comparison code", size=10.0, opacity=Some(0.6))
+
+  println(
+    c.render(label=Some("persistence ownership が internal/store の schema/CRUD/session/seed 一元管理から、production の database migrations・models・actions・query builder へ移り、internal/store と internal/web は frozen comparison corpus として残る対比図")),
+  )
+}

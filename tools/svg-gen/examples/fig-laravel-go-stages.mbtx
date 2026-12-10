@@ -1,0 +1,38 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// The two pull requests are different kinds of migration. PR158 puts a
+// Laravel front controller in front of the legacy app while persistence
+// stays in internal/store. PR166 turns the production shape itself into
+// the upstream skeleton shape and freezes the classic implementation as
+// comparison code.
+
+fn main {
+  let c = @svg.Canvas()
+
+  c.text(16.0, 20.0, "two migrations, not one", size=12.0, opacity=Some(0.7))
+
+  let before = c.box(20.0, 48.0, @svg.Auto, 72.0, label=Some("before\nnet/http mux\ninternal/web + store"), color=c.color(0), size=11.0)
+  let pr158 = c.box(250.0, 48.0, @svg.Auto, 72.0, label=Some("PR158\nLaravel front controller\ninternal/laravelapp + fallback"), color=c.color(1), size=11.0)
+  let pr166 = c.box(520.0, 48.0, @svg.Auto, 72.0, label=Some("PR166\nLaravel-ish production\nroot packages"), color=c.color(2), size=11.0)
+  c.arrow(c.anchor(before, @svg.E), c.anchor(pr158, @svg.W), width=2.0, color=c.color(1))
+  c.arrow(c.anchor(pr158, @svg.E), c.anchor(pr166, @svg.W), width=2.0, color=c.color(2))
+  c.text(178.0, 136.0, "introduce", size=10.0, opacity=Some(0.7), anchor=@svg.Middle)
+  c.text(438.0, 136.0, "re-architect", size=10.0, opacity=Some(0.7), anchor=@svg.Middle)
+
+  let browser = c.box(54.0, 166.0, @svg.Auto, 48.0, label=Some("browser HTML"), color=c.color(3), size=11.0)
+  let legacy = c.box(54.0, 250.0, @svg.Auto, 48.0, label=Some("internal/web\ncomparison corpus"), dash=Some("5 4"), size=11.0)
+  let store = c.box(270.0, 250.0, @svg.Auto, 48.0, label=Some("internal/store\nfrozen classic"), dash=Some("5 4"), size=11.0)
+  let prod = c.box(500.0, 166.0, @svg.Auto, 48.0, label=Some("routes → handlers\nactions/models/database"), color=c.color(2), size=11.0)
+  let api = c.box(270.0, 166.0, @svg.Auto, 48.0, label=Some("/api/v1 + zatu\nmachine compatibility"), color=c.color(4), size=11.0)
+
+  c.arrow(c.anchor(browser, @svg.E), c.anchor(api, @svg.W), width=1.4, dash=Some("4 3"), ends=@svg.Single(@svg.NoHead))
+  c.arrow(c.anchor(api, @svg.E), c.anchor(prod, @svg.W), width=1.6, color=c.color(4))
+  c.arrow(c.anchor(legacy, @svg.E), c.anchor(store, @svg.W), width=1.4, dash=Some("4 3"))
+  c.text(20.0, 336.0, "schematic — color groups ownership, not traffic volume", size=10.0, opacity=Some(0.6))
+
+  println(
+    c.render(label=Some("PR158 が Laravel front controller を導入する strangler migration で、PR166 が production application を root bootstrap/routes/handlers/actions/models/database 構成へ作り替え、internal/web と internal/store を comparison corpus 側へ残す段階図")),
+  )
+}
