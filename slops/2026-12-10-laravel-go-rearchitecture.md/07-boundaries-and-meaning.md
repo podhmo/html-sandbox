@@ -88,3 +88,5 @@ login/register/logoutはあるが、authorization policyはない。signed out�
 だからこの変化を「Laravel化したから近代的になった」とだけ言うのは不正確だ。正確には、「frameworkなしで集中していた ownership を、Laravel Go の application skeletonが期待する ownership へ移した」である。その過程で一番大きく変わったのは routeやhandlerではなく、persistence/auth/test/static/compatibility adapterまで含めた system of record の所在だった。
 
 少なくともこの case では、laravel-go らしさはファイル名ではなく、誰が何を所有するかの明確さだった。
+
+確認用: [理解度チェック](#08-comprehension-checkmd)

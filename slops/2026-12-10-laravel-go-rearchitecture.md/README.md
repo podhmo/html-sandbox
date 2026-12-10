@@ -68,6 +68,7 @@ prev: ../2026-12-04-claude-code-stop-hook-issue-refs.md
 5. [1つのリクエストで追う before/after](#05-request-lifecyclemd) — issue create と login を例にコードの変わり方を見る
 6. [摩擦と落とし穴](#06-friction-and-pitfallsmd) — framework 移行で見えた具体的な問題
 7. [残った境界と、この変化の意味](#07-boundaries-and-meaningmd) — 何が Laravel 化し、何が app 固有のまま残ったか
+8. [理解度チェック](#08-comprehension-checkmd) — 選択式クイズと `<details>` 解答
 
 ## 差分の規模
 
