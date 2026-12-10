@@ -9,6 +9,24 @@ prev: ../2026-12-04-claude-code-stop-hook-issue-refs.md
 > [!NOTE]
 > 執筆: Devin。対象は [podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample) の2つの open PR、[podhmo/go-classic-mpa-sample#158](https://github.com/podhmo/go-classic-mpa-sample/pull/158) と [podhmo/go-classic-mpa-sample#166](https://github.com/podhmo/go-classic-mpa-sample/pull/166)。2026-12-10 時点では両方とも open で、後者は前者の上に積まれた stacked PR。PR description の語をそのまま借りるのではなく、差分とブランチ内の docs/sketch を読み、#158 を「Laravel Go 導入」、#166 を「laravel-go らしいコードへのリアーキテクチャ」として扱う。図は `tools/svg-gen` の colorful オプションで生成した。
 
+<details>
+<summary>前提知識: laravel-go とは？</summary>
+
+この文書で laravel-go と呼ぶものは、Laravel の conventions を idiomatic Go へ移した full-stack framework と、その application skeleton の組み合わせである。厳密には、framework module が [`go.laravel.com`](https://pkg.go.dev/go.laravel.com) で、GitHub の [laravel/go](https://github.com/laravel/go) は framework 本体ではなく application skeleton である。
+
+特徴は次のあたり。
+
+- 標準 `net/http` と goroutine の上に構築され、application 自体が `http.Handler` になる
+- routing、middleware、session、authentication、model、migration、queue、mail、Inertia などを同梱する
+- handler は `func(r *web.Request) *web.Response` で、`*web.Request` は標準 `*http.Request` を embed する
+- skeleton は `bootstrap/`、`routes/`、`handlers/<resource>/`、`models/`、`services/`、`database/`、`resources/`、`tests/feature/` という配置を示す
+- default frontend は Inertia + React だが、Go `html/template` ベースの server-rendered views も第一級にサポートされる
+- 2026-12 時点では v0.x で、breaking change がありうる beta 相当の基盤である
+
+この文書にとって重要なのは2点ある。1つは `laravel.New(options)` が `http.Handler` を返すので、既存の `http.Server` lifecycle を保ったまま front controller として埋め込めること。もう1つは upstream skeleton が「laravel-go らしい構成」の基準になることである。つまり Inertia/React を使うことだけが Laravel Go ではなく、Go application の route、handler、model、service、database、test をどう配置するかがここでの主題である。
+
+</details>
+
 ## 最初に結論
 
 この2本は同じ「Laravel Go 化」に見えて、やっていることの種類が違う。
@@ -91,5 +109,13 @@ prev: ../2026-12-04-claude-code-stop-hook-issue-refs.md
 - upstream skeleton の [bootstrap/app.go](https://github.com/laravel/go/blob/0.x/bootstrap/app.go)、[routes/web.go](https://github.com/laravel/go/blob/0.x/routes/web.go)
 
 upstream skill が要求する形はかなり具体的で、root `handlers/<resource>`、package-level CRUD actions、custom verb ではなく sub-resource package、multi-step operation は `actions/`、shared dependency は `services.From(ctx)`、version-matched docs を読む、というものだった。#166 はこの方向へ寄せている。
+
+## 余談: mainline へマージするつもりは今のところない
+
+ここまで詳しく読む対象として [podhmo/go-classic-mpa-sample#158](https://github.com/podhmo/go-classic-mpa-sample/pull/158) と [podhmo/go-classic-mpa-sample#166](https://github.com/podhmo/go-classic-mpa-sample/pull/166) を扱うが、go-classic-mpa-sample 側のこの2本を mainline へマージするつもりは、少なくとも今のところない。
+
+理由は、元の repo が求めていたものが「依存を減らした安定したコードセット」だったからである。日々変更を加えるコードなら、framework や依存 module の更新を受け入れるコストは比較的気にならない。一方で、完成したらしばらく放置したいコードでは、基盤部分が安定していて触らずに済むことが重要になる。Laravel Go は v0.x の時期であり、framework 本体の変更へ追従する必要が出れば、その「放置できる基盤」という条件とは向きが違う。
+
+ただし、この実験自体が無意味という話ではない。[podhmo/go-spa-sample](https://github.com/podhmo/go-spa-sample) のようにリポジトリを分けて、ある時点のスナップショットとして置いておく形ならあり得る。Laravel Go の default に近い Inertia 版、server-rendered views のまま upstream skeleton へ寄せた版、classic MPA のままの版を別々に比較したくなる余地はある。この文書は mainline 採用の提案書というより、その分岐を考える材料としての実験記録である。
 
 続き: [元のコードはどういう形だったか](#01-original-shapemd)
