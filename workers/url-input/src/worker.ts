@@ -14,7 +14,6 @@ import indexHtml from "../public/index.html?raw";
 import manifestJson from "../public/manifest.webmanifest?raw";
 import styleCss from "../public/style.css?raw";
 import serviceWorkerJs from "../public/sw.js?raw";
-import { icon192Base64, icon512Base64 } from "./icons.js";
 
 interface QueueBinding {
   send(body: unknown): Promise<void>;
@@ -614,13 +613,6 @@ async function handleApi(request: Request, env: Env, pathname: string): Promise<
   }
 }
 
-function decodeBase64(value: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(value);
-  const output = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) output[i] = binary.charCodeAt(i);
-  return output;
-}
-
 function staticAsset(request: Request, pathname: string): Response | null {
   const isGetLike = request.method === "GET" || request.method === "HEAD";
   if (!isGetLike) return null;
@@ -642,12 +634,6 @@ function staticAsset(request: Request, pathname: string): Response | null {
   }
   if (pathname === "/icon.svg") {
     return assetResponse(iconSvg, "image/svg+xml", request, "public, max-age=86400");
-  }
-  if (pathname === "/icon-192.png") {
-    return assetResponse(decodeBase64(icon192Base64), "image/png", request, "public, max-age=86400");
-  }
-  if (pathname === "/icon-512.png") {
-    return assetResponse(decodeBase64(icon512Base64), "image/png", request, "public, max-age=86400");
   }
   return null;
 }

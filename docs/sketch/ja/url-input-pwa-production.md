@@ -82,6 +82,20 @@ API tokenの確認では、`/user/tokens/verify` はactiveを返したが `/user
 - [cf projects: deploy](https://developers.cloudflare.com/cf/projects/)
 - [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
 
+## iconの調査
+
+2026-12-12にSVGだけへ寄せられるかを調べた。結論として、このWorkerの対象が所有者1人の現行Android Chromeなら `icon.svg` だけでよいと判断した。一般公開や他browserまで対象にするなら、PNG fallbackを残すほうが安全である。
+
+根拠は次のとおり。
+
+- [web.devのmanifest解説](https://web.dev/articles/add-manifest) と [MDNのinstallable解説](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) は、Chromium系で192pxと512pxのiconを要求すると書く。ただしweb.dev側はChromium系がSVG iconをsupportする一方、未対応browser向けにraster fallbackを推奨とも書く。
+- Chromiumの [installable_evaluator.cc](https://chromium.googlesource.com/chromium/src/+/main/components/webapps/browser/installable/installable_evaluator.cc) では、installable判定に必要なのはpurpose `any`、正方形、144px以上または `sizes: "any"` のiconである。[manifest_icon_selector.cc](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/common/manifest/manifest_icon_selector.cc) はinstallable iconの対象としてPNG/SVG/WebPを受け付け、SVGは要求sizeへrasterizeする。
+- Android WebAPKでSVG iconのinstallに失敗していた問題は、2023年の [Chromium commit f9fe5dc](https://chromium.googlesource.com/chromium/src/+/f9fe5dc98edd81566b4c09e5b167e47409d195d6) で修正済みである。
+- 手元のChrome 156では、`sizes: "any"` のSVGだけを持つtest manifestで `Page.getInstallabilityErrors` が空だった。`type` を省略しても `.svg` 拡張子から推論されて空だった。negative controlとして存在しないPNGだけを指定したmanifestでは `no-acceptable-icon` / minimum 144pxになった。
+- 実装を `icon.svg` onlyへ変えたあと、local `cf dev` とdeployed `https://url-input.podhmo.workers.dev` のどちらでも `Page.getInstallabilityErrors` が空だった。deployed URLでは `/manifest.webmanifest` と `/icon.svg` が200、`/icon-192.png` が404になることを確認した。
+
+maskableについては、Androidのadaptive iconで外周がcropされうる。現在のSVGはopaqueな全面背景を持ち、中央のX markも [maskable iconのsafe zone](https://web.dev/articles/maskable-icon) に収まるサイズへ調整した。`purpose` は1つのSVG entryで `any maskable` にしている。
+
 ## 準備とdeploy
 
 依存はNode 24系。`cf@1.1.0` はNode `24.22.0` 以降を要求するが、spikeと同じく `24.20.0` でもEBADENGINE警告つきでbuildまでは動いた。

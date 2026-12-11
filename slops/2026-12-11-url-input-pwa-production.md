@@ -102,6 +102,16 @@ passkeyにしたのは「強い認証が欲しいから」というだけでは�
 
 代償もある。passkeyのRP IDはdeployしたhostに結び付くので、`url-input.<account>.workers.dev` で登録したcredentialは別hostへ移すと使えない。端末を変えるときもKVのcredentialを消して登録し直す。複数人サービスなら面倒だが、一人用なら運用手順として許容できると判断した。
 
+## iconはSVGだけにした
+
+最初は定石どおり `icon-192.png` と `icon-512.png` を置いていた。ただ、一人Android向けなら `icon.svg` だけで足りるはずではないか、という疑問が出たので調べ直した。
+
+結論として、この用途ではSVGだけにした。[web.devのmanifest解説](https://web.dev/articles/add-manifest) や [MDNのinstallable解説](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) は192pxと512pxのiconを要求すると書く。一方でweb.devは、Chromium系はSVG iconをsupportするが未対応browser向けにraster fallbackを推奨するとも書く。ここだけ読むと悩ましいが、Chromiumの実装を見るともう少し具体的だ。[installable_evaluator.cc](https://chromium.googlesource.com/chromium/src/+/main/components/webapps/browser/installable/installable_evaluator.cc) では、installable判定に必要なiconはpurpose `any`、正方形、144px以上または `sizes: "any"` とある。[manifest_icon_selector.cc](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/common/manifest/manifest_icon_selector.cc) ではinstallable iconとしてPNG/SVG/WebPが対象で、SVGは要求sizeへrasterizeされる。
+
+Android側で気になるのはWebAPKだが、SVG iconでinstallに失敗していた問題は2023年の [Chromium commit f9fe5dc](https://chromium.googlesource.com/chromium/src/+/f9fe5dc98edd81566b4c09e5b167e47409d195d6) で修正済みだった。さらに手元のChrome 156では、`sizes: "any"` のSVGだけを持つmanifestで `Page.getInstallabilityErrors` が空だった。実装をSVGだけへ変えたあとも、local `cf dev` とdeployed URLの両方でinstallability errorは空だった。negative controlとして存在しないPNGだけを指定した場合には `no-acceptable-icon` になったので、チェック自体が無条件成功なわけではない。
+
+したがって、manifestのiconは `/icon.svg`、 `sizes: "any"`、 `type: "image/svg+xml"`、 `purpose: "any maskable"` の1つだけにした。PNG file、PNGをbase64でWorkerへ埋め込むコード、service worker cache内のPNG参照も消せた。一般公開してbrowserやOSを幅広く支えるならPNG fallbackを残すだろうが、対象が所有者1人の現行Android Chromeなら、この削り方で十分だと判断した。maskableについては、Androidのadaptive iconで外周がcropされうるので、重要な絵柄は [maskable iconのsafe zone](https://web.dev/articles/maskable-icon) に入れる必要がある。これはSVG化とは別の話だが、今回はopaqueな全面背景に加えて、中央のX markがsafe zoneへ収まるよう少し小さく調整した。
+
 ## 一人モバイル用途だからこそ入れたUIのこだわり
 
 UIは一般的なSaaSの管理画面ではなく、「思いついた瞬間に投げてすぐ閉じる」ためのものにした。
@@ -122,9 +132,9 @@ UIは一般的なSaaSの管理画面ではなく、「思いついた瞬間に�
 
 | 状態 | 範囲 |
 | --- | --- |
-| 実装済み | PWA UI、Web Share Target、manual form、IndexedDB outbox、共有重複防止、passkey登録/login/logout、session+CSRF+Origin検査、rate limit、Queue送信、provision script、deploy手順 |
-| ローカル検証済み | typecheck、build、deploy dry-run、security headers、未認証401、不正Origin 403、virtual authenticatorでのpasskey登録/login、manual送信、share抽出、reload時の重複防止、offline outbox、service worker cacheからのshell表示 |
-| 実施済みの運用 | 実アカウントへのprovisionとdeploy、secret upload、`https://url-input.podhmo.workers.dev` の外部確認、Android実機からのpasskey認証と共有送信 |
+| 実装済み | PWA UI、Web Share Target、manual form、IndexedDB outbox、共有重複防止、passkey登録/login/logout、session+CSRF+Origin検査、rate limit、Queue送信、provision script、deploy手順、SVG-only icon |
+| ローカル検証済み | typecheck、build、deploy dry-run、security headers、未認証401、不正Origin 403、virtual authenticatorでのpasskey登録/login、manual送信、share抽出、reload時の重複防止、offline outbox、service worker cacheからのshell表示、SVG-only manifestのinstallability check |
+| 実施済みの運用 | 実アカウントへのprovisionとdeploy、secret upload、`https://url-input.podhmo.workers.dev` の外部確認、Android実機からのpasskey認証と共有送信、SVG-only icon版の再deployとdeployed installability check |
 | まだ実機未確認 | 実機でのoffline状態からの復帰感、再installや端末変更時のpasskey UX |
 | 未完の本体 | production consumer、retry/backoffの運用、DLQ確認、冪等store、本文抽出、LLMの下読み、daily公開先 |
 
