@@ -2,6 +2,7 @@
 title: 選んだURLを日次でまとめてもらう仕組みの、Cloudflare Queues予備実験
 description: AIにおすすめを集めさせるのではなく、自分で選んだURLをAIに下読みさせて日次ページにまとめる構想。その土台になる汎用イベントQueueの予備実験として、URL送信からQueue経由のローカルpull、日次Markdownへの追記、ackまでを実アカウントで疎通確認した記録。決まったことと決まっていないことを整理する。
 prev: 2026-12-10-laravel-go-rearchitecture.md
+next: 2026-12-11-url-input-pwa-production.md
 ---
 
 # 選んだURLを日次でまとめてもらう仕組みの、Cloudflare Queues予備実験

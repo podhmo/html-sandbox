@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#17324d">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+    <title>URL Input</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <img src="/icon.svg" width="56" height="56" alt="">
+        <div>
+          <h1>URL Input</h1>
+          <p>Save a selected URL for the daily reading note.</p>
+        </div>
+      </header>
+
+      <section id="auth-card" class="card" aria-live="polite">
+        <h2>Sign in</h2>
+        <p id="auth-status">Checking sign-in state…</p>
+        <div id="register-panel" hidden>
+          <label for="setup-token">Setup token</label>
+          <input id="setup-token" type="password" autocomplete="one-time-code" inputmode="text">
+          <button id="register-button" type="button">Create passkey</button>
+        </div>
+        <button id="login-button" type="button" hidden>Sign in with passkey</button>
+        <button id="logout-button" type="button" hidden>Sign out</button>
+      </section>
+
+      <section class="card">
+        <h2>Add URL</h2>
+        <p id="shared-notice" class="notice" hidden></p>
+        <form id="url-form">
+          <label for="url-input">URL</label>
+          <input id="url-input" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/article" required>
+          <label for="note-input">Note <span class="optional">optional</span></label>
+          <textarea id="note-input" rows="3" maxlength="4000" placeholder="Why this looked interesting"></textarea>
+          <button id="save-button" type="submit">Save URL</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Outbox</h2>
+        <p><span id="outbox-count">0</span> waiting</p>
+        <ul id="outbox-list" class="outbox-list"></ul>
+        <button id="flush-button" type="button">Send waiting URLs</button>
+      </section>
+
+      <section class="card muted">
+        <h2>Mobile use</h2>
+        <p>Install this app from the browser menu, then choose URL Input in the Android share sheet. Shared URLs are stored locally first and sent when the network and sign-in are available.</p>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

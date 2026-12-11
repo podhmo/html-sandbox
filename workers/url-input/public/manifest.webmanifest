@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "URL Input",
+  "short_name": "URL Input",
+  "description": "Collect selected URLs for daily reading notes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#17324d",
+  "theme_color": "#17324d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

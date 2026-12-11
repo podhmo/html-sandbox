@@ -11,6 +11,10 @@
 
 ## To Be Implemented
 
+- [ ] **URL日次まとめのconsumerを本番化する**: `workers/url-input` が `url-events`
+  Queueへ入れる `url.research.requested` eventをpullし、冪等性（`source + principal + client_event_id`）、
+  backoff+jitter、DLQ確認、本文抽出、日次Markdown保存を持つconsumerを作る。入力側の実装メモは
+  [url-input-pwa-production.md](docs/sketch/ja/url-input-pwa-production.md)。
 - [ ] **MoonBit の http ライブラリから非同期の I/O を使えるようにする**: `serve` は
   同期なので、ハンドラーから KV、R2、D1、Static Assets、外への `fetch` を呼べない。
   JSPI（`WebAssembly.Suspending` / `promising`）で Wasm から JS の `fetch` を待つ形が、

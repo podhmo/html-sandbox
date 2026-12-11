@@ -1,0 +1,69 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-url-input-production.mbtx -- the production input path is now solid;
+// the consumer-side reading and publication path is still dashed. The thin
+// branch marks the transport path that only the earlier spike exercised.
+
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+  let done = c.color(0)
+  let spike = c.color(1)
+  let todo = c.color(3)
+
+  c.text(10.0, 14.0, "太い実線は今回実装、細い実線はspike確認済み、破線は未完", size=13.0)
+  c.line((330.0, 11.0), (368.0, 11.0), width=2.5, color=done)
+  c.text(374.0, 15.0, "本番入力", size=10.0)
+  c.line((450.0, 11.0), (488.0, 11.0), width=1.5, color=spike)
+  c.text(494.0, 15.0, "spike確認", size=10.0)
+  c.line((575.0, 11.0), (613.0, 11.0), width=1.5, dash=Some("4 3"), color=todo)
+  c.text(619.0, 15.0, "未完", size=10.0)
+
+  // production input path
+  ignore(c.box(20.0, 48.0, @svg.Fixed(118.0), 36.0, width=2.5, color=done))
+  c.text(79.0, 66.0, "Android共有", anchor=@svg.Middle, central=true, size=11.0)
+  ignore(c.box(20.0, 132.0, @svg.Fixed(118.0), 36.0, width=2.5, color=done))
+  c.text(79.0, 150.0, "manual form", anchor=@svg.Middle, central=true, size=11.0)
+
+  ignore(c.box(182.0, 82.0, @svg.Fixed(132.0), 52.0, width=2.5, color=done))
+  c.text(248.0, 102.0, "PWA", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(248.0, 117.0, "IndexedDB outbox", anchor=@svg.Middle, central=true, size=10.0, opacity=Some(0.75))
+
+  ignore(c.box(360.0, 82.0, @svg.Fixed(126.0), 52.0, width=2.5, color=done))
+  c.text(423.0, 102.0, "url-input Worker", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(423.0, 117.0, "passkey + CSRF", anchor=@svg.Middle, central=true, size=10.0, opacity=Some(0.75))
+
+  ignore(c.box(532.0, 82.0, @svg.Fixed(104.0), 52.0, width=2.5, color=done))
+  c.text(584.0, 108.0, "url-events", anchor=@svg.Middle, central=true, size=11.0)
+
+  c.arrow((138.0, 66.0), (182.0, 96.0), width=2.5, color=done)
+  c.arrow((138.0, 150.0), (182.0, 120.0), width=2.5, color=done)
+  c.arrow((314.0, 108.0), (360.0, 108.0), width=2.5, color=done)
+  c.arrow((486.0, 108.0), (532.0, 108.0), width=2.5, color=done)
+
+  // unfinished production consumer path
+  ignore(c.box(682.0, 48.0, @svg.Fixed(132.0), 40.0, dash=Some("4 3"), color=todo))
+  c.text(748.0, 68.0, "production consumer", anchor=@svg.Middle, central=true, size=11.0)
+  ignore(c.box(682.0, 132.0, @svg.Fixed(132.0), 40.0, dash=Some("4 3"), color=todo))
+  c.text(748.0, 152.0, "LLMの下読み", anchor=@svg.Middle, central=true, size=11.0)
+  ignore(c.box(682.0, 216.0, @svg.Fixed(132.0), 40.0, dash=Some("4 3"), color=todo))
+  c.text(748.0, 236.0, "daily公開", anchor=@svg.Middle, central=true, size=11.0)
+
+  c.arrow((636.0, 108.0), (704.0, 88.0), dash=Some("4 3"), width=1.5, color=todo)
+  c.arrow((748.0, 88.0), (748.0, 132.0), dash=Some("4 3"), width=1.5, color=todo)
+  c.arrow((748.0, 172.0), (748.0, 216.0), dash=Some("4 3"), width=1.5, color=todo)
+
+  // spike-only branch under the queue
+  ignore(c.box(500.0, 178.0, @svg.Fixed(112.0), 38.0, width=1.5, color=spike))
+  c.text(556.0, 197.0, "spike puller", anchor=@svg.Middle, central=true, size=11.0)
+  ignore(c.box(500.0, 254.0, @svg.Fixed(112.0), 38.0, width=1.5, color=spike))
+  c.text(556.0, 273.0, "out/*.md", anchor=@svg.Middle, central=true, size=11.0)
+  c.arrow((584.0, 134.0), (556.0, 178.0), width=1.5, color=spike)
+  c.arrow((556.0, 216.0), (556.0, 254.0), width=1.5, color=spike)
+  c.text(556.0, 310.0, "spikeでは機械抽出まで疎通", anchor=@svg.Middle, size=10.0, opacity=Some(0.75))
+
+  println(
+    c.render(label=Some("URL input production status: Android share and manual form flow through the PWA outbox, passkey-protected worker, and url-events queue as solid production pieces; the production consumer, LLM reading, and daily publication remain dashed; a thin branch shows the spike-only puller and local markdown proof")),
+  )
+}
