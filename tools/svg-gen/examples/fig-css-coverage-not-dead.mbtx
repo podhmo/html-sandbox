@@ -1,0 +1,35 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// CSS rule usage is evidence about fixture coverage, not proof that a
+// selector is dead. Values are measured in go-classic-mpa-sample on
+// 2026-12-12: 309 style rules in app.css, 61 unreached in a deliberately
+// incomplete light-desktop interaction matrix, and zero class selectors
+// that remained clearly dead after dynamic/state explanations.
+
+fn main {
+  let c = @svg.Canvas()
+  let items : Array[@svg.Hbar] = [
+    { label: "app.css の style rules", value: 309.0 },
+    { label: "限定matrixで未到達だったrules", value: 61.0 },
+    { label: "説明不能な dead class", value: 0.0 },
+  ]
+  let neutral = c.color(0)
+  let warning = c.color(3)
+  c.hbars(
+    items,
+    x=10.0,
+    y=10.0,
+    max_w=300.0,
+    label_w=Some(220.0),
+    highlight=Some(2),
+    size=11.0,
+    bar_h=20.0,
+    row_gap=14.0,
+    colors=Some([neutral, warning, neutral]),
+  )
+  c.text(10.0, 106.0, "61 は未到達だが削除候補数ではない。pseudo-state・media・fallback・JS state を説明すると 0 になる", size=11.0)
+  c.text(10.0, 122.0, "0 件なので3本目には棒が出ない。未到達数と削除可能数が違うことが見たい対象", size=10.0)
+  println(c.render(label=Some("CSS coverage と dead code の関係。309 rules 中 61 rules は限定 matrix で未到達だったが、説明不能な dead class は 0 件")))
+}
