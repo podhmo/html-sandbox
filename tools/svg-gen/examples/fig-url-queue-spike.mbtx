@@ -1,0 +1,52 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-url-queue-spike.mbtx -- the URL ingestion pipeline, split into what
+// the 2026-12-11 spike verified end to end (solid) and what is still
+// unimplemented or undecided (dashed).
+
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+  c.text(10.0, 14.0, "実線はspikeで疎通確認済み、破線は未実装・未定", size=13.0)
+
+  let y = 100.0
+  let h = 40.0
+  let stage = fn(x : Double, w : Double, label : String, dash : String?) {
+    ignore(c.box(x, y, @svg.Fixed(w), h, dash=dash))
+    c.text(x + w / 2.0, y + h / 2.0, label, anchor=@svg.Middle, central=true, size=11.0)
+  }
+
+  // verified chain (solid)
+  stage(20.0, 100.0, "curl / script", None)
+  stage(150.0, 120.0, "ingress Worker", None)
+  stage(300.0, 80.0, "Queue", None)
+  stage(410.0, 100.0, "local puller", None)
+  stage(540.0, 100.0, "out/*.md", None)
+
+  let cy = y + h / 2.0
+  c.arrow((120.0, cy), (150.0, cy), width=1.5)
+  c.arrow((270.0, cy), (300.0, cy), width=1.5)
+  c.arrow((380.0, cy), (410.0, cy), width=1.5)
+  c.arrow((510.0, cy), (540.0, cy), width=1.5)
+
+  // future input: phone share sheet over PWA (dashed)
+  ignore(c.box(150.0, 24.0, @svg.Fixed(120.0), 34.0, dash=Some("4 3")))
+  c.text(210.0, 41.0, "共有シート (PWA)", anchor=@svg.Middle, central=true, size=11.0)
+  c.arrow((210.0, 58.0), (210.0, y), dash=Some("4 3"), width=1.5)
+
+  // future reading: LLM extraction replaces the machine extraction (dashed)
+  ignore(c.box(400.0, 184.0, @svg.Fixed(130.0), 34.0, dash=Some("4 3")))
+  c.text(465.0, 201.0, "LLM による下読み", anchor=@svg.Middle, central=true, size=11.0)
+  c.arrow((460.0, y + h), (465.0, 184.0), dash=Some("4 3"), width=1.5)
+  c.text(465.0, 232.0, "今は機械抽出が puller に直書き", anchor=@svg.Middle, size=10.0, opacity=Some(0.7))
+
+  // undecided output: where the daily page is published (dashed)
+  ignore(c.box(560.0, 184.0, @svg.Fixed(100.0), 34.0, dash=Some("4 3")))
+  c.text(610.0, 201.0, "公開先は未定", anchor=@svg.Middle, central=true, size=11.0)
+  c.arrow((590.0, y + h), (610.0, 184.0), dash=Some("4 3"), width=1.5)
+
+  println(
+    c.render(label=Some("URL ingestion pipeline: the curl-to-markdown chain through the ingress Worker, Queue, and local puller is solid (verified in the spike); the PWA share input, LLM reading step, and publication target are dashed (unimplemented or undecided)")),
+  )
+}
