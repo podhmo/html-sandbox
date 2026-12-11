@@ -167,6 +167,7 @@ func TestPreview(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<title>Preview - blog</title>`,
+		`<div class="preview-view" role="group" aria-label="preview layout"><button type="button" data-view="both" aria-pressed="true">Both</button><button type="button" data-view="edit" aria-pressed="false" class="outline">Edit</button><button type="button" data-view="preview" aria-pressed="false" class="outline">Preview</button></div>`,
 		`<textarea id="preview-src"`,
 		`<script id="preview-data" type="text/plain"`,
 		`data-wasm="/preview.wasm?v=`,
