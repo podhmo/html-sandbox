@@ -123,8 +123,8 @@ UIは一般的なSaaSの管理画面ではなく、「思いついた瞬間に�
 | 状態 | 範囲 |
 | --- | --- |
 | 実装済み | PWA UI、Web Share Target、manual form、IndexedDB outbox、共有重複防止、passkey登録/login/logout、session+CSRF+Origin検査、rate limit、Queue送信、provision script、deploy手順 |
-| ローカル検証済み | typecheck、build、deploy dry-run、security headers、未認証401、不正Origin 403、virtual authenticatorでのpasskey登録/login、manual送信、share抽出、reload時の重複防止 |
-| まだ実機未確認 | Android実機へのinstall、実際の共有シートからの起動、Androidのpasskey UX、offline状態からの復帰感 |
+| ローカル検証済み | typecheck、build、deploy dry-run、security headers、未認証401、不正Origin 403、virtual authenticatorでのpasskey登録/login、manual送信、share抽出、reload時の重複防止、offline outbox、service worker cacheからのshell表示 |
+| まだ実機未確認 | Android実機へのinstall、実際の共有シートからの起動、Androidのpasskey UX、実機でのoffline状態からの復帰感 |
 | 未実施の運用 | 実アカウントへのprovisionとdeploy、secret生成、credential登録 |
 | 未完の本体 | production consumer、retry/backoffの運用、DLQ確認、冪等store、本文抽出、LLMの下読み、daily公開先 |
 
