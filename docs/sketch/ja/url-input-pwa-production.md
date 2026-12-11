@@ -65,6 +65,8 @@ PWA、認証API、入力APIは同じWorkerに同居させる。小さい個人�
 | Worker secret | `SETUP_TOKEN` | `openssl rand -hex 32` で生成し、`.env` 経由でupload | 初回passkey登録用。credential削除後の再登録にも必要 |
 | passkey credential | Cloudflare側ではなくAndroid端末側に作られる | deploy後にWorker URLを開き、setup tokenを入れて登録 | KVに `user:owner` と `credential:<id>` が書かれる。事前に手で作るものではない |
 
+つまり、Cloudflare dashboardで手作業するものはない。Cloudflare側のresourceは `cf` だけで作れて、人手で用意するのはローカルの乱数secretと、deploy後の端末操作だけだ。
+
 KV namespaceを先に作って `URL_INPUT_KV_ID` を明示するのは意図的だ。`cf deploy` はid未指定のbindingをauto-provisionできるが、provisioned identifierを `cloudflare.config.ts` へ書き戻さない。認証credentialを入れるKVを暗黙に作らせると、どのnamespaceを使っているか追いにくく、別環境からdeployしたときに別namespaceへ切り替わる事故を招く。Queueはbindingが安定した名前ベースなので同じ問題は小さいが、DLQとHTTP pull consumerの設定はdeployのauto-provisionでは作らないので、どちらにしても `npm run provision` が要る。
 
 API tokenの確認では、`/user/tokens/verify` はactiveを返したが `/user/tokens/{id}` は403だった。これはtoken自分自身の詳細read権限がないだけで、対象resourceへの権限不足とは限らない。実際、spikeではQueue/DLQ/consumer作成、Worker deploy、secret uploadが通り、今回のKV probeでもnamespace creation endpointが認可を通ってvalidationまで進んだ。したがって、以前の `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` で入力側のdeployには足りる見込みだ。ただし最終確証は実際の `npm run provision` になる。
