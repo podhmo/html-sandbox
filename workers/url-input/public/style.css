@@ -133,6 +133,7 @@ button:disabled {
 }
 
 .notice {
+  overflow-wrap: anywhere;
   padding: 10px 12px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);

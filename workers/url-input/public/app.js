@@ -371,18 +371,15 @@
     const stored = readShareRecord(`share:${shareKey}`);
     if (stored?.status === "sent") {
       sharedNotice.hidden = false;
-      sharedNotice.textContent = "This shared URL was already sent.";
-      urlInput.value = sharedUrl;
+      sharedNotice.textContent = `This shared URL was already sent: ${sharedUrl}`;
       return;
     }
 
     const id = stored?.id ?? crypto.randomUUID();
-    const textWithoutUrl = (params.get("text") ?? "").replace(sharedUrl, "").trim();
+    const textWithoutUrl = (params.get("text") ?? "").replace(sharedUrl, " ").replace(/[\t ]{2,}/g, " ").trim();
     const note = [params.get("title"), textWithoutUrl].filter(Boolean).join("\n").slice(0, 4000);
-    urlInput.value = sharedUrl;
-    noteInput.value = note;
     sharedNotice.hidden = false;
-    sharedNotice.textContent = "Shared URL received. It is in the outbox.";
+    sharedNotice.textContent = `Shared URL received: ${sharedUrl}`;
     localStorage.setItem(`share:${shareKey}`, JSON.stringify({ id, status: "pending" }));
     await queueUrl(sharedUrl, note, id, shareKey);
   }

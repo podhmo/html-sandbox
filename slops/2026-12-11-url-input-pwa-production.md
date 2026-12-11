@@ -108,7 +108,7 @@ UIは一般的なSaaSの管理画面ではなく、「思いついた瞬間に�
 
 まず、入力の成功をサーバー送信成功と同一視しない。モバイルでは地下鉄や電波の悪い場所があり、共有シートから来たときに「送れませんでした」と言われるだけなら入力体験が壊れる。そのためローカルoutboxへの保存を第一の成功にし、画面には待機件数を出す。送信はオンラインかつ認証済みのときにflushする。Background Syncまでは入れていないが、共有targetは開いた時点でflushするので、一人用途ではまず十分だと考えた。
 
-次に、共有直後の画面で余計な選択をさせない。共有された `text` からURLを抽出してformへ入れ、可能なら即送信する。noteはoptionalで、書きたいときだけ書く。URLを選ぶ一覧やタグ付けやフォルダ選択は入れない。入力の網羅性ではなく、選んだものを摩擦なく入れることが目的だからだ。
+次に、共有直後の画面で余計な選択をさせない。共有された `text` からURLを抽出してoutboxへ入れ、可能なら即送信する。初期版では共有内容をmanual formにも残していたが、実機で「すでに送信済みなのにSaveを押せる」画面になり、同じ内容が2件Queueへ入った。そこで共有targetではformを埋めず、受け取ったURLをnoticeに表示するだけに変えた。manual formは手動入力専用にする。noteはoptionalで、書きたいときだけ書く。URLを選ぶ一覧やタグ付けやフォルダ選択は入れない。入力の網羅性ではなく、選んだものを摩擦なく入れることが目的だからだ。
 
 それから、二重共有やreloadを敵にしない。モバイルでは共有シートの反応が悪いと同じ操作を繰り返しがちだし、ブラウザのreloadも起きる。同じ共有内容なら「already sent」と表示して止める。完璧な冪等性はconsumer側でも必要だが、入口で明らかな重複を止めるのは安い。
 
@@ -124,8 +124,8 @@ UIは一般的なSaaSの管理画面ではなく、「思いついた瞬間に�
 | --- | --- |
 | 実装済み | PWA UI、Web Share Target、manual form、IndexedDB outbox、共有重複防止、passkey登録/login/logout、session+CSRF+Origin検査、rate limit、Queue送信、provision script、deploy手順 |
 | ローカル検証済み | typecheck、build、deploy dry-run、security headers、未認証401、不正Origin 403、virtual authenticatorでのpasskey登録/login、manual送信、share抽出、reload時の重複防止、offline outbox、service worker cacheからのshell表示 |
-| 実施済みの運用 | 実アカウントへのprovisionとdeploy、secret upload、`https://url-input.podhmo.workers.dev` の外部確認 |
-| まだ実機未確認 | Android実機へのinstall、passkey登録、実際の共有シートからの起動、Androidのpasskey UX、実機でのoffline状態からの復帰感 |
+| 実施済みの運用 | 実アカウントへのprovisionとdeploy、secret upload、`https://url-input.podhmo.workers.dev` の外部確認、Android実機からのpasskey認証と共有送信 |
+| まだ実機未確認 | 実機でのoffline状態からの復帰感、再installや端末変更時のpasskey UX |
 | 未完の本体 | production consumer、retry/backoffの運用、DLQ確認、冪等store、本文抽出、LLMの下読み、daily公開先 |
 
 特に重要なのは、今回完成したのは入口だけだということだ。前回のspikeでQueue transportは通ったが、それは本番consumerができたという意味ではない。本番consumerでは少なくとも、`source + principal + client_event_id` などをキーにした冪等性、retry backoff+jitter、DLQの確認、本文抽出、日次Markdownへの保存を考える必要がある。これは `TODO.md` に残した。
