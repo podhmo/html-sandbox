@@ -1,7 +1,7 @@
 ---
 title: CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った
 description: go-classic-mpa-sample の app.css を対象に、dead codeの認識方法、scopeを意識した構造改善、関連する改善候補を調査した記録。coverageだけで消せない理由、浮かんだ候補、インタビューで決めた方針、未来のエージェントが実装するときの注意点、変更後の検証手順を整理する。
-prev: 2026-12-11-url-input-pwa-production.md
+prev: ../2026-12-11-url-input-pwa-production.md
 ---
 
 # CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った
@@ -139,6 +139,13 @@ browser support policy では、インタビューの途中で一度「Baseline 
 audit tooling も常設しないことにした。理由は、手法を repo に残したい一方で、coverage を dead code 判定へ誤用する圧力を避けたいからだ。raw JSON や生成物はコミットしない。手順は `css-improvement.md` を正とし、見通しを良くする必要が出たら「頻繁には呼ばない」修飾付きの skill/docs に切り出す、という形にした。
 
 class の役割も決めた。CSS がない class は、全部消せばよいものではない。`diff-ctx` のような semantic state は CSS がなくても意味がある。一方、JS/test/partial target が使う behavior hook は class ではなく `data-*` に寄せる。どちらでもない命名残りだけ markup から消す。
+
+## 書き方とロードマップの具体例
+
+「CSS の書き方がどう変わるのか」と「どの順で進めるのか」は長くなるので、bundle の後続 member に分けた。
+
+- [書き方の一例: `.label-badge` はどう変わるか](01-css-writing-example.md) では、現行の `.label-badge` 周辺を抜粋し、`@layer` + native nesting へ寄せたときの形を示す。ここで重要なのは logical property を機械変換することではなく、component の base/state/fallback を近くに集めることだ。
+- [採用したロードマップ](02-roadmap.md) では、fixture gap の解消から `@scope` 再調査までの順序を示す。`@layer` 導入と nesting 移行は別 PR、dead code 削除と logical property 変換も別 PR にする。
 
 ## 未来のエージェントへ: 実装するときに注意してほしいこと
 
