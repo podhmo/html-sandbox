@@ -2,6 +2,7 @@
 title: 選んだURLを日次でまとめる仕組みの、入力側を一人モバイル用に本番実装した
 description: Cloudflare Queuesの予備実験に続き、URL入力側をAndroid一人用のPWAとして本番実装した記録。PWA+Web Share Target、passkey、IndexedDB outboxを選んだ理由、却下した代替案、完成した部分と未完の部分、ユースケース由来のUIのこだわりを整理する。
 prev: 2026-12-11-url-queue-daily-notes.md
+next: 2026-12-12-css-dead-code-investigation.md
 ---
 
 # 選んだURLを日次でまとめる仕組みの、入力側を一人モバイル用に本番実装した
