@@ -48,6 +48,38 @@ PWA、認証API、入力APIは同じWorkerに同居させる。小さい個人�
 - setup tokenとsession secretはCloudflare Worker secretに置く。リポジトリには入れない。
 - HTMLにはCSPを付ける。外部scriptやinline scriptは使わない。
 
+## 作るものと権限
+
+2026-12-11にアカウントを確認した時点では、spike用の `dev-url-events` / `dev-url-events-dlq` はあるが、production用の `url-events` / `url-events-dlq` とKV namespaceはまだない。確認はread-only中心だが、KV作成権限だけは実resourceを作らない不正bodyのprobeで確かめた。workers.dev subdomain自体はすでにあるので、独自ドメインやDNSの準備は要らない。
+
+作るものは次のとおり。
+
+| 作るもの | 名前または値 | 作り方 | 必要な権限・確認 |
+| --- | --- | --- | --- |
+| event Queue | `url-events` | `npm run provision` | `Queues Write`。spikeではdev-queueの作成を確認済み |
+| dead-letter Queue | `url-events-dlq` | `npm run provision` | 同上。DLQはconsumer設定で参照する。consumer側で存在しない名前を指定した場合は自動作成もされるが、このscriptでは明示的に作る |
+| HTTP pull consumer | `url-events` に付く `http_pull` consumer | `npm run provision` | 同上。`max_retries: 5`、`visibility_timeout_ms: 60000`、DLQは `url-events-dlq` |
+| KV namespace | `url-input-auth-kv` | `npm run provision` | `Workers KV Storage Write`。2026-12-11のprobeでは、不正bodyが403ではなくvalidation errorになったので、以前のtokenに作成権限もありそう |
+| Worker script | `url-input` | `npm run deploy -- --secrets-file .env` | `Workers Scripts Write`。spikeではdeployとsecret uploadを確認済み |
+| Worker secret | `SESSION_SECRET` | `openssl rand -hex 32` で生成し、`.env` 経由でupload | session cookie署名用。rotateすると既存sessionは無効になる |
+| Worker secret | `SETUP_TOKEN` | `openssl rand -hex 32` で生成し、`.env` 経由でupload | 初回passkey登録用。credential削除後の再登録にも必要 |
+| passkey credential | Cloudflare側ではなくAndroid端末側に作られる | deploy後にWorker URLを開き、setup tokenを入れて登録 | KVに `user:owner` と `credential:<id>` が書かれる。事前に手で作るものではない |
+
+KV namespaceを先に作って `URL_INPUT_KV_ID` を明示するのは意図的だ。`cf deploy` はid未指定のbindingをauto-provisionできるが、provisioned identifierを `cloudflare.config.ts` へ書き戻さない。認証credentialを入れるKVを暗黙に作らせると、どのnamespaceを使っているか追いにくく、別環境からdeployしたときに別namespaceへ切り替わる事故を招く。Queueはbindingが安定した名前ベースなので同じ問題は小さいが、DLQとHTTP pull consumerの設定はdeployのauto-provisionでは作らないので、どちらにしても `npm run provision` が要る。
+
+API tokenの確認では、`/user/tokens/verify` はactiveを返したが `/user/tokens/{id}` は403だった。これはtoken自分自身の詳細read権限がないだけで、対象resourceへの権限不足とは限らない。実際、spikeではQueue/DLQ/consumer作成、Worker deploy、secret uploadが通り、今回のKV probeでもnamespace creation endpointが認可を通ってvalidationまで進んだ。したがって、以前の `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` で入力側のdeployには足りる見込みだ。ただし最終確証は実際の `npm run provision` になる。
+
+将来production consumerを作るときは、deploy用の強いtokenをconsumer常駐環境へ置くより、`Queues Read` と `Queues Write` だけを持つconsumer専用tokenを作るほうがよい。HTTP pull consumerはpullだけでなくack/retryのためにwriteも必要だ。これは入力側deployには不要で、consumer本番化時の話である。
+
+参考:
+
+- [Pull consumers](https://developers.cloudflare.com/queues/configuration/pull-consumers/)
+- [Dead Letter Queues](https://developers.cloudflare.com/queues/configuration/dead-letter-queues/)
+- [Create a namespace](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/methods/create/)
+- [Add a secret to a Worker script](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/secrets/methods/update/)
+- [cf projects: deploy](https://developers.cloudflare.com/cf/projects/)
+- [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
+
 ## 準備とdeploy
 
 依存はNode 24系。`cf@1.1.0` はNode `24.22.0` 以降を要求するが、spikeと同じく `24.20.0` でもEBADENGINE警告つきでbuildまでは動いた。
