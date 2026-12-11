@@ -50,7 +50,7 @@ PWA、認証API、入力APIは同じWorkerに同居させる。小さい個人�
 
 ## 作るものと権限
 
-2026-12-11にアカウントを確認した時点では、spike用の `dev-url-events` / `dev-url-events-dlq` はあるが、production用の `url-events` / `url-events-dlq` とKV namespaceはまだない。確認はread-only中心だが、KV作成権限だけは実resourceを作らない不正bodyのprobeで確かめた。workers.dev subdomain自体はすでにあるので、独自ドメインやDNSの準備は要らない。
+2026-12-11の最初の確認時点では、spike用の `dev-url-events` / `dev-url-events-dlq` はあるが、production用の `url-events` / `url-events-dlq` とKV namespaceはなかった。確認はread-only中心だが、KV作成権限だけは実resourceを作らない不正bodyのprobeで確かめた。その後、同じ日にこのメモの手順でproduction resourceを作成し、`https://url-input.podhmo.workers.dev` へdeployした。workers.dev subdomain自体はすでにあるので、独自ドメインやDNSの準備は要らなかった。
 
 作るものは次のとおり。
 
@@ -133,5 +133,8 @@ npm run deploy -- --secrets-file .env
 - `cf dev` で `GET /health`、HTMLのsecurity headers、未認証 `POST /api/urls` の401、不正 `Origin` の403、setup tokenによるregistration options発行
 - Chrome DevTools Protocolのvirtual authenticatorで、passkey登録、logout後のlogin、フォームからのURL送信を確認
 - `/share?title=...&text=...` で共有text中のURL抽出、IndexedDB outbox経由の送信、同じ共有内容reload時の二重送信防止を確認
+- 実アカウントで `npm run provision` を実行し、`url-events`、`url-events-dlq`、HTTP pull consumer、`url-input-auth-kv` を作成
+- 実アカウントで `npm run deploy -- --secrets-file .env` を実行し、`https://url-input.podhmo.workers.dev` へdeploy。bindingに `AUTH_KV`、`EVENTS_QUEUE`、`SESSION_SECRET`、`SETUP_TOKEN` が出た
+- deployed URLで `GET /health`、HTMLのsecurity headers、manifestのWeb Share Target、`GET /api/auth/state` の `registration_required: true`、未認証 `POST /api/urls` の401、不正 `Origin` の403を確認
 
 Android実機の共有シートとinstall prompt自体は、deploy後に実機で確かめる必要がある。
