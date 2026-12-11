@@ -1,0 +1,21 @@
+{
+  "name": "url-queue-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev -- --port 8787",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "deploy:dry-run": "cf deploy --dry-run",
+    "provision": "node scripts/provision.mjs",
+    "pull-once": "node scripts/pull-once.mjs",
+    "send-url": "node scripts/send-url.mjs",
+    "typecheck": "tsc --noEmit --target es2022 --module nodenext --moduleResolution nodenext --strict src/worker.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "cf": "1.1.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}
