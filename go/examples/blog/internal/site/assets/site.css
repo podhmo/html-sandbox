@@ -194,15 +194,31 @@ body > header details.dropdown > summary + ul {
    an auto/1fr minimum is the content's min-content size, so a long <pre>
    line or a wide table would blow the column (and the textarea sharing
    it) past the viewport. */
+.preview-view {
+  display: none;
+  gap: calc(var(--pico-spacing, 1rem) * 0.5);
+  margin-bottom: var(--pico-spacing, 1rem);
+}
 .preview-grid {
   display: grid;
   gap: var(--pico-spacing, 1rem);
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 768px) {
+  .preview-view {
+    display: flex;
+  }
   .preview-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
+  }
+  .preview-mode-edit,
+  .preview-mode-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview-mode-edit #preview-out,
+  .preview-mode-preview #preview-src {
+    display: none;
   }
 }
 #preview-src {

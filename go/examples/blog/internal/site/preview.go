@@ -7,6 +7,7 @@ package site
 // meant to become.
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/podhmo/html-sandbox/go/pkg/el"
@@ -34,6 +35,20 @@ func (st *site) previewFiles() []string {
 	return files
 }
 
+// previewViewButton switches the panes shown by the preview page. The
+// current view is drawn as a filled button and the others as outlines.
+func previewViewButton(view, label string, current bool) pe.Node {
+	attrs := []pe.Node{
+		el.Attr(el.Type, "button"),
+		el.Attr(el.AttrName("data-view"), view),
+		el.Attr(el.AttrName("aria-pressed"), strconv.FormatBool(current)),
+	}
+	if !current {
+		attrs = append(attrs, el.Attr(el.Class, "outline"))
+	}
+	return el.El(el.Tag("button"), append(attrs, pe.Text(label))...)
+}
+
 // previewPage is the editor page: the textarea preview-src is rendered
 // into preview-out by preview.js, which reads the renderer's URL and the
 // site's file list from preview-data's data-* attributes (attribute
@@ -57,6 +72,13 @@ func previewPage(env pageEnv, st *site) pe.Node {
 				el.Attr(el.AttrName("aria-label"), "load a Markdown file")),
 			el.El(el.Small, el.Attr(el.ID, "preview-engine")),
 		),
+		el.El(el.Div,
+			el.Attr(el.Class, "preview-view"),
+			el.Attr(el.AttrName("role"), "group"),
+			el.Attr(el.AttrName("aria-label"), "preview layout"),
+			previewViewButton("both", "Both", true),
+			previewViewButton("edit", "Edit", false),
+			previewViewButton("preview", "Preview", false)),
 		el.El(el.Div,
 			el.Attr(el.Class, "preview-grid"),
 			el.El(el.Tag("textarea"),

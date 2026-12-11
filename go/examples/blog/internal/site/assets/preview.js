@@ -10,6 +10,21 @@ const out = document.getElementById("preview-out");
 const file = document.getElementById("preview-file");
 const engine = document.getElementById("preview-engine");
 const { wasm, files } = document.getElementById("preview-data").dataset;
+const grid = document.querySelector(".preview-grid");
+const viewButtons = document.querySelectorAll(".preview-view [data-view]");
+
+viewButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const view = button.dataset.view;
+    grid.classList.toggle("preview-mode-edit", view === "edit");
+    grid.classList.toggle("preview-mode-preview", view === "preview");
+    viewButtons.forEach((other) => {
+      const current = other === button;
+      other.setAttribute("aria-pressed", String(current));
+      other.classList.toggle("outline", !current);
+    });
+  });
+});
 
 WebAssembly.instantiateStreaming(fetch(wasm), {}, {
   builtins: ["js-string"],
