@@ -37,7 +37,7 @@ PWA、認証API、入力APIは同じWorkerに同居させる。小さい個人�
 - `POST /api/urls`: URLをevent envelopeにして `url-events` Queueへ入れる
 - `GET /health`: 外形監視用
 
-クライアント側は、共有された `url` か `text` から最初のHTTP(S) URLを取り出す。`text` にURL以外の文章が入っていてもよい。同じ共有内容をreloadしても増えないよう、共有内容のhashとclient-sideの `client_event_id` をlocalStorageに残す。
+クライアント側は、共有された `url` か `text` から最初のHTTP(S) URLを取り出す。`text` にURL以外の文章が入っていてもよい。同じ共有内容をreloadしても増えないよう、共有内容のhashとclient-sideの `client_event_id` をlocalStorageに残す。共有targetではmanual formを埋めず、受け取ったURLをnoticeへ表示するだけにする。初期版はformへ残していたため、実機で共有後にSaveを押すと同じ内容が2件入った。manual formは手動入力専用に分ける。
 
 ## セキュリティ上の境界
 
@@ -136,5 +136,7 @@ npm run deploy -- --secrets-file .env
 - 実アカウントで `npm run provision` を実行し、`url-events`、`url-events-dlq`、HTTP pull consumer、`url-input-auth-kv` を作成
 - 実アカウントで `npm run deploy -- --secrets-file .env` を実行し、`https://url-input.podhmo.workers.dev` へdeploy。bindingに `AUTH_KV`、`EVENTS_QUEUE`、`SESSION_SECRET`、`SETUP_TOKEN` が出た
 - deployed URLで `GET /health`、HTMLのsecurity headers、manifestのWeb Share Target、`GET /api/auth/state` の `registration_required: true`、未認証 `POST /api/urls` の401、不正 `Origin` の403を確認
+- Android実機からpasskey認証と共有送信を行い、`url.research.requested` eventがproduction Queueへ入ることを確認。このとき初期UIのform残りで同じ内容が2件入ったため、共有targetではformを埋めないUIへ修正して再deployした
+- 修正版について、share targetでは `#url-input` / `#note-input` が空のままであること、同じshare reopenで重複送信されないこと、manual formが従来どおり送信後にclearされることをローカルPWAで確認
 
-Android実機の共有シートとinstall prompt自体は、deploy後に実機で確かめる必要がある。
+Android実機のoffline状態からの復帰感と、端末変更時のpasskey再登録はまだ未確認である。
