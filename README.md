@@ -7,6 +7,8 @@ than one language.
   a tiny Markdown parser, and a blog built on them
 - [`moonbit/`](moonbit/README.md) — the blog in MoonBit, as Wasm for
   Cloudflare Workers (an experiment in progress)
+- [`workers/url-input/`](workers/url-input) — the production PWA ingress
+  for saving shared URLs to the daily-note queue
 
 
 Shared across implementations:
@@ -38,6 +40,7 @@ maintained implementation's tests from the repository root:
 make test
 ```
 
-This runs `make -C go test` and `make -C moonbit test` (including the JS
-parser and Node integration tests). Run `make test-go` or
-`make test-moonbit` to select one implementation.
+This runs `make -C go test`, `make -C moonbit test` (including the JS
+parser and Node integration tests), the tools checks, and the production
+worker typecheck/build. Run `make test-go`, `make test-moonbit`,
+`make test-tools`, or `make test-workers` to select one area.

@@ -1,0 +1,169 @@
+:root {
+  color-scheme: light dark;
+  --background: #eef3f7;
+  --surface: #ffffff;
+  --text: #142433;
+  --muted: #5a6c7c;
+  --accent: #1769aa;
+  --accent-text: #ffffff;
+  --border: #d5e0e8;
+  --danger: #9f2f3f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0d1720;
+    --surface: #162635;
+    --text: #edf4f8;
+    --muted: #a9b9c5;
+    --accent: #7cc7ec;
+    --accent-text: #0b1720;
+    --border: #304556;
+    --danger: #f0a5af;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+.shell {
+  width: min(100%, 620px);
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 2px 18px;
+}
+
+.hero img {
+  border-radius: 14px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+.hero p,
+.muted,
+.optional {
+  color: var(--muted);
+}
+
+.card {
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(20 36 51 / 8%);
+}
+
+label {
+  display: block;
+  margin: 12px 0 5px;
+  font-weight: 650;
+}
+
+input,
+textarea,
+button {
+  width: 100%;
+  border-radius: 10px;
+  font: inherit;
+}
+
+input,
+textarea {
+  border: 1px solid var(--border);
+  padding: 12px;
+  background: var(--background);
+  color: var(--text);
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  min-height: 46px;
+  margin-top: 12px;
+  border: 0;
+  padding: 11px 14px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+#logout-button,
+#flush-button {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid currentColor;
+}
+
+.notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.outbox-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outbox-list li {
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--background);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.outbox-list .error {
+  color: var(--danger);
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 12px 2px 0;
+  color: var(--muted);
+}
+
+.status.error {
+  color: var(--danger);
+}
