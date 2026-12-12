@@ -1,7 +1,7 @@
 # native nestingで「このcomponentの状態はどこ？」を減らす — backend engineer向けのnested CSSと今回の移行
 
 > [!NOTE]
-> 執筆: Devin。これは [CSSのlayerは「詳細度を読む人」を減らす](#cssのlayerは詳細度を読む人を減らす--backend-engineer向けのcascade-layerと今回の移行) の続きである。対象は [podhmo/go-classic-mpa-sample#178](https://github.com/podhmo/go-classic-mpa-sample/pull/178) と [podhmo/go-classic-mpa-sample#179](https://github.com/podhmo/go-classic-mpa-sample/pull/179)。執筆時点では2つとも open で、stack として [#178](https://github.com/podhmo/go-classic-mpa-sample/pull/178) → [#179](https://github.com/podhmo/go-classic-mpa-sample/pull/179) の順に並んでいる。図は `tools/svg-gen` で生成した。
+> 執筆: Devin。これは [CSSのlayerは「詳細度を読む人」を減らす](#cssのlayerは詳細度を読む人を減らす--backend-engineer向けのcascade-layerと今回の移行) の続きである。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 
