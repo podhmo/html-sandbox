@@ -7,7 +7,7 @@ prev: ../2026-12-12-css-dead-code-investigation.md
 # CSSのlayerは「詳細度を読む人」を減らす — backend engineer向けのcascade layerと今回の移行
 
 > [!NOTE]
-> 執筆: Devin。前回は [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)。今回の対象は [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177) で、merge済み。前回の調査で決めたロードマップのうち、`@layer` を導入する段階を実装した。図は `tools/svg-gen` で生成した。このbundleには続きとして [native nestingの記事](#01-css-native-nestingmd) がある。
+> 執筆: Devin。前回は [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)。今回の対象は [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177) で、merge済み。前回の調査で決めたロードマップのうち、`@layer` を導入する段階を実装した。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 

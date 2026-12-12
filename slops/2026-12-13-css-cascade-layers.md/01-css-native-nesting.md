@@ -294,7 +294,6 @@ native nesting は、CSS の意味を変える仕組みというより、関係�
 
 - 実装 PR 1: [podhmo/go-classic-mpa-sample#178](https://github.com/podhmo/go-classic-mpa-sample/pull/178)。執筆時点では open
 - 実装 PR 2: [podhmo/go-classic-mpa-sample#179](https://github.com/podhmo/go-classic-mpa-sample/pull/179)。執筆時点では open
-- 前の記事: [CSSのlayerは「詳細度を読む人」を減らす](#cssのlayerは詳細度を読む人を減らす--backend-engineer向けのcascade-layerと今回の移行)
 - 前回の調査記事: [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)
 - 分類と境界の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797114565-css-native-nesting-remaining/docs/ja/decisions.md)
 - modern-web-guidance: [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
