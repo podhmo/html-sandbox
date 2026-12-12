@@ -1,15 +1,13 @@
-# native nestingで「このcomponentの状態はどこ？」を減らす — backend engineer向けのnested CSSと今回の移行
+# native nestingで「このcomponentの状態はどこ？」を減らす
 
 > [!NOTE]
 > 執筆: Devin。これは [CSSのlayerは「詳細度を読む人」を減らす](#cssのlayerは詳細度を読む人を減らす--backend-engineer向けのcascade-layerと今回の移行) の続きである。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 
-元の記事の依頼は「layerを使った変更で何が変わったのか、そもそもlayerとは何か。出自がバックエンドエンジニアの人にもわかるように具体例を示す」というものだった。この続編でも同じ読者と切り口を使う。ただし主題は layer ではなく、その内側を整える native nesting である。
-
 前回の cascade layer は、CSS 全体に優先度の住所を作る変更だった。今回の native nesting は、その住所の中で「同じ component の base、hover、focus、reduced-motion、`@supports` fallback を近くに置く」変更だった。layer をまたぐ移動はしていない。selector が global にマッチする性質も変わっていない。
 
-backend engineer向けに短く言うと、layer は config source の precedence を宣言する仕組み、native nesting は関連する rule を同じ paragraph にまとめる記法だ。後者を入れても CSS が component scoped になるわけではない。ただし、読む人がファイルを行ったり来たりする量はかなり減る。
+短く言うと、layer は config source の precedence を宣言する仕組み、native nesting は関連する rule を同じ paragraph にまとめる記法だ。後者を入れても CSS が component scoped になるわけではない。ただし、読む人がファイルを行ったり来たりする量はかなり減る。
 
 今回は2段階だった。
 
@@ -288,7 +286,7 @@ native nesting は便利だが、CSS の scoped module system ではない。
 
 ## 結論
 
-native nesting は、CSS の意味を変える仕組みというより、関係する rule の住所を component 単位で近づける仕組みだった。backend engineer向けに言えば、巨大な設定ファイルの中で、同じ component に関係する conditional override を同じ section にまとめるようなものだ。ただし CSS では `&` の解釈、descendant と sibling の違い、specificity、`@supports` fallback を壊さないようにする必要がある。
+native nesting は、CSS の意味を変える仕組みというより、関係する rule の住所を component 単位で近づける仕組みだった。巨大な設定ファイルの中で、同じ component に関係する conditional override を同じ section にまとめるようなものだ。ただし CSS では `&` の解釈、descendant と sibling の違い、specificity、`@supports` fallback を壊さないようにする必要がある。
 
 今回の2つの PR では、layer をまたがずに状態と fallback を component の近くへ集めた。modern-web-guidance は native nesting を進める根拠と fallback の確認に使ったが、`@scope` のような project policy に合わないものは採用しなかった。結果として、見た目は変えずに、次の logical property、design token、dead code、CSS invariant の作業へ進みやすい形ができた。
 
