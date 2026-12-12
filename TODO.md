@@ -47,6 +47,9 @@
 - [ ] **slops-nav が同じ日付の既存記事で prev/next の食い違いを 22 件報告する**: `cd tools/slops-nav && go run . ../../slops`
   が 10-24〜10-29 と 11-05 の同日記事について、git の追加順（`go/pkg/gitorder`）と front matter の prev/next が
   合わないと報告する（2026-11-07 時点、新しい記事とは無関係）。`-w` で直すか、並びが意図どおりなら追加順の判定側を見直すかを決める。
+- [ ] **fragment link 遷移後の見出しが sticky header に隠れる**: `/slops/css-cascade-layers` の bundle 内 link で確認。
+  site header が `position: sticky` のため、anchor 遷移直後は対象見出しの上部が隠れる。見出しに `scroll-margin-top` を付けるか、
+  header 高さを変数化して全ページで確認する（[PR #228](https://github.com/podhmo/html-sandbox/pull/228)）。
 - [x] **slops の Markdown を整える normalizer を作る**: `*` の太字・強調（`**bold**`、`*em*`）は
   write-slops で禁止しているが、AI の出力に残りやすい。lint で見つけて書き直させるのではなく、
   gofmt のように通すだけで `*` の強調を外した文に直す normalizer を作る（`* ` のリスト記号はそのまま）。
