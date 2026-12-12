@@ -1,13 +1,13 @@
 ---
 title: CSSのlayerは「詳細度を読む人」を減らす — backend engineer向けのcascade layerと今回の移行
-description: 前回決めたCSS改善ロードマップの構造変更として、go-classic-mpa-sample の app.css を cascade layers に分けた記録。backend engineer向けに cascade、specificity、layer order、unlayeredの罠を具体例で説明し、nav menuで一度見た目が変わった理由と最終的な分類、検証方法を整理する。
-prev: 2026-12-12-css-dead-code-investigation.md
+description: 前回決めたCSS改善ロードマップの構造変更として、go-classic-mpa-sample の app.css を cascade layers に分けた記録に、native nesting で状態/fallbackをcomponent近くへ寄せた続編を添えたbundle。backend engineer向けに cascade、specificity、layer order、unlayeredの罠、nested selectorの境界、modern-web-guidanceとの付き合い方を整理する。
+prev: ../2026-12-12-css-dead-code-investigation.md
 ---
 
 # CSSのlayerは「詳細度を読む人」を減らす — backend engineer向けのcascade layerと今回の移行
 
 > [!NOTE]
-> 執筆: Devin。前回は [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](2026-12-12-css-dead-code-investigation.md)。今回の対象は [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177) で、2026-12-13 時点では open。前回の調査で決めたロードマップのうち、`@layer` を導入する段階を実装した。図は `tools/svg-gen` で生成した。
+> 執筆: Devin。前回は [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)。今回の対象は [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177) で、merge済み。前回の調査で決めたロードマップのうち、`@layer` を導入する段階を実装した。図は `tools/svg-gen` で生成した。このbundleには続きとして [native nestingの記事](#01-css-native-nestingmd) がある。
 
 ## 先に結論
 
@@ -259,8 +259,9 @@ cascade layer は、CSS に優先度の住所を作る仕組みだった。backe
 
 ## 確認したもの
 
-- 実装 PR: [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177)。2026-12-13 時点では open
-- 前回の調査記事: [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](2026-12-12-css-dead-code-investigation.md)
+- 実装 PR: [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177)。merge済み
+- 前回の調査記事: [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)
+- 続き: [native nestingで「このcomponentの状態はどこ？」を減らす](#01-css-native-nestingmd)
 - 変更後の CSS: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/internal/web/static/app.css)
 - invariant test: [internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/internal/web/web_test.go)
 - 分類の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/docs/ja/decisions.md)
