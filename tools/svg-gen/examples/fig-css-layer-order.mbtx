@@ -1,0 +1,39 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Cascade layer order in go-classic-mpa-sample. Vertical position is the
+// meaning: for normal declarations, a later declared layer sits higher in
+// precedence. The numbers are the order in the upfront @layer statement.
+
+fn main {
+  let c = @svg.Canvas()
+  let x = 46.0
+  let w = 150.0
+  let h = 34.0
+  let step = 40.0
+
+  // Later declarations are physically higher because they are stronger for
+  // normal declarations.
+  ignore(c.box(x, 20.0 + 5.0 * step, @svg.Fixed(w), h, label=Some("reset"), color=c.color(0), size=11.0))
+  ignore(c.box(x, 20.0 + 4.0 * step, @svg.Fixed(w), h, label=Some("base"), color=c.color(1), size=11.0))
+  ignore(c.box(x, 20.0 + 3.0 * step, @svg.Fixed(w), h, label=Some("layout"), color=c.color(2), size=11.0))
+  ignore(c.box(x, 20.0 + 2.0 * step, @svg.Fixed(w), h, label=Some("components"), color=c.color(3), size=11.0))
+  ignore(c.box(x, 20.0 + 1.0 * step, @svg.Fixed(w), h, label=Some("utilities"), color=c.color(4), size=11.0))
+  ignore(c.box(x, 20.0, @svg.Fixed(w), h, label=Some("overrides"), color=c.color(5), size=11.0))
+
+  c.text(18.0, 20.0 + 5.0 * step + h / 2.0, "1", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(18.0, 20.0 + 4.0 * step + h / 2.0, "2", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(18.0, 20.0 + 3.0 * step + h / 2.0, "3", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(18.0, 20.0 + 2.0 * step + h / 2.0, "4", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(18.0, 20.0 + 1.0 * step + h / 2.0, "5", anchor=@svg.Middle, central=true, size=11.0)
+  c.text(18.0, 20.0 + h / 2.0, "6", anchor=@svg.Middle, central=true, size=11.0)
+
+  c.arrow((230.0, 20.0 + 5.0 * step + h / 2.0), (230.0, 20.0 + h / 2.0), width=2.0, color=c.color(5))
+  c.text(246.0, 96.0, "通常styleでは", size=11.0)
+  c.text(246.0, 112.0, "上ほど強い", size=11.0)
+  c.text(246.0, 140.0, "数字は宣言順", size=10.0, opacity=Some(0.7))
+  c.text(46.0, 274.0, "layer が違えば、specificity より先にこの上下で勝敗が決まる", size=11.0)
+
+  println(c.render(label=Some("cascade layer の宣言順と優先度。reset から overrides へ進むほど通常styleでは強い。layer が違えば specificity より先に layer 順で決まる")))
+}

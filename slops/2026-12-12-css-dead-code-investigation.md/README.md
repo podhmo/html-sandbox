@@ -2,6 +2,7 @@
 title: CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った
 description: go-classic-mpa-sample の app.css を対象に、dead codeの認識方法、scopeを意識した構造改善、関連する改善候補を調査した記録。coverageだけで消せない理由、浮かんだ候補、インタビューで決めた方針、未来のエージェントが実装するときの注意点、変更後の検証手順を整理する。
 prev: ../2026-12-11-url-input-pwa-production.md
+next: ../2026-12-13-css-cascade-layers.md
 ---
 
 # CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った
