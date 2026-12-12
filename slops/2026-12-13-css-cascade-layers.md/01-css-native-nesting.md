@@ -222,7 +222,7 @@ anchor positioning に対応している browser では、active tab 自身の b
 
 同じ種類の判断は `.comment-action-danger` にもあった。実際の markup では `comment-action comment-action-danger` の両方を持つ。しかし CSS の selector として `.comment-action-danger:hover` を `.comment-action` の中に入れると、`.comment-action.comment-action-danger:hover` のような形になり、specificity や理論上の対象が変わる。そのため [PR #179](https://github.com/podhmo/go-classic-mpa-sample/pull/179) では、`.comment-action-danger` 側の小さな rule として hover だけ nested にした。
 
-この種の判断は機械的な formatting ではない。「近くに置く」のは手段であって、selector の意味を変えてまで深く入れ子にしない、という境界である。境界は [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797114565-css-native-nesting-remaining/docs/ja/decisions.md) にも記録した。
+この種の判断は機械的な formatting ではない。「近くに置く」のは手段であって、selector の意味を変えてまで深く入れ子にしない、という境界である。境界は [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/f3b8813/docs/ja/decisions.md) にも記録した。
 
 ## modern-web-guidanceは使ったが、自動適用はしなかった
 
@@ -292,10 +292,10 @@ native nesting は、CSS の意味を変える仕組みというより、関係�
 
 ## 確認したもの
 
-- 実装 PR 1: [podhmo/go-classic-mpa-sample#178](https://github.com/podhmo/go-classic-mpa-sample/pull/178)。執筆時点では open
-- 実装 PR 2: [podhmo/go-classic-mpa-sample#179](https://github.com/podhmo/go-classic-mpa-sample/pull/179)。執筆時点では open
+- 実装 PR 1: [podhmo/go-classic-mpa-sample#178](https://github.com/podhmo/go-classic-mpa-sample/pull/178)。merge済み
+- 実装 PR 2: [podhmo/go-classic-mpa-sample#179](https://github.com/podhmo/go-classic-mpa-sample/pull/179)。merge済み
 - 前回の調査記事: [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)
-- 分類と境界の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797114565-css-native-nesting-remaining/docs/ja/decisions.md)
+- 分類と境界の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/f3b8813/docs/ja/decisions.md)
 - modern-web-guidance: [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
 - CSS nesting の一次情報: [MDN — CSS nesting selector](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Nesting_selector)
 - 図: `tools/svg-gen/examples/fig-css-nesting-locality.mbtx` から生成し、`check.mbtx` で確認

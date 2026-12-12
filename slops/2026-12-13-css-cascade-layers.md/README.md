@@ -124,7 +124,7 @@ p {
 | utilities | `.muted`、`.visually-hidden`、`.skip-link` などの用途が狭い helper |
 | overrides | narrow viewport、coarse pointer、特定 context での例外的な上書き |
 
-変更後の [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/internal/web/static/app.css) の先頭は、この順序を明示している。
+変更後の [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/b191cc1/internal/web/static/app.css) の先頭は、この順序を明示している。
 
 ```css
 @layer reset, base, layout, components, utilities, overrides;
@@ -196,7 +196,7 @@ p {
 }
 ```
 
-ここで重要なのは、「nav は layout だから layout layer」という抽象分類を優先しなかったことだ。CSS layer の分類は、名前の美しさよりも、実際に競争する rule が元と同じ勝敗になることを優先する。この判断は [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/docs/ja/decisions.md) にも記録した。
+ここで重要なのは、「nav は layout だから layout layer」という抽象分類を優先しなかったことだ。CSS layer の分類は、名前の美しさよりも、実際に競争する rule が元と同じ勝敗になることを優先する。この判断は [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/b191cc1/docs/ja/decisions.md) にも記録した。
 
 ## 何が変わり、何が変わっていないか
 
@@ -227,7 +227,7 @@ diff は大きい。rule が layer block へ移動したので、見た目上は
 
 1つ目は rule の保存確認である。一時 script で、layer 化前後の CSS を parse し、comment と layer wrapper を除いた rule context、selector、body の multiset を比較した。missing と extra が 0 だった。比較用の script は監査用の一時物なので repository には入れていない。
 
-2つ目は invariant test である。[internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/internal/web/web_test.go) の `TestStaticCSS` に、top-level rule を走査する小さな scanner を足した。最初の statement が正確に `@layer reset, base, layout, components, utilities, overrides;` で、その後の top-level block が宣言済み layer だけであり、layer 順を逆行しないことを確認する。
+2つ目は invariant test である。[internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/b191cc1/internal/web/web_test.go) の `TestStaticCSS` に、top-level rule を走査する小さな scanner を足した。最初の statement が正確に `@layer reset, base, layout, components, utilities, overrides;` で、その後の top-level block が宣言済み layer だけであり、layer 順を逆行しないことを確認する。
 
 3つ目は既存の test 群である。`go test ./...`、`make test-storybook`、`go vet ./...`、gofmt 確認を通した。
 
@@ -262,8 +262,8 @@ cascade layer は、CSS に優先度の住所を作る仕組みだった。backe
 - 実装 PR: [podhmo/go-classic-mpa-sample#177](https://github.com/podhmo/go-classic-mpa-sample/pull/177)。merge済み
 - 前回の調査記事: [CSSのdead code調査では、「消すこと」より「消せる根拠」を先に作った](../2026-12-12-css-dead-code-investigation.md)
 - 続き: [native nestingで「このcomponentの状態はどこ？」を減らす](#01-css-native-nestingmd)
-- 変更後の CSS: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/internal/web/static/app.css)
-- invariant test: [internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/internal/web/web_test.go)
-- 分類の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/devin/1797088515-css-cascade-layers/docs/ja/decisions.md)
+- 変更後の CSS: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/b191cc1/internal/web/static/app.css)
+- invariant test: [internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/b191cc1/internal/web/web_test.go)
+- 分類の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/b191cc1/docs/ja/decisions.md)
 - cascade の一次情報: [MDN — CSS cascade](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade)
 - 図: `tools/svg-gen/examples/fig-css-layer-order.mbtx` から生成し、`check.mbtx` で 0 failure / 0 warning
