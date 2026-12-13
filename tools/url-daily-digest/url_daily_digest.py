@@ -548,6 +548,9 @@ def publish(args: argparse.Namespace) -> None:
 
     action = "create"
     artifact: dict[str, Any] | None = matches[0] if matches else None
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+
     if artifact:
         action = "edit"
         with tempfile.TemporaryDirectory(prefix="url-digest-artifact-") as temp_dir:
@@ -560,25 +563,44 @@ def publish(args: argparse.Namespace) -> None:
             )
             state = merge_states(extract_state(str(existing_path)), state)
 
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(render_html(state), encoding="utf-8")
-
-    if artifact:
-        upload = gh_command(
-            args,
-            "edit",
-            [args.issue, str(artifact["number"])],
-            ["--body-file", str(output), "--name", artifact_name],
-        )
+        upload: subprocess.CompletedProcess[str] | None = None
+        for _attempt in range(3):
+            output.write_text(render_html(state), encoding="utf-8")
+            upload = gh_command(
+                args,
+                "edit",
+                [args.issue, str(artifact["number"])],
+                ["--body-file", str(output), "--name", artifact_name],
+            )
+            with tempfile.TemporaryDirectory(prefix="url-digest-verify-") as temp_dir:
+                verify_path = Path(temp_dir) / "verify.html"
+                gh_command(
+                    args,
+                    "download",
+                    [args.issue, str(artifact["number"])],
+                    ["--output", str(verify_path), "--clobber"],
+                )
+                current_state = extract_state(str(verify_path))
+            expected_keys = {state_key(item) for item in state.get("items") or []}
+            current_keys = {state_key(item) for item in current_state.get("items") or []}
+            if expected_keys.issubset(current_keys):
+                state = current_state
+                break
+            state = merge_states(current_state, state)
+        else:
+            raise RuntimeError(f"artifact {artifact_name} did not converge after 3 edit attempts")
     else:
+        output.write_text(render_html(state), encoding="utf-8")
         upload = gh_command(
             args,
             "create",
             [args.issue, f"{output}#{artifact_name}"],
         )
         matches = artifact_matches(args, artifact_name)
-        artifact = matches[0] if len(matches) == 1 else None
+        if len(matches) != 1:
+            numbers = ", ".join(str(item.get("number")) for item in matches)
+            raise RuntimeError(f"artifact create did not produce exactly one {artifact_name}: {numbers or 'none'}")
+        artifact = matches[0]
 
     print(
         json.dumps(
@@ -589,7 +611,7 @@ def publish(args: argparse.Namespace) -> None:
                 "artifact_url": artifact.get("url") if artifact else None,
                 "items": len(state.get("items") or []),
                 "output": str(output),
-                "gh_output": upload.stdout.strip(),
+                "gh_output": upload.stdout.strip() if upload else "",
             },
             ensure_ascii=False,
         )
