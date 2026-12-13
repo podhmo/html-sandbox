@@ -63,10 +63,10 @@ class PageExtractor(HTMLParser):
                 self.meta_title = content
             if content and key in {"description", "og:description", "twitter:description"} and not self.meta_description:
                 self.meta_description = content
-            if content and attr.get("http-equiv", "").lower() == "refresh" and ";" in content:
-                target = content.split(";", 1)[1].strip()
-                if target.lower().startswith("url="):
-                    self.refresh_url = target[4:].strip().strip("'\"")
+            if content and attr.get("http-equiv", "").lower() == "refresh":
+                match = re.match(r"^\s*\d+\s*;\s*url\s*=\s*(.*?)\s*$", content, re.I)
+                if match:
+                    self.refresh_url = match.group(1).strip("'\"")
             return
         if self._skip_depth:
             return
