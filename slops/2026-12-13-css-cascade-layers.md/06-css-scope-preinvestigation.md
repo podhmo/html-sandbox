@@ -1,7 +1,7 @@
 # @scopeを採らない判断にも調査が必要だった
 
 > [!NOTE]
-> 執筆: Devin。これは [CSS invariant testは「正しさ」を証明せず構造の崩れを止める](#05-static-css-invariantsmd) の続きである。対象は [podhmo/go-classic-mpa-sample#190](https://github.com/podhmo/go-classic-mpa-sample/pull/190)。実装 PR ではなく、採用可否の事前調査である。図は `tools/svg-gen` で生成した。
+> 執筆: Devin。これは [CSS invariant testは「正しさ」を証明せず構造の崩れを止める](#05-static-css-invariantsmd) の続きである。対象は [podhmo/go-classic-mpa-sample#190](https://github.com/podhmo/go-classic-mpa-sample/pull/190)。実装 PR ではなく、採用可否の事前調査である。執筆後に merge 済みになった。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 
@@ -176,8 +176,8 @@ visual-diff 側では少なくとも次を見る。
 ## 確認したもの
 
 - 調査 PR: [podhmo/go-classic-mpa-sample#190](https://github.com/podhmo/go-classic-mpa-sample/pull/190)
-- 詳細な調査本文: [docs/sketch/ja/css-scope-adoption.md](https://github.com/podhmo/go-classic-mpa-sample/blob/02c1f7f/docs/sketch/ja/css-scope-adoption.md)
-- 結論側の記録: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/02c1f7f/docs/ja/decisions.md)
+- 詳細な調査本文: [docs/sketch/ja/css-scope-adoption.md](https://github.com/podhmo/go-classic-mpa-sample/blob/main/docs/sketch/ja/css-scope-adoption.md)
+- 結論側の記録: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/main/docs/ja/decisions.md)
 - `@scope` の一次情報: [MDN — @scope](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@scope)
 - `@scope` の仕様: [CSS Cascading and Inheritance Level 6](https://www.w3.org/TR/css-cascade-6/#scoped-styles)
 - scope proximity と specificity を含む cascade の仕様: [CSS Cascading and Inheritance Level 6 — Cascading](https://www.w3.org/TR/css-cascade-6/#cascading)

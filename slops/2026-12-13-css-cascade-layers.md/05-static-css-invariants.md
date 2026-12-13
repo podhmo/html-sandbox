@@ -1,7 +1,7 @@
 # CSS invariant testは「正しさ」を証明せず構造の崩れを止める
 
 > [!NOTE]
-> 執筆: Devin。これは [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#04-light-dark-fallbackmd) の続きである。対象は [podhmo/go-classic-mpa-sample#189](https://github.com/podhmo/go-classic-mpa-sample/pull/189)。
+> 執筆: Devin。これは [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#04-light-dark-fallbackmd) の続きである。対象は [podhmo/go-classic-mpa-sample#189](https://github.com/podhmo/go-classic-mpa-sample/pull/189)。執筆後に merge 済みになった。
 
 ## 先に結論
 
@@ -149,8 +149,8 @@ cascade layer では、通常 style の強さを layer 単位で決められる�
 ## 確認したもの
 
 - 実装 PR: [podhmo/go-classic-mpa-sample#189](https://github.com/podhmo/go-classic-mpa-sample/pull/189)
-- 変更後の test: [internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/04f9dff/internal/web/web_test.go)
-- 採用・却下候補の記録: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/04f9dff/docs/ja/decisions.md)
+- 変更後の test: [internal/web/web_test.go](https://github.com/podhmo/go-classic-mpa-sample/blob/main/internal/web/web_test.go)
+- 採用・却下候補の記録: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/main/docs/ja/decisions.md)
 - custom property の一次情報: [MDN — Using CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties)
 - custom property の仕様: [CSS Custom Properties for Cascading Variables Module Level 1](https://www.w3.org/TR/css-variables-1/)
 - cascade layer の一次情報: [MDN — @layer](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@layer)
