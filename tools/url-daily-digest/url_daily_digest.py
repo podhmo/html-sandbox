@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import argparse
 import html
+import ipaddress
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
@@ -157,6 +160,44 @@ def parse_message_body(body: Any) -> dict[str, Any]:
     return {"type": "unparsed", "rawBody": repr(body)}
 
 
+def validate_public_url(url: str) -> None:
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"unsupported URL scheme: {parsed.scheme or '(missing)'}")
+    if not parsed.hostname:
+        raise ValueError("URL host is missing")
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as error:
+        raise ValueError("URL port is invalid") from error
+    try:
+        addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as error:
+        raise ValueError(f"URL host does not resolve: {parsed.hostname}") from error
+    if not addresses:
+        raise ValueError(f"URL host does not resolve: {parsed.hostname}")
+    for address in addresses:
+        ip_text = str(address[4][0]).split("%", 1)[0]
+        try:
+            ip = ipaddress.ip_address(ip_text)
+        except ValueError:
+            continue
+        if not ip.is_global:
+            raise ValueError(f"URL host resolves to a non-public address: {parsed.hostname}")
+
+
+class PublicRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def public_url_opener() -> urllib.request.OpenerDirector:
+    # Do not use ambient proxy settings: proxy resolution would bypass the
+    # public-address check performed here.
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicRedirectHandler())
+
+
 def charset_from_html(raw: bytes) -> str:
     head = raw[:4096].decode("ascii", "ignore")
     patterns = [
@@ -194,8 +235,9 @@ def fetch_page(url: str) -> dict[str, Any]:
         },
     )
     try:
+        validate_public_url(url)
         try:
-            response = urllib.request.urlopen(request, timeout=20)
+            response = public_url_opener().open(request, timeout=20)
         except urllib.error.HTTPError as error:
             response = error
         with response:
