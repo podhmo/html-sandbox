@@ -1,0 +1,52 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// declscope did not split the package. It made the hidden compartments
+// inside a flat package visible: feature implementations stay inside
+// their namespaces, while registration and shared infrastructure form
+// explicit gates.
+
+fn main {
+  let c = @svg.Canvas()
+  c.text(20.0, 18.0, "same flat package, different ownership", size=12.0, opacity=Some(0.7))
+
+  // Before: the composition root reaches through feature boundaries and
+  // shared helpers are scattered inside those compartments.
+  ignore(c.rect(20.0, 42.0, 300.0, 270.0, rx=8.0, color="currentColor", opacity=Some(0.45), width=1.2))
+  c.text(36.0, 64.0, "before", size=11.0, opacity=Some(0.7))
+  let root0 = c.box(44.0, 145.0, @svg.Fixed(100.0), 58.0, label=Some("composition root\nNew / Run"), color=c.color(0), size=10.5)
+  let issue0 = c.box(210.0, 70.0, @svg.Auto, 48.0, label=Some("issue\nhandlers"), dash=Some("5 4"), size=10.5)
+  let discussion0 = c.box(210.0, 145.0, @svg.Auto, 48.0, label=Some("discussion\nhandlers"), dash=Some("5 4"), size=10.5)
+  let pull0 = c.box(210.0, 220.0, @svg.Auto, 48.0, label=Some("pull\nhandlers"), dash=Some("5 4"), size=10.5)
+  c.arrow(c.anchor(root0, @svg.E), c.port(issue0, @svg.W, t=0.30), width=1.0, dash=Some("4 3"), color=c.color(0))
+  c.arrow(c.anchor(root0, @svg.E), c.port(issue0, @svg.W, t=0.70), width=1.0, dash=Some("4 3"), color=c.color(0))
+  c.arrow(c.anchor(root0, @svg.E), c.port(discussion0, @svg.W, t=0.30), width=1.0, dash=Some("4 3"), color=c.color(0))
+  c.arrow(c.anchor(root0, @svg.E), c.port(discussion0, @svg.W, t=0.70), width=1.0, dash=Some("4 3"), color=c.color(0))
+  c.arrow(c.anchor(root0, @svg.E), c.port(pull0, @svg.W, t=0.30), width=1.0, dash=Some("4 3"), color=c.color(0))
+  c.arrow(c.anchor(root0, @svg.E), c.port(pull0, @svg.W, t=0.70), width=1.0, dash=Some("4 3"), color=c.color(0))
+  c.text(42.0, 292.0, "six direct references", size=10.0, opacity=Some(0.65))
+
+  // After: feature compartments expose only registration ports; shared
+  // infrastructure is a visible spine rather than accidental reach.
+  ignore(c.rect(380.0, 42.0, 370.0, 270.0, rx=8.0, color="currentColor", opacity=Some(0.45), width=1.2))
+  c.text(396.0, 64.0, "after", size=11.0, opacity=Some(0.7))
+  let root1 = c.box(400.0, 145.0, @svg.Fixed(100.0), 58.0, label=Some("composition root\nassemble"), color=c.color(1), size=10.5)
+  let issue1 = c.box(580.0, 70.0, @svg.Auto, 48.0, label=Some("issue feature"), color=c.color(2), size=10.5)
+  let discussion1 = c.box(580.0, 145.0, @svg.Auto, 48.0, label=Some("discussion feature"), color=c.color(3), size=10.5)
+  let pull1 = c.box(580.0, 220.0, @svg.Auto, 48.0, label=Some("pull feature"), color=c.color(4), size=10.5)
+  let port0 = c.box(545.0, 82.0, @svg.Fixed(24.0), 22.0, label=Some(""), color=c.color(2), width=1.5)
+  let port1 = c.box(545.0, 157.0, @svg.Fixed(24.0), 22.0, label=Some(""), color=c.color(3), width=1.5)
+  let port2 = c.box(545.0, 232.0, @svg.Fixed(24.0), 22.0, label=Some(""), color=c.color(4), width=1.5)
+  c.arrow(c.anchor(root1, @svg.E), c.anchor(port0, @svg.W), width=2.0, color=c.color(2))
+  c.arrow(c.anchor(root1, @svg.E), c.anchor(port1, @svg.W), width=2.0, color=c.color(3))
+  c.arrow(c.anchor(root1, @svg.E), c.anchor(port2, @svg.W), width=2.0, color=c.color(4))
+  c.arrow(c.anchor(port0, @svg.E), c.anchor(issue1, @svg.W), width=1.2, color=c.color(2), ends=@svg.Single(@svg.NoHead))
+  c.arrow(c.anchor(port1, @svg.E), c.anchor(discussion1, @svg.W), width=1.2, color=c.color(3), ends=@svg.Single(@svg.NoHead))
+  c.arrow(c.anchor(port2, @svg.E), c.anchor(pull1, @svg.W), width=1.2, color=c.color(4), ends=@svg.Single(@svg.NoHead))
+  ignore(c.box(545.0, 274.0, @svg.Auto, 30.0, label=Some("shared spine\ntransport / render / runtime"), size=9.0, color=c.color(5)))
+  c.text(576.0, 34.0, "ports are registration entrypoints", size=10.0, opacity=Some(0.65), anchor=@svg.Middle)
+
+  c.text(20.0, 330.0, "schematic — arrow count represents ownership crossings, not runtime traffic", size=10.0, opacity=Some(0.6))
+  println(c.render(label=Some("declscope適用前はcomposition rootがfeatureの内部実装へ多数参照し、適用後はfeatureごとのregistration portと共有基盤spineへ整理される模式図")))
+}

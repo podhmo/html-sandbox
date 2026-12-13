@@ -2,6 +2,7 @@
 title: InertiaにするとserverのままReactになるが、失うものも大きかった — Laravel GoアプリのCSR prototype
 description: podhmo/go-classic-mpa-sample PR #170/#171 を差分ベースで読む長文記録。Laravel Goらしい routes/handlers/actions/models 構成を保ったまま GET rendering だけ Inertia + React へ移すと、URL/POST/validation/session/CSRF/SSE は再利用できる一方、html/template、no-JS mutation、single binary、homemade storybook、server-rendered Markdown をどう失うかを整理する。
 prev: ../2026-12-13-css-cascade-layers.md
+next: ../2026-12-13-declscope-flat-package.md
 ---
 
 # InertiaにするとserverのままReactになるが、失うものも大きかった — Laravel GoアプリのCSR prototype
