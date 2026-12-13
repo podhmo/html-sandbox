@@ -36,8 +36,8 @@ Optional environment input:
   existence or path must not leave the execution environment.
 
 Use the repository checkout as the working directory. The helper is
-`tools/url-daily-digest/url_daily_digest.py` and uses only the Python standard
-library.
+`.agents/skills/url-daily-digest/scripts/url_daily_digest.py` and uses only
+the Python standard library.
 
 ## GitHub CLI requirement
 
@@ -59,7 +59,7 @@ explicitly. Do not replace the system gh or write the binary into the repo.
 2. Pull one batch. This leases messages but does not ack them:
 
    ```sh
-   python3 tools/url-daily-digest/url_daily_digest.py pull \
+   python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py pull \
      --queue-name url-events \
      --batch-size 20 \
      --out /tmp/url-daily-digest/YYYY-MM-DD/batch.json
@@ -118,7 +118,7 @@ explicitly. Do not replace the system gh or write the binary into the repo.
 4. Render and publish the digest with the `publish` subcommand:
 
    ```sh
-   python3 tools/url-daily-digest/url_daily_digest.py publish \
+   python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py publish \
      --batch /tmp/url-daily-digest/YYYY-MM-DD/batch.json \
      --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries.json \
      --output /tmp/url-daily-digest/YYYY-MM-DD/url-digest.html \
@@ -154,7 +154,7 @@ explicitly. Do not replace the system gh or write the binary into the repo.
 6. Ack only after the artifact upload succeeds:
 
    ```sh
-   python3 tools/url-daily-digest/url_daily_digest.py ack \
+   python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py ack \
      --batch /tmp/url-daily-digest/YYYY-MM-DD/batch.json \
      --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries.json
    ```
