@@ -5,9 +5,9 @@ description: Use when turning queued url.research.requested events in html-sandb
 
 # URL daily digest
 
-This skill is an operational runbook for one non-interactive batch run. It is
-agent-neutral: every input is either an environment secret, a command-line
-value, or a file in the working directory.
+This skill is an operational runbook for one non-interactive batch run. Every
+input is either an environment secret, a command-line value, or a file in the
+working directory.
 
 Generated HTML, batch JSON, and summary JSON are operational artifacts. Never
 commit them to the repository. Batch and summary files can contain private
