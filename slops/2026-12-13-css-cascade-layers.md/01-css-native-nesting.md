@@ -1,7 +1,7 @@
 # native nestingで「このcomponentの状態はどこ？」を減らす
 
 > [!NOTE]
-> 執筆: Devin。これは [CSSのlayerは「詳細度を読む人」を減らす](#cssのlayerは詳細度を読む人を減らす--backend-engineer向けのcascade-layerと今回の移行) の続きである。図は `tools/svg-gen` で生成した。
+> 執筆: Devin。これは [CSSのlayerは「詳細度を読む人」を減らす](#00-css-cascade-layersmd) の続きである。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 
