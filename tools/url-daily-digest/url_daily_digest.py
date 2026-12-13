@@ -226,6 +226,50 @@ def decode_html(raw: bytes, content_type: str) -> tuple[str, str]:
     return raw.decode("utf-8", "replace"), "utf-8"
 
 
+def reader_enabled() -> bool:
+    return os.environ.get("URL_DIGEST_READER", "1") not in {"0", "false", "False", "no"}
+
+
+def fetch_reader_text(url: str) -> dict[str, str]:
+    reader_url = "https://r.jina.ai/" + url
+    request = urllib.request.Request(
+        reader_url,
+        headers={
+            "user-agent": USER_AGENT,
+            "accept": "text/plain,text/markdown;q=0.9,*/*;q=0.5",
+        },
+    )
+    try:
+        validate_public_url(reader_url)
+        with public_url_opener().open(request, timeout=30) as response:
+            raw = response.read(MAX_FETCH_BYTES + 1)
+    except Exception as error:
+        return {"error": f"{type(error).__name__}: {error}", "reader_url": reader_url, "title": "", "text": ""}
+
+    text = raw[:MAX_FETCH_BYTES].decode("utf-8", "replace")
+    title = ""
+    if text.startswith("Title: "):
+        title = text.splitlines()[0].removeprefix("Title: ").strip()
+    marker = "Markdown Content:\n\n"
+    if marker in text:
+        text = text.split(marker, 1)[1]
+    return {
+        "error": "",
+        "reader_url": reader_url,
+        "title": title,
+        "text": PageExtractor.normalize(text)[:MAX_TEXT_CHARS],
+    }
+
+
+def should_use_reader(result: dict[str, Any]) -> bool:
+    if not reader_enabled():
+        return False
+    if result.get("extraction") == "jina_reader":
+        return False
+    text = result.get("text") or ""
+    return not result.get("ok") or len(text) < 500
+
+
 def fetch_page(url: str) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
@@ -253,6 +297,9 @@ def fetch_page(url: str) -> dict[str, Any]:
             "final_url": url,
             "content_type": "",
             "charset": "",
+            "extraction": "direct",
+            "reader_url": "",
+            "reader_error": "",
             "title": "",
             "description": "",
             "text": "",
@@ -267,7 +314,7 @@ def fetch_page(url: str) -> dict[str, Any]:
         extractor.close()
     except Exception:
         pass
-    return {
+    result = {
         "ok": 200 <= int(status or 0) < 400,
         "error": "" if 200 <= int(status or 0) < 400 else f"HTTP {status}",
         "status": status,
@@ -277,9 +324,23 @@ def fetch_page(url: str) -> dict[str, Any]:
         "title": extractor.title,
         "description": extractor.meta_description,
         "text": extractor.text,
+        "extraction": "direct",
+        "reader_url": "",
+        "reader_error": "",
         "truncated": len(raw) > MAX_FETCH_BYTES or len(extractor.text) >= MAX_TEXT_CHARS,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
     }
+    if should_use_reader(result):
+        reader = fetch_reader_text(final_url or url)
+        result["reader_url"] = reader.get("reader_url", "")
+        result["reader_error"] = reader.get("error", "")
+        if reader.get("text"):
+            result["extraction"] = "jina_reader"
+            result["title"] = reader.get("title") or result["title"]
+            result["description"] = result["description"] or "\n".join((reader["text"].splitlines() or [""])[:2])[:500]
+            result["text"] = reader["text"]
+            result["truncated"] = len(reader["text"]) >= MAX_TEXT_CHARS
+    return result
 
 
 def jst_date_string() -> str:
@@ -623,7 +684,11 @@ def item_ack_default(item: dict[str, Any]) -> bool:
         return False
     fetch = item.get("fetch") or {}
     status = fetch.get("status")
-    return bool(fetch.get("ok") or (isinstance(status, int) and 400 <= status < 500))
+    return bool(
+        fetch.get("ok")
+        or (isinstance(status, int) and 400 <= status < 500)
+        or (fetch.get("extraction") == "jina_reader" and fetch.get("text"))
+    )
 
 
 def ack(args: argparse.Namespace) -> None:
