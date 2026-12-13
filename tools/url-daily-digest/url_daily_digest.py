@@ -177,7 +177,10 @@ class URLPolicyError(ValueError):
 
 
 def validate_public_url(url: str) -> None:
-    parsed = urllib.parse.urlsplit(url)
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError as error:
+        raise URLPolicyError("URL is invalid") from error
     if parsed.scheme not in {"http", "https"}:
         raise URLPolicyError(f"unsupported URL scheme: {parsed.scheme or '(missing)'}")
     if not parsed.hostname:
@@ -368,10 +371,10 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         and len(extractor.text) < 500
         and _refresh_depth < 2
     ):
-        refresh_target = urllib.parse.urljoin(final_url, extractor.refresh_url)
         try:
+            refresh_target = urllib.parse.urljoin(final_url, extractor.refresh_url)
             validate_public_url(refresh_target)
-        except URLPolicyError:
+        except ValueError:
             pass
         else:
             return fetch_page(refresh_target, _refresh_depth + 1)
