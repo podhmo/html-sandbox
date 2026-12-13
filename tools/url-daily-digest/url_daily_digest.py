@@ -36,6 +36,23 @@ MAX_TEXT_CHARS = 16000
 JST = timezone(timedelta(hours=9))
 
 
+def parse_meta_refresh(content: str) -> str:
+    delay, separator, target = content.partition(";")
+    if not separator:
+        return ""
+    try:
+        float(delay.strip())
+    except ValueError:
+        return ""
+    target = target.lstrip()
+    if not target.lower().startswith("url"):
+        return ""
+    target = target[3:].lstrip()
+    if not target.startswith("="):
+        return ""
+    return target[1:].lstrip().strip("'\"")
+
+
 class PageExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -69,9 +86,9 @@ class PageExtractor(HTMLParser):
             if content and key in {"description", "og:description", "twitter:description"} and not self.meta_description:
                 self.meta_description = content
             if content and attr.get("http-equiv", "").lower() == "refresh":
-                match = re.match(r"^\s*\d+\s*;\s*url\s*=\s*(.*?)\s*$", content, re.I)
-                if match:
-                    self.refresh_url = match.group(1).strip("'\"")
+                refresh_url = parse_meta_refresh(content)
+                if refresh_url and not self.refresh_url:
+                    self.refresh_url = refresh_url
             return
         if self._skip_depth:
             return
