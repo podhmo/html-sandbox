@@ -323,8 +323,8 @@ def fetch_page(url: str) -> dict[str, Any]:
     except Exception:
         pass
     result = {
-        "ok": 200 <= int(status or 0) < 400,
-        "error": "" if 200 <= int(status or 0) < 400 else f"HTTP {status}",
+        "ok": 200 <= int(status or 0) < 300,
+        "error": "" if 200 <= int(status or 0) < 300 else f"HTTP {status}",
         "status": status,
         "final_url": final_url,
         "content_type": content_type,
