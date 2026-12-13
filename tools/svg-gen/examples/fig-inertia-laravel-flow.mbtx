@@ -1,0 +1,42 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Response shape is the concrete difference. Classic SSR returns HTML that
+// can be used immediately; Inertia returns a shell plus page JSON first and
+// JSON on later visits. SSE remains a hint in both worlds.
+
+fn main {
+  let c = @svg.Canvas()
+
+  c.text(16.0, 18.0, "classic Laravel SSR", size=12.0, opacity=Some(0.7))
+  let browser0 = c.box(22.0, 46.0, @svg.Auto, 44.0, label=Some("browser"), color=c.color(0), size=11.0)
+  let handler0 = c.box(260.0, 46.0, @svg.Auto, 44.0, label=Some("handler\nweb.View"), color=c.color(1), size=10.0)
+  let html0 = c.box(512.0, 46.0, @svg.Auto, 44.0, label=Some("complete HTML\n+ fragment endpoints"), color=c.color(2), size=10.0)
+  c.arrow(c.anchor(browser0, @svg.E), c.anchor(handler0, @svg.W), width=1.5, ends=@svg.Single(@svg.Both))
+  c.arrow(c.anchor(handler0, @svg.E), c.anchor(html0, @svg.W), width=1.5, ends=@svg.Single(@svg.Both))
+  c.text(190.0, 38.0, "GET / POST", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  c.text(432.0, 38.0, "HTML", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  let sse0 = c.box(260.0, 120.0, @svg.Auto, 38.0, label=Some("SSE hint → fragment GET"), dash=Some("5 4"), size=10.0)
+  c.arrow(c.anchor(sse0, @svg.W), c.anchor(browser0, @svg.S), width=1.2, dash=Some("4 3"))
+
+  c.text(16.0, 204.0, "Inertia CSR prototype", size=12.0, opacity=Some(0.7))
+  let browser1 = c.box(22.0, 232.0, @svg.Auto, 52.0, label=Some("browser\nReact runtime"), color=c.color(0), size=10.0)
+  let handler1 = c.box(260.0, 232.0, @svg.Auto, 52.0, label=Some("handler\ninertia.Render"), color=c.color(3), size=10.0)
+  let shell1 = c.box(512.0, 212.0, @svg.Auto, 42.0, label=Some("first GET\nroot shell + data-page"), color=c.color(4), size=10.0)
+  let json1 = c.box(512.0, 276.0, @svg.Auto, 42.0, label=Some("later visit\npage JSON / partial props"), color=c.color(5), size=10.0)
+  c.arrow(c.anchor(browser1, @svg.E), c.anchor(handler1, @svg.W), width=1.5, ends=@svg.Single(@svg.Both))
+  c.arrow(c.anchor(handler1, @svg.E), c.anchor(shell1, @svg.W), width=1.5, color=c.color(4))
+  c.arrow(c.anchor(handler1, @svg.E), c.anchor(json1, @svg.W), width=1.5, color=c.color(5))
+  c.text(190.0, 224.0, "same URL / POST", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  c.text(430.0, 204.0, "initial", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  c.text(430.0, 268.0, "visits", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  let sse1 = c.box(260.0, 326.0, @svg.Auto, 38.0, label=Some("SSE hint → partial reload"), dash=Some("5 4"), size=10.0)
+  c.arrow(c.anchor(sse1, @svg.W), c.anchor(browser1, @svg.S), width=1.2, dash=Some("4 3"))
+
+  c.text(22.0, 390.0, "schematic — response ownership, not measured latency", size=10.0, opacity=Some(0.6))
+
+  println(
+    c.render(label=Some("classic Laravel SSRではGET/POSTに対してcomplete HTMLとfragment endpointsが返り、SSE hintはfragment GETを起こす。Inertia CSR prototypeでは初回GETがroot shellとdata-page、以後のvisitがpage JSONやpartial propsになり、SSE hintはpartial reloadを起こす対比図")),
+  )
+}
