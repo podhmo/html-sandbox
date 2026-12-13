@@ -1,6 +1,6 @@
 ---
 name: url-daily-digest
-description: Pull queued url.research.requested events as today's batch, preread the linked pages, render a self-contained Japanese HTML digest, create or same-day-update a dated GitHub issue artifact, and ack only after the upload succeeds. Use for manual or Devin Automation runs of the html-sandbox URL digest pipeline.
+description: Use when turning queued url.research.requested events in html-sandbox into the daily GitHub issue artifact digest, either manually or from Devin Automation.
 ---
 
 # URL daily digest
