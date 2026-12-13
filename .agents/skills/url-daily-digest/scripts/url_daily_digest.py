@@ -526,7 +526,7 @@ def build_state(batch: dict[str, Any], summaries: dict[str, Any]) -> dict[str, A
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "queue_id": batch.get("queue_id"),
         "queue_name": batch.get("queue_name"),
-        "items": items,
+        "items": dedupe_items(items),
     }
 
 
@@ -551,6 +551,73 @@ def state_key(item: dict[str, Any]) -> str:
     return f"url:{item.get('input_url', '')}#{event.get('time', '')}"
 
 
+def canonical_url(url: str) -> str:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return url
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return url
+    scheme = parsed.scheme.lower()
+    host = parsed.hostname.lower()
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+    default_port = 443 if scheme == "https" else 80
+    netloc = host if port in {None, default_port} else f"{host}:{port}"
+    if parsed.username or parsed.password:
+        userinfo = parsed.username or ""
+        if parsed.password:
+            userinfo += f":{parsed.password}"
+        netloc = f"{userinfo}@{netloc}"
+    path = parsed.path or "/"
+    return urllib.parse.urlunsplit((scheme, netloc, path, parsed.query, ""))
+
+
+def dedupe_key(item: dict[str, Any]) -> str:
+    fetch = item.get("fetch") or {}
+    url = fetch.get("final_url") or item.get("input_url") or ""
+    if not url:
+        return ""
+    return canonical_url(url)
+
+
+def has_summary(item: dict[str, Any]) -> bool:
+    summary = item.get("summary") or {}
+    return bool(summary.get("title") or summary.get("summary"))
+
+
+def merge_duplicate(target: dict[str, Any], duplicate: dict[str, Any]) -> None:
+    duplicates = target.setdefault("duplicates", [])
+    event = duplicate.get("event") or {}
+    duplicates.append(
+        {
+            "message_id": duplicate.get("message_id"),
+            "event_id": event.get("id"),
+            "input_url": duplicate.get("input_url") or "",
+            "note": duplicate.get("note"),
+            "time": event.get("time"),
+        }
+    )
+    if not has_summary(target) and has_summary(duplicate):
+        target["summary"] = duplicate.get("summary")
+
+
+def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    positions: dict[str, int] = {}
+    for item in items:
+        key = dedupe_key(item)
+        if key and key in positions:
+            merge_duplicate(merged[positions[key]], item)
+            continue
+        if key:
+            positions[key] = len(merged)
+        merged.append(item)
+    return merged
+
+
 def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     if existing.get("date_jst") != new.get("date_jst"):
         raise RuntimeError(
@@ -567,7 +634,7 @@ def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any
             positions[key] = len(merged_items)
             merged_items.append(item)
     merged = dict(new)
-    merged["items"] = merged_items
+    merged["items"] = dedupe_items(merged_items)
     merged["merged_runs"] = int(existing.get("merged_runs") or 1) + 1
     return merged
 
@@ -651,6 +718,17 @@ ul.points { padding-left: 1.3rem; }
             parts.append(f"<div class=\"meta\">{' / '.join(html.escape(str(x)) for x in meta)}</div>")
             if final_url and final_url != input_url:
                 parts.append(f"<div class=\"meta\">final URL: {link_or_text(final_url)}</div>")
+            duplicates = item.get("duplicates") or []
+            if duplicates:
+                dup_parts = []
+                for duplicate in duplicates:
+                    entry = link_or_text(duplicate.get("input_url") or "(unknown URL)")
+                    if duplicate.get("note"):
+                        entry += f" (note: {html.escape(str(duplicate['note']))})"
+                    dup_parts.append(f"<li>{entry}</li>")
+                parts.append(
+                    f'<details class="duplicates"><summary>重複する入力 ({len(duplicates)}件)</summary><ul>{"".join(dup_parts)}</ul></details>'
+                )
             if item.get("note"):
                 parts.append(f"<p class=\"note\">note: {html.escape(str(item['note']))}</p>")
             if item.get("error"):
