@@ -7,7 +7,7 @@ prev: ../2026-12-13-css-cascade-layers.md
 # CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える
 
 > [!NOTE]
-> 執筆: Devin。前回は [CSSのlayerは「詳細度を読む人」を減らす](../2026-12-13-css-cascade-layers.md)。今回の対象は [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)、[#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)、[#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)、[#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)、[#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188) の stacked PRs。執筆時点ではすべて open で、merge はしていない。図は `tools/svg-gen` で生成した。
+> 執筆: Devin。前回は [CSSのlayerは「詳細度を読む人」を減らす](../2026-12-13-css-cascade-layers.md)。今回の対象は [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)、[#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)、[#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)、[#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)、[#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188) の stacked PRs。執筆後にすべて merge 済みになった。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 
@@ -241,9 +241,9 @@ logical properties は、CSS の左右上下を別の左右上下へ言い換え
 
 ## 確認したもの
 
-- 実装 PR 1: [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)。執筆時点では open
-- 実装 PR 2: [podhmo/go-classic-mpa-sample#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)。執筆時点では open
-- 実装 PR 3: [podhmo/go-classic-mpa-sample#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)。執筆時点では open
+- 実装 PR 1: [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)。merge済み
+- 実装 PR 2: [podhmo/go-classic-mpa-sample#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)。merge済み
+- 実装 PR 3: [podhmo/go-classic-mpa-sample#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)。merge済み
 - 続き: [exact duplicateだけをdesign tokenにする](#01-design-tokensmd)
 - 続き: [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#02-light-dark-fallbackmd)
 - 最終 CSS: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/internal/web/static/app.css)

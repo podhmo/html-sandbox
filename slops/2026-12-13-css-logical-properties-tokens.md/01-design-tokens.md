@@ -1,7 +1,7 @@
 # exact duplicateだけをdesign tokenにする
 
 > [!NOTE]
-> 執筆: Devin。これは [CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える](#cssのlogical-propertiesは左右の指定を方向の意図へ変える) の続きである。対象は [podhmo/go-classic-mpa-sample#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)。執筆時点では open。
+> 執筆: Devin。これは [CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える](#cssのlogical-propertiesは左右の指定を方向の意図へ変える) の続きである。対象は [podhmo/go-classic-mpa-sample#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)。執筆後に merge 済みになった。
 
 ## 先に結論
 
@@ -183,7 +183,7 @@ design token は、重複文字列の回収装置ではない。設計判断を�
 
 ## 確認したもの
 
-- 実装 PR: [podhmo/go-classic-mpa-sample#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)。執筆時点では open
+- 実装 PR: [podhmo/go-classic-mpa-sample#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)。merge済み
 - 追加 token: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/internal/web/static/app.css)
 - 分類と判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/docs/ja/decisions.md)
 - custom property の一次情報: [MDN — Using CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties)

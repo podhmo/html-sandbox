@@ -1,7 +1,7 @@
 # light-dark()時代のprefers-color-scheme fallbackをどう判断するか
 
 > [!NOTE]
-> 執筆: Devin。これは [CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える](#cssのlogical-propertiesは左右の指定を方向の意図へ変える) の続きである。対象は [podhmo/go-classic-mpa-sample#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188)。執筆時点では open。
+> 執筆: Devin。これは [CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える](#cssのlogical-propertiesは左右の指定を方向の意図へ変える) の続きである。対象は [podhmo/go-classic-mpa-sample#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188)。執筆後に merge 済みになった。
 
 ## 先に結論
 
@@ -186,7 +186,7 @@ modern-web-guidance の `dark-mode` guide には、OS/browser chrome の色に�
 
 ## 確認したもの
 
-- 実装 PR: [podhmo/go-classic-mpa-sample#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188)。執筆時点では open
+- 実装 PR: [podhmo/go-classic-mpa-sample#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188)。merge済み
 - 削除後の token 構造: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/internal/web/static/app.css)
 - support floor と unsupported simulation の記録: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/docs/ja/decisions.md)
 - `light-dark()` の一次情報: [MDN — light-dark()](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark)
