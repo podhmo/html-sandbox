@@ -236,12 +236,16 @@ def reader_enabled() -> bool:
 
 def reader_target_url(url: str) -> str:
     parsed = urllib.parse.urlsplit(url)
+    if parsed.username is not None or parsed.password is not None or parsed.query:
+        return ""
     hostport = parsed.netloc.rsplit("@", 1)[-1]
     return urllib.parse.urlunsplit((parsed.scheme, hostport, parsed.path, "", ""))
 
 
 def fetch_reader_text(url: str) -> dict[str, str]:
     target_url = reader_target_url(url)
+    if not target_url:
+        return {"error": "reader fallback skipped for URL credentials or query string", "reader_url": "", "title": "", "text": ""}
     reader_url = "https://r.jina.ai/" + target_url
     request = urllib.request.Request(
         reader_url,
@@ -283,7 +287,11 @@ def should_use_reader(result: dict[str, Any]) -> bool:
 
 def apply_reader_fallback(result: dict[str, Any], url: str, allow_reader: bool = True) -> dict[str, Any]:
     if allow_reader and should_use_reader(result):
-        reader = fetch_reader_text(result.get("final_url") or url)
+        target_url = reader_target_url(result.get("final_url") or url)
+        if not target_url:
+            result["reader_error"] = "reader fallback skipped for URL credentials or query string"
+            return result
+        reader = fetch_reader_text(target_url)
         result["reader_url"] = reader.get("reader_url", "")
         result["reader_error"] = reader.get("error", "")
         if reader.get("text"):
