@@ -1,0 +1,37 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// The deployment and verification shape changes even when the HTTP routes
+// stay the same. Classic assets are embedded into the Go binary; the Inertia
+// prototype needs an artifact bundle and a separate frontend verification loop.
+
+fn main {
+  let c = @svg.Canvas()
+
+  c.text(16.0, 18.0, "classic deploy / verify", size=12.0, opacity=Some(0.7))
+  let gosrc = c.box(24.0, 48.0, @svg.Auto, 44.0, label=Some("Go + templates\n+ embedded static"), color=c.color(0), size=10.0)
+  let gobin = c.box(292.0, 48.0, @svg.Auto, 44.0, label=Some("single binary"), color=c.color(1), size=11.0)
+  let goverify = c.box(522.0, 48.0, @svg.Auto, 44.0, label=Some("go test\nhomemade storybook"), color=c.color(2), size=10.0)
+  c.arrow(c.anchor(gosrc, @svg.E), c.anchor(gobin, @svg.W), width=1.6)
+  c.arrow(c.anchor(gobin, @svg.E), c.anchor(goverify, @svg.W), width=1.4, dash=Some("4 3"))
+
+  c.text(16.0, 142.0, "Inertia prototype deploy / verify", size=12.0, opacity=Some(0.7))
+  let gosrc1 = c.box(24.0, 172.0, @svg.Auto, 44.0, label=Some("Go handlers\nprops DTO"), color=c.color(0), size=10.0)
+  let jssrc = c.box(24.0, 250.0, @svg.Auto, 44.0, label=Some("React / TS\nTanStack Markdown"), color=c.color(3), size=10.0)
+  let gobin1 = c.box(292.0, 172.0, @svg.Auto, 44.0, label=Some("zatudan binary"), color=c.color(1), size=11.0)
+  let build = c.box(292.0, 250.0, @svg.Auto, 44.0, label=Some("public/build\nmanifest + chunks"), color=c.color(4), size=10.0)
+  let bundle = c.box(522.0, 204.0, @svg.Auto, 56.0, label=Some("artifact bundle\nbinary + public/build"), color=c.color(5), size=10.0)
+  let verify = c.box(522.0, 304.0, @svg.Auto, 44.0, label=Some("Go feature tests\nvitest / fixture gallery"), color=c.color(2), size=10.0)
+  c.arrow(c.anchor(gosrc1, @svg.E), c.anchor(gobin1, @svg.W), width=1.5)
+  c.arrow(c.anchor(jssrc, @svg.E), c.anchor(build, @svg.W), width=1.5, color=c.color(3))
+  c.arrow(c.anchor(gobin1, @svg.E), c.anchor(bundle, @svg.W), width=1.5)
+  c.arrow(c.anchor(build, @svg.E), c.anchor(bundle, @svg.W), width=1.5, color=c.color(4))
+  c.arrow(c.anchor(bundle, @svg.S), c.anchor(verify, @svg.N), width=1.3, dash=Some("4 3"))
+
+  c.text(24.0, 374.0, "the extra box is small in the diagram but large in operations", size=10.0, opacity=Some(0.6))
+
+  println(
+    c.render(label=Some("classic deployではGo templatesとembedded staticがsingle binaryになりgo testとhomemade storybookで検証される。Inertia prototypeではGo handlersとReact/TypeScriptが別々にbuildされ、zatudan binaryとpublic/buildを合わせたartifact bundleになり、Go feature testsに加えてvitestとfixture galleryが必要になる対比図")),
+  )
+}

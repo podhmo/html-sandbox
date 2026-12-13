@@ -1,0 +1,40 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Inertia does not replace the whole Laravel Go application. The useful
+// comparison is which layer stays on the server spine and which layer moves
+// into the React/Vite edge.
+
+fn main {
+  let c = @svg.Canvas()
+
+  c.text(16.0, 20.0, "what moves and what stays", size=12.0, opacity=Some(0.7))
+
+  let reused = c.box(34.0, 52.0, @svg.Fixed(270.0), 212.0, color=c.color(0), size=12.0)
+  c.text(54.0, 78.0, "server spine stays", size=12.0, color=c.color(0))
+  c.text(54.0, 108.0, "route names + URLs", size=11.0)
+  c.text(54.0, 138.0, "POST actions / PRG", size=11.0)
+  c.text(54.0, 168.0, "models / actions / validation", size=11.0)
+  c.text(54.0, 198.0, "session / CSRF / auth", size=11.0)
+  c.text(54.0, 228.0, "SSE invalidation hints", size=11.0)
+
+  let moved = c.box(382.0, 52.0, @svg.Fixed(270.0), 212.0, color=c.color(1), size=12.0)
+  c.text(402.0, 78.0, "edge moves to React", size=12.0, color=c.color(1))
+  c.text(402.0, 108.0, "GET html/template → props DTO", size=11.0)
+  c.text(402.0, 138.0, "full HTML → page JSON", size=11.0)
+  c.text(402.0, 168.0, "fragment GET → partial reload", size=11.0)
+  c.text(402.0, 198.0, "small ES modules → components", size=11.0)
+  c.text(402.0, 228.0, "server markdown → client markdown", size=11.0)
+
+  let added = c.box(226.0, 304.0, @svg.Auto, 58.0, label=Some("new required machinery\nnpm / Vite / public/build / component tests"), color=c.color(2), size=11.0)
+
+  c.arrow(c.anchor(reused, @svg.E), c.anchor(moved, @svg.W), width=1.6, color=c.color(1), ends=@svg.Single(@svg.NoHead))
+  c.arrow(c.anchor(moved, @svg.S), c.anchor(added, @svg.E), width=1.5, dash=Some("5 4"), color=c.color(2))
+  c.text(335.0, 84.0, "same URLs", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+  c.text(520.0, 292.0, "the moved edge pulls in tooling", size=9.5, opacity=Some(0.65), anchor=@svg.Middle)
+
+  println(
+    c.render(label=Some("Inertia化でもroute names、POST actions、models、validation、session、CSRF、SSE hintsはserver spineに残る一方、GET rendering、page transport、fragment更新、small ES modules、markdown renderingがReact側へ移り、npm/Vite/public/build/component testsという新しい機械が必要になる図")),
+  )
+}

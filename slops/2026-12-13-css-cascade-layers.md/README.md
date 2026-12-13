@@ -2,6 +2,7 @@
 title: CSS改善は layer から invariant test と @scope 判断まで意味を固定する
 description: go-classic-mpa-sample の CSS 改善ロードマップの実装・調査記録。cascade layer で優先度の住所を作り、native nesting で component の状態を近くへ集め、logical properties で方向の意図を書き、exact duplicate だけを design token にし、prefers-color-scheme fallback の削除を判断し、static invariant test で構造を守り、@scope の不採用を調査した一連の作業をまとめた bundle。
 prev: ../2026-12-12-css-dead-code-investigation.md
+next: ../2026-12-13-laravel-go-inertia-prototype.md
 ---
 
 # CSS改善は layer から invariant test と @scope 判断まで意味を固定する
