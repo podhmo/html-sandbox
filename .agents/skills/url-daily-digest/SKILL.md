@@ -1,13 +1,13 @@
 ---
 name: url-daily-digest
-description: Use when turning queued url.research.requested events in html-sandbox into the daily GitHub issue artifact digest, either manually or from Devin Automation.
+description: Use when turning queued url.research.requested events in html-sandbox into the daily GitHub issue artifact digest.
 ---
 
 # URL daily digest
 
 This skill is an operational runbook for one non-interactive batch run. It is
-safe to use from a Devin Automation: every input is either an environment
-secret, a command-line value, or a file in the working directory.
+agent-neutral: every input is either an environment secret, a command-line
+value, or a file in the working directory.
 
 Generated HTML, batch JSON, and summary JSON are operational artifacts. Never
 commit them to the repository. Batch and summary files can contain private
@@ -33,7 +33,7 @@ Optional environment input:
   very little text. URLs with credentials or a query string are not sent to
   the third-party reader service because the query often selects the resource
   or carries a signature; disable the fallback entirely for URLs whose
-  existence or path must not leave the automation environment.
+  existence or path must not leave the execution environment.
 
 Use the repository checkout as the working directory. The helper is
 `tools/url-daily-digest/url_daily_digest.py` and uses only the Python standard
@@ -51,20 +51,6 @@ gh issue artifact create --help
 If the subcommand is missing, download the latest `linux_amd64` release asset
 from `cli/cli`, unpack it outside the repository, and use that binary
 explicitly. Do not replace the system gh or write the binary into the repo.
-
-On a Devin VM the system `gh` is a wrapper that injects the session's GitHub
-credentials; a directly downloaded release binary may report `gh auth login`
-even though plain `gh` works. In that case copy the wrapper outside the repo
-and point its `gh-bin` at the new binary:
-
-```sh
-mkdir -p ~/.local/gh-artifact-wrapper
-cp /opt/.devin/package/custom_binaries/gh ~/.local/gh-artifact-wrapper/gh
-cp /path/to/downloaded/gh ~/.local/gh-artifact-wrapper/gh-bin
-chmod +x ~/.local/gh-artifact-wrapper/gh ~/.local/gh-artifact-wrapper/gh-bin
-```
-
-Pass `~/.local/gh-artifact-wrapper/gh` as `--gh` when using that shim.
 
 ## Procedure
 
@@ -157,7 +143,7 @@ Pass `~/.local/gh-artifact-wrapper/gh` as `--gh` when using that shim.
 
    `--repo` defaults to `podhmo/html-sandbox`; override it only when using the
    same runbook against another repository. If the batch is empty, upload only
-   when the user or automation prompt explicitly wants an empty digest;
+   when the user or scheduler prompt explicitly wants an empty digest;
    otherwise stop here. There is nothing to ack.
 
 5. The publish step is the upload step. If it succeeds, its JSON output
@@ -191,11 +177,9 @@ Pass `~/.local/gh-artifact-wrapper/gh` as `--gh` when using that shim.
   this skill handles one successful batch representation, not queue
   administration.
 
-## Automation shape
+## Agent-specific references
 
-A future Devin Automation can invoke this skill with a prompt containing only
-the target issue and optional queue name. The automation environment must
-provide the two Cloudflare secrets and permission to use gh against
-`podhmo/html-sandbox`. The run should be non-interactive: no browser login, no
-manual confirmation, and no repository writes besides the skill implementation
-itself.
+Read these only when running in the matching environment:
+
+- [Devin](references/devin.md): authenticated gh shim on Devin VMs and notes
+  for future Devin Automation runs.
