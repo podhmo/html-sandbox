@@ -262,6 +262,13 @@ def decode_html(raw: bytes, content_type: str) -> tuple[str, str]:
     return raw.decode("utf-8", "replace"), "utf-8"
 
 
+def is_html_document(content_type: str, text_html: str) -> bool:
+    if content_type:
+        return "html" in content_type.lower()
+    prefix = text_html.lstrip()[:200].lower()
+    return prefix.startswith(("<!doctype html", "<html", "<head", "<meta"))
+
+
 def reader_enabled() -> bool:
     return os.environ.get("URL_DIGEST_READER", "1") not in {"0", "false", "False", "no"}
 
@@ -381,9 +388,10 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         extractor.close()
     except Exception:
         pass
+    is_html = is_html_document(content_type, text_html)
     if (
         200 <= int(status or 0) < 300
-        and "html" in content_type.lower()
+        and is_html
         and extractor.refresh_url
         and len(extractor.text) < 500
         and _refresh_depth < 2
@@ -398,7 +406,7 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
 
     refresh_limit_reached = bool(
         200 <= int(status or 0) < 300
-        and "html" in content_type.lower()
+        and is_html
         and extractor.refresh_url
         and len(extractor.text) < 500
         and _refresh_depth >= 2
