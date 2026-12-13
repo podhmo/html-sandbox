@@ -43,6 +43,7 @@ class PageExtractor(HTMLParser):
         self.text_parts: list[str] = []
         self.meta_title = ""
         self.meta_description = ""
+        self.refresh_url = ""
         self._in_title = False
         self._skip_depth = 0
 
@@ -62,6 +63,10 @@ class PageExtractor(HTMLParser):
                 self.meta_title = content
             if content and key in {"description", "og:description", "twitter:description"} and not self.meta_description:
                 self.meta_description = content
+            if content and attr.get("http-equiv", "").lower() == "refresh" and ";" in content:
+                target = content.split(";", 1)[1].strip()
+                if target.lower().startswith("url="):
+                    self.refresh_url = target[4:].strip().strip("'\"")
             return
         if self._skip_depth:
             return
@@ -303,7 +308,7 @@ def apply_reader_fallback(result: dict[str, Any], url: str, allow_reader: bool =
     return result
 
 
-def fetch_page(url: str) -> dict[str, Any]:
+def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
         headers={
@@ -349,6 +354,20 @@ def fetch_page(url: str) -> dict[str, Any]:
         extractor.close()
     except Exception:
         pass
+    if (
+        200 <= int(status or 0) < 300
+        and extractor.refresh_url
+        and len(extractor.text) < 500
+        and _refresh_depth < 2
+    ):
+        refresh_target = urllib.parse.urljoin(final_url, extractor.refresh_url)
+        try:
+            validate_public_url(refresh_target)
+        except URLPolicyError:
+            pass
+        else:
+            return fetch_page(refresh_target, _refresh_depth + 1)
+
     result = {
         "ok": 200 <= int(status or 0) < 300,
         "error": "" if 200 <= int(status or 0) < 300 else f"HTTP {status}",
