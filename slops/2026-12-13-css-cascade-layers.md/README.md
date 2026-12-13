@@ -2,6 +2,7 @@
 title: CSSのlayerは「詳細度を読む人」を減らす — backend engineer向けのcascade layerと今回の移行
 description: 前回決めたCSS改善ロードマップの構造変更として、go-classic-mpa-sample の app.css を cascade layers に分けた記録に、native nesting で状態/fallbackをcomponent近くへ寄せた続編を添えたbundle。backend engineer向けに cascade、specificity、layer order、unlayeredの罠、nested selectorの境界、modern-web-guidanceとの付き合い方を整理する。
 prev: ../2026-12-12-css-dead-code-investigation.md
+next: ../2026-12-13-css-logical-properties-tokens.md
 ---
 
 # CSSのlayerは「詳細度を読む人」を減らす — backend engineer向けのcascade layerと今回の移行
