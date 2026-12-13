@@ -160,22 +160,26 @@ def parse_message_body(body: Any) -> dict[str, Any]:
     return {"type": "unparsed", "rawBody": repr(body)}
 
 
+class URLPolicyError(ValueError):
+    pass
+
+
 def validate_public_url(url: str) -> None:
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme not in {"http", "https"}:
-        raise ValueError(f"unsupported URL scheme: {parsed.scheme or '(missing)'}")
+        raise URLPolicyError(f"unsupported URL scheme: {parsed.scheme or '(missing)'}")
     if not parsed.hostname:
-        raise ValueError("URL host is missing")
+        raise URLPolicyError("URL host is missing")
     try:
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
     except ValueError as error:
-        raise ValueError("URL port is invalid") from error
+        raise URLPolicyError("URL port is invalid") from error
     try:
         addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
     except socket.gaierror as error:
-        raise ValueError(f"URL host does not resolve: {parsed.hostname}") from error
+        raise URLPolicyError(f"URL host does not resolve: {parsed.hostname}") from error
     if not addresses:
-        raise ValueError(f"URL host does not resolve: {parsed.hostname}")
+        raise URLPolicyError(f"URL host does not resolve: {parsed.hostname}")
     for address in addresses:
         ip_text = str(address[4][0]).split("%", 1)[0]
         try:
@@ -183,7 +187,7 @@ def validate_public_url(url: str) -> None:
         except ValueError:
             continue
         if not ip.is_global:
-            raise ValueError(f"URL host resolves to a non-public address: {parsed.hostname}")
+            raise URLPolicyError(f"URL host resolves to a non-public address: {parsed.hostname}")
 
 
 class PublicRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -277,8 +281,8 @@ def should_use_reader(result: dict[str, Any]) -> bool:
     return not result.get("ok") or len(text) < 500
 
 
-def apply_reader_fallback(result: dict[str, Any], url: str) -> dict[str, Any]:
-    if should_use_reader(result):
+def apply_reader_fallback(result: dict[str, Any], url: str, allow_reader: bool = True) -> dict[str, Any]:
+    if allow_reader and should_use_reader(result):
         reader = fetch_reader_text(result.get("final_url") or url)
         result["reader_url"] = reader.get("reader_url", "")
         result["reader_error"] = reader.get("error", "")
@@ -328,7 +332,7 @@ def fetch_page(url: str) -> dict[str, Any]:
             "truncated": False,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
         }
-        return apply_reader_fallback(result, url)
+        return apply_reader_fallback(result, url, allow_reader=not isinstance(error, URLPolicyError))
 
     text_html, charset = decode_html(raw[:MAX_FETCH_BYTES], content_type)
     extractor = PageExtractor()
