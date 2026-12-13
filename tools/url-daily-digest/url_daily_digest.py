@@ -40,9 +40,10 @@ def parse_meta_refresh(content: str) -> str:
     delay, separator, target = content.partition(";")
     if not separator:
         return ""
-    try:
-        float(delay.strip())
-    except ValueError:
+    delay = delay.lstrip()
+    if not delay:
+        return ""
+    if not delay[0].isdigit() and not (len(delay) > 1 and delay[0] == "." and delay[1].isdigit()):
         return ""
     target = target.lstrip()
     if not target.lower().startswith("url"):
