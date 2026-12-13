@@ -187,11 +187,11 @@ package split は依存をコンパイラが強制する点で強い。しかし
 - composition root は feature registration だけを知る
 - feature handler は private に残る
 - shared infrastructure は file 単位で明示される
-- test fixtureは同じ package で共有できる
+- test fixture は同じ package で共有できる
 - storybook は renderer internals を使って高精細な fixture を作れる
 - API/Web/CLI の型付き内部 contract を export しすぎない
 
-逆に package split は、これらを得る代わりに framework化、exported API 増加、test helper package、storybook配線を要求する。コスト度外視でも「できる」が、構造が良いとは限らない。
+逆に package split は、これらを得る代わりに framework 化、exported API 増加、test helper package、storybook 配線を要求する。コスト度外視でも「できる」が、構造が良いとは限らない。
 
 ## 反実仮想から分かること
 
