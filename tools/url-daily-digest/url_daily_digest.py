@@ -157,6 +157,34 @@ def parse_message_body(body: Any) -> dict[str, Any]:
     return {"type": "unparsed", "rawBody": repr(body)}
 
 
+def charset_from_html(raw: bytes) -> str:
+    head = raw[:4096].decode("ascii", "ignore")
+    patterns = [
+        r"<meta\s+[^>]*charset\s*=\s*[\"' ]*([A-Za-z0-9._:-]+)",
+        r"<meta\s+[^>]*content\s*=\s*[\"'][^\"']*charset=([A-Za-z0-9._:-]+)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, head, re.I)
+        if match:
+            return match.group(1)
+    return ""
+
+
+def decode_html(raw: bytes, content_type: str) -> tuple[str, str]:
+    charset = ""
+    match = re.search(r"charset=([^;\s]+)", content_type, re.I)
+    if match:
+        charset = match.group(1).strip('"')
+    if not charset:
+        charset = charset_from_html(raw)
+    if charset:
+        try:
+            return raw.decode(charset, "replace"), charset
+        except (LookupError, ValueError):
+            pass
+    return raw.decode("utf-8", "replace"), "utf-8"
+
+
 def fetch_page(url: str) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
@@ -166,7 +194,11 @@ def fetch_page(url: str) -> dict[str, Any]:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        try:
+            response = urllib.request.urlopen(request, timeout=20)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
             raw = response.read(MAX_FETCH_BYTES + 1)
             status = getattr(response, "status", response.getcode())
             final_url = response.geturl()
@@ -178,6 +210,7 @@ def fetch_page(url: str) -> dict[str, Any]:
             "status": None,
             "final_url": url,
             "content_type": "",
+            "charset": "",
             "title": "",
             "description": "",
             "text": "",
@@ -185,11 +218,7 @@ def fetch_page(url: str) -> dict[str, Any]:
             "fetched_at": datetime.now(timezone.utc).isoformat(),
         }
 
-    charset = "utf-8"
-    match = re.search(r"charset=([^;\s]+)", content_type, re.I)
-    if match:
-        charset = match.group(1).strip('"')
-    text_html = raw[:MAX_FETCH_BYTES].decode(charset, "replace")
+    text_html, charset = decode_html(raw[:MAX_FETCH_BYTES], content_type)
     extractor = PageExtractor()
     try:
         extractor.feed(text_html)
@@ -202,6 +231,7 @@ def fetch_page(url: str) -> dict[str, Any]:
         "status": status,
         "final_url": final_url,
         "content_type": content_type,
+        "charset": charset,
         "title": extractor.title,
         "description": extractor.meta_description,
         "text": extractor.text,
