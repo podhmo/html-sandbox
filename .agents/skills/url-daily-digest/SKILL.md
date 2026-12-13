@@ -30,9 +30,9 @@ Optional environment input:
 
 - `URL_DIGEST_READER=0` disables the r.jina.ai reader fallback. By default
   the helper uses that service only when direct fetching fails or extracts
-  very little text; the target URL is sent to the third-party reader service,
-  so disable it for URLs whose existence must not leave the automation
-  environment.
+  very little text. Before sending a URL to the third-party reader service it
+  strips credentials, query strings, and fragments; disable the fallback for
+  URLs whose existence or path must not leave the automation environment.
 
 Use the repository checkout as the working directory. The helper is
 `tools/url-daily-digest/url_daily_digest.py` and uses only the Python standard

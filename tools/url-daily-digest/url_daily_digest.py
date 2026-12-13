@@ -230,8 +230,15 @@ def reader_enabled() -> bool:
     return os.environ.get("URL_DIGEST_READER", "1") not in {"0", "false", "False", "no"}
 
 
+def reader_target_url(url: str) -> str:
+    parsed = urllib.parse.urlsplit(url)
+    hostport = parsed.netloc.rsplit("@", 1)[-1]
+    return urllib.parse.urlunsplit((parsed.scheme, hostport, parsed.path, "", ""))
+
+
 def fetch_reader_text(url: str) -> dict[str, str]:
-    reader_url = "https://r.jina.ai/" + url
+    target_url = reader_target_url(url)
+    reader_url = "https://r.jina.ai/" + target_url
     request = urllib.request.Request(
         reader_url,
         headers={
