@@ -288,6 +288,7 @@ def fetch_page(url: str) -> dict[str, Any]:
             raw = response.read(MAX_FETCH_BYTES + 1)
             status = getattr(response, "status", response.getcode())
             final_url = response.geturl()
+            validate_public_url(final_url)
             content_type = response.headers.get("content-type", "")
     except Exception as error:
         return {
@@ -473,6 +474,18 @@ def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any
     return merged
 
 
+def link_or_text(url: Any) -> str:
+    text = str(url or "")
+    escaped = html.escape(text)
+    try:
+        parsed = urllib.parse.urlsplit(text)
+    except ValueError:
+        return escaped
+    if parsed.scheme in {"http", "https"} and parsed.hostname:
+        return f'<a href="{html.escape(text, quote=True)}">{escaped}</a>'
+    return escaped
+
+
 def render_html(state: dict[str, Any]) -> str:
     date = state.get("date_jst") or jst_date_string()
     items = state.get("items") or []
@@ -526,7 +539,7 @@ ul.points { padding-left: 1.3rem; }
                 points = [points]
             parts.append(f'<article id="item-{index}"><h2>{html.escape(str(title))}</h2>')
             if input_url:
-                parts.append(f'<p><a href="{html.escape(input_url, quote=True)}">{html.escape(input_url)}</a></p>')
+                parts.append(f"<p>{link_or_text(input_url)}</p>")
             meta = [
                 f"受信時刻: {event.get('time', '(unknown)')}",
                 f"取得時刻: {fetch.get('fetched_at', '(not fetched)')}",
@@ -536,7 +549,7 @@ ul.points { padding-left: 1.3rem; }
                 meta.append(f"content-type: {fetch.get('content_type')}")
             parts.append(f"<div class=\"meta\">{' / '.join(html.escape(str(x)) for x in meta)}</div>")
             if final_url and final_url != input_url:
-                parts.append(f"<div class=\"meta\">final URL: <a href=\"{html.escape(str(final_url), quote=True)}\">{html.escape(str(final_url))}</a></div>")
+                parts.append(f"<div class=\"meta\">final URL: {link_or_text(final_url)}</div>")
             if item.get("note"):
                 parts.append(f"<p class=\"note\">note: {html.escape(str(item['note']))}</p>")
             if item.get("error"):
