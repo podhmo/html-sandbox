@@ -1,13 +1,7 @@
----
-title: CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える
-description: go-classic-mpa-sample の CSS 改善ロードマップの続きとして、logical properties への移行、exact duplicate だけの design token 整理、prefers-color-scheme fallback の削除判断を行った記録。inline/block axis の意味、機械変換しない例外、token化しすぎない境界、light-dark() の support floor と unsupported browser の挙動を整理する。
-prev: ../2026-12-13-css-cascade-layers.md
----
-
 # CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える
 
 > [!NOTE]
-> 執筆: Devin。前回は [CSSのlayerは「詳細度を読む人」を減らす](../2026-12-13-css-cascade-layers.md)。今回の対象は [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)、[#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)、[#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)、[#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)、[#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188) の stacked PRs。執筆後にすべて merge 済みになった。図は `tools/svg-gen` で生成した。
+> 執筆: Devin。これは [native nestingで「このcomponentの状態はどこ？」を減らす](#01-css-native-nestingmd) の続きである。今回の対象は [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)、[#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)、[#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)、[#187](https://github.com/podhmo/go-classic-mpa-sample/pull/187)、[#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188) の stacked PRs。執筆後にすべて merge 済みになった。図は `tools/svg-gen` で生成した。
 
 ## 先に結論
 
@@ -17,10 +11,10 @@ prev: ../2026-12-13-css-cascade-layers.md
 
 もう1つの中心は、「同じ文字列だから共通化する」をやめたことだ。design token では exact duplicate だけを `--radius-pill`、`--shadow-overlay`、`--ring-accent` などへ寄せ、近いが同じ意味ではない shadow や danger-soft は統合しなかった。`prefers-color-scheme` fallback も、browser support policy と unsupported browser の実際の挙動を確認したうえで削除した。
 
-この bundle では、まずこのファイルで logical properties を扱う。続きは次の2つに分けた。
+ここでは logical properties を扱う。続きは次の2つに分けた。
 
-- [exact duplicateだけをdesign tokenにする](#01-design-tokensmd)
-- [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#02-light-dark-fallbackmd)
+- [exact duplicateだけをdesign tokenにする](#03-design-tokensmd)
+- [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#04-light-dark-fallbackmd)
 
 ## logical propertyとは何か
 
@@ -229,9 +223,9 @@ logical property の変換は、通常の horizontal LTR 環境では多くが�
 
 ## 次の2つの話
 
-logical properties の整理が終わると、次に見えるのは方向ではなく値の重複である。同じ pill radius、同じ overlay shadow、同じ accent ring が複数箇所に出ていた。しかし「同じ文字列」だから全部 token にするわけではない。この境界は [exact duplicateだけをdesign tokenにする](#01-design-tokensmd) に分けた。
+logical properties の整理が終わると、次に見えるのは方向ではなく値の重複である。同じ pill radius、同じ overlay shadow、同じ accent ring が複数箇所に出ていた。しかし「同じ文字列」だから全部 token にするわけではない。この境界は [exact duplicateだけをdesign tokenにする](#03-design-tokensmd) に分けた。
 
-また、dark theme には `light-dark()` と `prefers-color-scheme` fallback の両方が残っていた。これも「重複しているから消せる」では済まない。browser support policy と unsupported browser の挙動を確認して初めて判断できる。この話は [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#02-light-dark-fallbackmd) に分けた。
+また、dark theme には `light-dark()` と `prefers-color-scheme` fallback の両方が残っていた。これも「重複しているから消せる」では済まない。browser support policy と unsupported browser の挙動を確認して初めて判断できる。この話は [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#04-light-dark-fallbackmd) に分けた。
 
 ## 結論
 
@@ -244,8 +238,8 @@ logical properties は、CSS の左右上下を別の左右上下へ言い換え
 - 実装 PR 1: [podhmo/go-classic-mpa-sample#181](https://github.com/podhmo/go-classic-mpa-sample/pull/181)。merge済み
 - 実装 PR 2: [podhmo/go-classic-mpa-sample#184](https://github.com/podhmo/go-classic-mpa-sample/pull/184)。merge済み
 - 実装 PR 3: [podhmo/go-classic-mpa-sample#186](https://github.com/podhmo/go-classic-mpa-sample/pull/186)。merge済み
-- 続き: [exact duplicateだけをdesign tokenにする](#01-design-tokensmd)
-- 続き: [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#02-light-dark-fallbackmd)
+- 続き: [exact duplicateだけをdesign tokenにする](#03-design-tokensmd)
+- 続き: [light-dark()時代のprefers-color-scheme fallbackをどう判断するか](#04-light-dark-fallbackmd)
 - 最終 CSS: [internal/web/static/app.css](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/internal/web/static/app.css)
 - 監査と例外の判断: [docs/ja/decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/ab72669/docs/ja/decisions.md)
 - logical properties の一次情報: [MDN — CSS logical properties and values](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values)

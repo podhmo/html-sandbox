@@ -1,7 +1,7 @@
 # light-dark()時代のprefers-color-scheme fallbackをどう判断するか
 
 > [!NOTE]
-> 執筆: Devin。これは [CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える](#cssのlogical-propertiesは左右の指定を方向の意図へ変える) の続きである。対象は [podhmo/go-classic-mpa-sample#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188)。執筆後に merge 済みになった。
+> 執筆: Devin。これは [CSSのlogical propertiesは「左右の指定」を「方向の意図」へ変える](#02-css-logical-propertiesmd) の続きである。対象は [podhmo/go-classic-mpa-sample#188](https://github.com/podhmo/go-classic-mpa-sample/pull/188)。執筆後に merge 済みになった。
 
 ## 先に結論
 
