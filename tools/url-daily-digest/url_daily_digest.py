@@ -429,10 +429,19 @@ def summary_for(item: dict[str, Any], summaries: dict[str, Any]) -> dict[str, An
     )
 
 
+def compact_digest_item(item: dict[str, Any]) -> dict[str, Any]:
+    copied = dict(item)
+    if copied.get("fetch"):
+        fetch = dict(copied["fetch"])
+        fetch.pop("text", None)
+        copied["fetch"] = fetch
+    return copied
+
+
 def build_state(batch: dict[str, Any], summaries: dict[str, Any]) -> dict[str, Any]:
     items = []
     for item in batch.get("items") or []:
-        copied = dict(item)
+        copied = compact_digest_item(item)
         copied["summary"] = summary_for(item, summaries)
         items.append(copied)
     return {
@@ -474,6 +483,7 @@ def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any
     merged_items: list[dict[str, Any]] = []
     positions: dict[str, int] = {}
     for item in (existing.get("items") or []) + (new.get("items") or []):
+        item = compact_digest_item(item)
         key = state_key(item)
         if key in positions:
             merged_items[positions[key]] = item
