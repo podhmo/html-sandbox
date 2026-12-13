@@ -277,6 +277,20 @@ def should_use_reader(result: dict[str, Any]) -> bool:
     return not result.get("ok") or len(text) < 500
 
 
+def apply_reader_fallback(result: dict[str, Any], url: str) -> dict[str, Any]:
+    if should_use_reader(result):
+        reader = fetch_reader_text(result.get("final_url") or url)
+        result["reader_url"] = reader.get("reader_url", "")
+        result["reader_error"] = reader.get("error", "")
+        if reader.get("text"):
+            result["extraction"] = "jina_reader"
+            result["title"] = reader.get("title") or result["title"]
+            result["description"] = result["description"] or "\n".join((reader["text"].splitlines() or [""])[:2])[:500]
+            result["text"] = reader["text"]
+            result["truncated"] = len(reader["text"]) >= MAX_TEXT_CHARS
+    return result
+
+
 def fetch_page(url: str) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
@@ -298,7 +312,7 @@ def fetch_page(url: str) -> dict[str, Any]:
             validate_public_url(final_url)
             content_type = response.headers.get("content-type", "")
     except Exception as error:
-        return {
+        result = {
             "ok": False,
             "error": f"{type(error).__name__}: {error}",
             "status": None,
@@ -314,6 +328,7 @@ def fetch_page(url: str) -> dict[str, Any]:
             "truncated": False,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
         }
+        return apply_reader_fallback(result, url)
 
     text_html, charset = decode_html(raw[:MAX_FETCH_BYTES], content_type)
     extractor = PageExtractor()
@@ -338,17 +353,7 @@ def fetch_page(url: str) -> dict[str, Any]:
         "truncated": len(raw) > MAX_FETCH_BYTES or len(extractor.text) >= MAX_TEXT_CHARS,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
     }
-    if should_use_reader(result):
-        reader = fetch_reader_text(final_url or url)
-        result["reader_url"] = reader.get("reader_url", "")
-        result["reader_error"] = reader.get("error", "")
-        if reader.get("text"):
-            result["extraction"] = "jina_reader"
-            result["title"] = reader.get("title") or result["title"]
-            result["description"] = result["description"] or "\n".join((reader["text"].splitlines() or [""])[:2])[:500]
-            result["text"] = reader["text"]
-            result["truncated"] = len(reader["text"]) >= MAX_TEXT_CHARS
-    return result
+    return apply_reader_fallback(result, url)
 
 
 def jst_date_string() -> str:
