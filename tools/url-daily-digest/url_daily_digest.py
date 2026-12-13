@@ -379,9 +379,17 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         else:
             return fetch_page(refresh_target, _refresh_depth + 1)
 
+    refresh_limit_reached = bool(
+        200 <= int(status or 0) < 300
+        and "html" in content_type.lower()
+        and extractor.refresh_url
+        and len(extractor.text) < 500
+        and _refresh_depth >= 2
+    )
+    is_success = 200 <= int(status or 0) < 300 and not refresh_limit_reached
     result = {
-        "ok": 200 <= int(status or 0) < 300,
-        "error": "" if 200 <= int(status or 0) < 300 else f"HTTP {status}",
+        "ok": is_success,
+        "error": "" if is_success else ("meta refresh limit reached" if refresh_limit_reached else f"HTTP {status}"),
         "status": status,
         "final_url": final_url,
         "content_type": content_type,
