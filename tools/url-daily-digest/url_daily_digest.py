@@ -46,17 +46,22 @@ class PageExtractor(HTMLParser):
         self.refresh_url = ""
         self._in_title = False
         self._skip_depth = 0
+        self._template_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
         attr = {k.lower(): (v or "") for k, v in attrs}
         if tag in {"script", "style", "noscript", "svg", "template"}:
             self._skip_depth += 1
+            if tag == "template":
+                self._template_depth += 1
             return
         if tag == "title":
             self._in_title = True
             return
         if tag == "meta":
+            if self._template_depth:
+                return
             key = (attr.get("name") or attr.get("property") or "").lower()
             content = attr.get("content", "").strip()
             if content and key in {"og:title", "twitter:title"} and not self.meta_title:
@@ -77,6 +82,8 @@ class PageExtractor(HTMLParser):
         tag = tag.lower()
         if tag in {"script", "style", "noscript", "svg", "template"} and self._skip_depth:
             self._skip_depth -= 1
+            if tag == "template" and self._template_depth:
+                self._template_depth -= 1
             return
         if tag == "title":
             self._in_title = False
@@ -356,6 +363,7 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         pass
     if (
         200 <= int(status or 0) < 300
+        and "html" in content_type.lower()
         and extractor.refresh_url
         and len(extractor.text) < 500
         and _refresh_depth < 2
