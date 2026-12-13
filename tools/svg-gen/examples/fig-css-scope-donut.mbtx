@@ -1,0 +1,31 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Donut scope for the markdown code example in go-classic-mpa-sample.
+// Containment is the meaning: the inline code box is inside the root but
+// outside the limit; the code box inside pre is inside the limit and is
+// therefore excluded.
+
+fn main {
+  let c = @svg.Canvas()
+  let root = c.color(0)
+  let target = c.color(2)
+  let excluded = c.color(3)
+
+  c.text(20.0, 16.0, "@scope (.markdown-body) to (pre)", size=12.0)
+
+  ignore(c.rect(20.0, 28.0, 300.0, 190.0, rx=8.0, color=root, fill=root, fill_opacity=Some(0.08), width=1.4))
+  c.text(36.0, 50.0, ".markdown-body  (scope root、inclusive)", size=10.5)
+
+  ignore(c.rect(46.0, 76.0, 94.0, 42.0, rx=5.0, label=Some("inline\ncode"), size=10.0, color=target, fill=target, fill_opacity=Some(0.20), width=1.5))
+  c.text(46.0, 137.0, "rule が効く", size=10.0)
+
+  ignore(c.rect(166.0, 68.0, 128.0, 124.0, rx=6.0, dash=Some("5 4"), color=excluded, fill=excluded, fill_opacity=Some(0.10), width=1.5))
+  c.text(180.0, 88.0, "pre  (scope limit)", size=10.0)
+  ignore(c.rect(188.0, 112.0, 76.0, 42.0, rx=5.0, label=Some("code"), size=10.0, color=excluded, fill=excluded, fill_opacity=Some(0.18), width=1.3))
+  c.text(188.0, 172.0, "limit の内側は除外", size=10.0)
+
+  c.text(20.0, 236.0, "donut scope: root の内側だが limit の外側だけを選ぶ", size=11.0)
+  println(c.render(label=Some("@scope (.markdown-body) to (pre) の donut scope。inline code は markdown-body の内側で pre の外側にあるため rule が効き、pre の内側の code は除外される")))
+}
