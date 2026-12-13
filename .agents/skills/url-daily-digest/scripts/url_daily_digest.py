@@ -588,17 +588,43 @@ def has_summary(item: dict[str, Any]) -> bool:
     return bool(summary.get("title") or summary.get("summary"))
 
 
+def duplicate_key(duplicate: dict[str, Any]) -> str:
+    if duplicate.get("message_id"):
+        return f"message:{duplicate['message_id']}"
+    if duplicate.get("event_id"):
+        return f"event:{duplicate['event_id']}"
+    return f"url:{duplicate.get('input_url', '')}#{duplicate.get('time', '')}"
+
+
+def duplicate_entry(item: dict[str, Any]) -> dict[str, Any]:
+    event = item.get("event") or {}
+    return {
+        "message_id": item.get("message_id"),
+        "event_id": event.get("id"),
+        "input_url": item.get("input_url") or "",
+        "note": item.get("note"),
+        "time": event.get("time"),
+    }
+
+
+def union_duplicates(*groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for group in groups:
+        for duplicate in group or []:
+            key = duplicate_key(duplicate)
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append(duplicate)
+    return merged
+
+
 def merge_duplicate(target: dict[str, Any], duplicate: dict[str, Any]) -> None:
-    duplicates = target.setdefault("duplicates", [])
-    event = duplicate.get("event") or {}
-    duplicates.append(
-        {
-            "message_id": duplicate.get("message_id"),
-            "event_id": event.get("id"),
-            "input_url": duplicate.get("input_url") or "",
-            "note": duplicate.get("note"),
-            "time": event.get("time"),
-        }
+    target["duplicates"] = union_duplicates(
+        target.get("duplicates") or [],
+        [duplicate_entry(duplicate)],
+        duplicate.get("duplicates") or [],
     )
     if not has_summary(target) and has_summary(duplicate):
         target["summary"] = duplicate.get("summary")
@@ -618,6 +644,15 @@ def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return merged
 
 
+def all_state_keys(items: list[dict[str, Any]]) -> set[str]:
+    keys = set()
+    for item in items:
+        keys.add(state_key(item))
+        for duplicate in item.get("duplicates") or []:
+            keys.add(duplicate_key(duplicate))
+    return keys
+
+
 def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     if existing.get("date_jst") != new.get("date_jst"):
         raise RuntimeError(
@@ -629,6 +664,10 @@ def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any
         item = compact_digest_item(item)
         key = state_key(item)
         if key in positions:
+            previous = merged_items[positions[key]]
+            carried = union_duplicates(previous.get("duplicates") or [], item.get("duplicates") or [])
+            if carried:
+                item["duplicates"] = carried
             merged_items[positions[key]] = item
         else:
             positions[key] = len(merged_items)
@@ -832,8 +871,8 @@ def publish(args: argparse.Namespace) -> None:
                     ["--output", str(verify_path), "--clobber"],
                 )
                 current_state = extract_state(str(verify_path))
-            expected_keys = {state_key(item) for item in state.get("items") or []}
-            current_keys = {state_key(item) for item in current_state.get("items") or []}
+            expected_keys = all_state_keys(state.get("items") or [])
+            current_keys = all_state_keys(current_state.get("items") or [])
             if expected_keys.issubset(current_keys):
                 state = current_state
                 break
