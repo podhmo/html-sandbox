@@ -66,7 +66,7 @@ Inertia visit に対する response を middleware が後処理する。
 
 1. status `200 OK` で body が空なら、通常の page render ではない空応答とみなし、`Referer` (なければ `/`) への redirect に置き換える。この後の 303 変換も適用する。フォーム処理が `return` だけで終わったときに元画面へ戻るためのルール。
 2. `PUT`・`PATCH`・`DELETE`・`QUERY` visit で status `302 Found` なら `303 See Other` に変える。XHR/fetch が redirect 先を `GET` で取得するため。`POST` は変換しない。
-3. redirect status (`201`, `301`, `302`, `303`, `307`, `308`) の `Location` に `#` が含まれ、かつ prefetch でない場合は、通常の redirect を返さず次に変換する。
+3. **empty response 置換前から** redirect status (`201`, `301`, `302`, `303`, `307`, `308`) と `Location` を持ち、その `Location` に `#` が含まれ、かつ prefetch でない場合は、通常の redirect を返さず次に変換する。empty responseから新たに作った redirectは PHP adapterと同じく fragment変換しない。
    - status `409 Conflict`
    - body なし
    - `X-Inertia-Redirect: <fragmentを含むLocation>`
@@ -74,6 +74,8 @@ Inertia visit に対する response を middleware が後処理する。
 4. 外部 URL やフルリロードさせたい URL には helper `Location(url)` を用意する。Inertia visit では `409` + `X-Inertia-Location: url`、通常 request では `302` + `Location: url`。
 
 `X-Inertia-Redirect` は「クライアント内で再度 GET visit し、fragment を保持する」ための内部応答、`X-Inertia-Location` は「ブラウザ全体を遷移させる」ための応答。`201` を redirect として扱うのは PHP/Rust adapter に合わせたルールで、Go reference implementation は 300 番台全般を使う。互換実装では Location ベースの上記集合に限定するのが安全。
+
+`Back` は session に記録済みの previous URLがあればそれを使い、なければ `Referer`、明示 fallback、`/` の順で選ぶ。`StorePreviousURL` は Inertia Ajax GETをその記録へ追加するかの設定であり、既に session側が previous URLを持つならそれを使ってよい。default statusは 302。`BackWithOptions` で status/header/fallbackを変えられるが、Inertia visitに対しては middlewareが通常どおり 303/fragment変換を適用する。
 
 ## 3. page object
 
@@ -103,7 +105,7 @@ JSON の top-level は次の形。Go の `encoding/json` では required/optiona
 }
 ```
 
-必須は `component`, `props`, `url`, `version`。他は省略可。`flash`・`rescuedProps` はクライアント側が欠けていれば `{}`・`[]` に正規化する。`url` は default で `r.URL.RequestURI()` 相当だが、`Engine.URL` hookで差し替えられる。`http.StripPrefix` や nested routerで inward URLが書き換わる構成では、browserから見えた元の path/queryを返す hookを必ず設定する。fragment は含まれない (ブラウザは fragment を送らない)。
+必須は `component`, `props`, `url`, `version`。他は省略可。`flash`・`rescuedProps` はクライアント側が欠けていれば `{}`・`[]` に正規化する。`url` は default で `r.URL.RequestURI()` 相当だが、`Engine.URL` hookで差し替えられる。`http.StripPrefix` や nested routerで inward URLが書き換わる構成では、browserから見えた元の path/queryを返す hookを必ず設定する。trailing slashは browser URLどおり保持し、fragment は含まれない (ブラウザは fragment を送らない)。
 
 `onceProps` の key は cache key、値の `prop` は実際の prop path。`expiresAt` は Unix milliseconds。期限なしでも参照実装は `null` を出す。
 
@@ -122,19 +124,25 @@ type Engine struct {
     Share               func(*http.Request) (Props, error)
     Version             func(*http.Request) string
     URL                 func(*http.Request) string // nil なら r.URL.RequestURI()
+    ComponentName       func(string) string        // nil なら変換しない。空返値は元名を使う
     ErrorPage           string
     EncryptHistory      bool
     AllErrors           bool
     PreserveBigIntegers bool
+    OmitSharedPropKeys  bool   // true なら sharedProps metadata を出さない
+    StorePreviousURL    bool   // Back の fallback 用に visit URLを記録する場合だけ
     Session             func(*http.Request) Session // nil 可
     ErrorBags           func(*http.Request) ErrorBags // framework/session 側の error bag adapter
+    Report              func(error)                 // Rescue した error の報告先。nil 可
     SSR                 *SSROptions                  // nil なら CSR
 }
 
 func (e *Engine) Middleware(next http.Handler) http.Handler
-func (e *Engine) Render(w http.ResponseWriter, r *http.Request, component string, props Props, opts ...RenderOption) error
+func (e *Engine) Render(w http.ResponseWriter, r *http.Request, component string, props any, opts ...RenderOption) error
 func (e *Engine) Location(w http.ResponseWriter, r *http.Request, url string)
+func (e *Engine) BroadcastProps(r *http.Request, props any) (map[string]any, error)
 func Back(w http.ResponseWriter, r *http.Request, fallback ...string)
+func BackWithOptions(w http.ResponseWriter, r *http.Request, opts BackOptions)
 func IsPrefetch(r *http.Request) bool
 func Share(r *http.Request, key string, value any)
 func EncryptHistory(r *http.Request, enabled ...bool)
@@ -142,6 +150,7 @@ func PreserveBigIntegers(r *http.Request, enabled ...bool)
 func ClearHistory(r *http.Request)
 func PreserveFragment(r *http.Request)
 func Flash(r *http.Request, key string, value any)
+func ForgetFlash(r *http.Request, keys ...string)
 func WithErrors(r *http.Request, bag string, errors map[string][]string)
 ```
 
@@ -151,11 +160,22 @@ func WithErrors(r *http.Request, bag string, errors map[string][]string)
 WithStatus(status int) RenderOption        // default 200
 WithHeader(name, value string) RenderOption
 WithViewData(key string, value any) RenderOption // root template だけに渡す
+WithRootTemplate(name string) RenderOption        // この response だけ root templateを変える
 WithFlash(key string, value any) RenderOption      // この render にだけ載せる
 WithoutSSR() RenderOption
 ```
 
-`Render` は `net/http` 流に直接書く形でよいが、middleware が status/body を後処理する必要があるため、middleware 内では response を capture する writer に一旦書かせる。Inertia route group 限定で使うなら、ページ応答を buffering するコストは許容できる。streaming response を扱う route にはこの middleware を付けない。
+`props` は `Props` だけでなく、後述の `PropsProvider` も受け取る。`BroadcastProps` は `{"__inertia": {"props": ...}}` の envelope全体を返す。`Back` は default 302 で、`BackWithOptions` は redirect status・response header・fallback URLを指定できる。
+
+```go
+type BackOptions struct {
+    Status   int         // default 302
+    Header   http.Header
+    Fallback string      // previous URLもRefererもないとき
+}
+```
+
+`ComponentName` は render時に1回だけ適用し、partial component headerとの比較・page object・SSR・error pageで同じ変換後の名前を使う。`Render` は `net/http` 流に直接書く形でよいが、middleware が status/body を後処理する必要があるため、middleware 内では response を capture する writer に一旦書かせる。Inertia route group 限定で使うなら、ページ応答を buffering するコストは許容できる。streaming response を扱う route にはこの middleware を付けない。
 
 `Session` の最小 interface は raw store だけにする。flash aging や error bag 解釈は session 実装へ散らさず、Inertia 層が行う。
 
@@ -170,9 +190,33 @@ type Session interface {
 type ErrorBags map[string]map[string][]string // bag -> field -> messages
 
 type Reflasher interface { Reflash() } // session 側が独自の flash aging を持つ場合だけ
+type PreviousTracker interface {
+    SetPreviousURL(url, route string)
+    PreviousURL() (string, bool)
+} // sessionが対応する場合だけ
+
+type RenderContext struct {
+    Component string
+    Request   *http.Request
+}
+type PropertyContext struct {
+    Path     string
+    Siblings map[string]any
+    Request  *http.Request
+}
+
+type PropsProvider interface {
+    InertiaProps(RenderContext) (map[string]any, error) // 複数 prop を提供
+}
+type PropProvider interface {
+    InertiaProp(PropertyContext) (any, error) // 単一 prop 値を提供
+}
+type ValueProvider interface {
+    InertiaValue() (any, error) // JSON化前に展開すべき struct/object 表現
+}
 ```
 
-session 自体の実装 (signed cookie、server-side store、保存期限) は Inertia の責務外。nil の場合、flash/clearHistory/preserveFragment/error bag は空として扱う。`Flash`・`WithErrors`・`ClearHistory`・`PreserveFragment` は session に直接書かず、まず request context の pending handoff に積む。これにより同じ request で render する page にも反映でき、prop callback 中に flash した値もその page に載る。middleware 終了時に未使用分だけ session へ commit する。Inertia 層が agingを所有する設計では `Reflasher` は通常不要で、既存 session 機構に寄せる場合だけ使う。
+session 自体の実装 (signed cookie、server-side store、保存期限) は Inertia の責務外。nil の場合、flash/clearHistory/preserveFragment/error bag は空として扱う。`Report` は `Rescue` で握りつぶした errorだけに呼び、nilなら捨てる。`Flash`・`WithErrors`・`ClearHistory`・`PreserveFragment` は session に直接書かず、まず request context の pending handoff に積む。これにより同じ request で render する page にも反映でき、prop callback 中に flash した値もその page に載る。middleware 終了時に未使用分だけ session へ commit する。Inertia 層が agingを所有する設計では `Reflasher` は通常不要で、既存 session 機構に寄せる場合だけ使う。
 
 ## 5. middleware の処理手順
 
@@ -195,24 +239,30 @@ handle(w, r):
     r = r.WithContext(context.WithValue(..., state))
 
     captured = captureResponse(next, r)
+    wasRedirect = captured.Status in [201,301,302,303,307,308] && captured.Location != ""
     if errorPage 対象:
         captured = renderErrorPageInstead(r, captured) // 失敗したら元応答を使う
+
+    if StorePreviousURL && shouldStorePreviousURL(r, captured):
+        session.(PreviousTracker).SetPreviousURL(fullURL(r), routePattern(r))
 
     if visit && captured.Status == 200 && len(captured.Body) == 0:
         captured = redirectBack(r)         // Referer、なければ "/"
 
-    captured.Header に Vary: X-Inertia を追加
+    captured.Header の Vary に X-Inertia を merge
 
     if visit:
-        captured = adaptRedirectForVisit(r, captured)
+        captured = adaptRedirectForVisit(r, captured, wasRedirect)
 
-    commitHandoff(session, pendingHandoff, captured.Status)
+    commitHandoff(session, pendingHandoff, captured.Status, wasRedirect)
     copy captured to w
 ```
 
-capture は status・header・body を保持する。`http.Hijacker`・`http.Flusher`・`http.Pusher` が必要な route は対象外。通常の Inertia page render ではこれで十分。`commitHandoff` の正確なflash/error寿命は §9 に従う。redirect へ置き換わった空応答は、session 寿命判定でも redirect として扱う。Rust crateは protocol変換前の statusで commitし、PHP adapterは empty response変換後の redirectを見て flashを保持する。本仕様は external behaviorが自然な PHP側に合わせ、最終 statusを使う。
+capture は status・header・body を保持する。`http.Hijacker`・`http.Flusher`・`http.Pusher` が必要な route は対象外。通常の Inertia page render ではこれで十分。既存 `Vary` は空要素を落として comma-separated tokenとして mergeし、重複は1つにする。`commitHandoff` の正確なflash/error寿命は §9 に従う。redirect へ置き換わった空応答は、session 寿命判定でも redirect として扱う。Rust crateは protocol変換前の statusで commitし、PHP adapterは empty response変換後の redirectを見て flashを保持する。本仕様は external behaviorが自然な PHP側に合わせ、最終 statusに加えて fragment変換前の redirect markerも使う。
 
-`Share` callback自体は handlerより前に実行される。lazy propの評価は render時だが、`Share` 内で直接読んだ認証状態などは handler前の値になる。login/logout のように認証状態を変える handlerは、同じ requestで pageを描かず必ず redirectする。
+`shouldStorePreviousURL` は opt-in。GET の Inertia Ajax request (`X-Requested-With: XMLHttpRequest`) で、prefetch/precognitive requestでなく、sessionが `PreviousTracker` を実装し、responseが同 componentへの partial reloadでない場合だけ true。responseが Inertia renderでない場合は partial reloadではないので記録する。URLは query付き full URL、routeは Go 1.22以降なら `r.Pattern`、なければ空でよい。これは `Back` の fallback精度を上げるだけで、wire protocol必須機能ではない。
+
+`Share` callback自体は handlerより前に実行される。lazy propの評価は render時だが、`Share` 内で直接読んだ認証状態などは handler前の値になる。login/logout のように認証状態を変える handlerは、同じ requestで pageを描かず必ず redirectする。PHP adapterは version mismatch判定を handler後に行うため、handlerの副作用は実行済みになる。本仕様が採用する Go/Rust風の handler前 short-circuit とはここが違う。後置判定に変える実装を選ぶ場合は、version mismatchで pageを捨てるとき、render済み pageが sessionから取り出した flash dataを sessionへ戻さなければならない。複数回 renderで取り出された flashも mergeして戻す。
 
 ## 6. props の表現
 
@@ -231,7 +281,7 @@ loadDeferred   通常 visit では省き、deferredProps metadata に載せる
 - `Lazy(fn)` — 必要になるまで評価しない
 - `Optional(fn)` — 初回・通常 visit では送らない
 - `Defer(fn, group = "default")` — 初回 render 後に別 request で取らせる
-- `Merge(value)` / `Prepend()` / `AppendAt(path)` / `PrependAt(path)` / `DeepMerge()` / `MatchOn(fields...)`
+- `Merge(value)` / `Prepend()` / `AppendAt(path, matchOn...)` / `PrependAt(path, matchOn...)` / `DeepMerge()` / `MatchOn(fields...)`
 - `Once(value)` / `As(cacheKey)` / `For(ttl)` / `Until(time)` / `Fresh(condition...)`
 - `Scroll(value)` / `Wrapper(key = "data")`
 - `Live(value, listeners...)` / `Throttle(ms)`
@@ -239,7 +289,9 @@ loadDeferred   通常 visit では省き、deferredProps metadata に載せる
 
 Go では generics constructor が `func(context.Context) (T, error)` を `PropFunc` に包む。任意の関数型も reflection で受けられるが、signature は正確に `context.Context` 1 引数、`(T, error)` 2 返値、non-variadic に限定する。
 
-key に `.` を含められる (`"auth.can"`)。resolve 前に sorted key order で nested object へ展開する。`auth` が func や `*Prop` で、`auth.can` が別途ある場合は、func の評価結果の map に `can` を merge する。handler props は shared props を同名で上書きするが、dotted key は展開後に深く結合される。
+top-level key には `.` を含められる (`"auth.can"`)。resolve 前に nested object へ展開するのは top-level keyだけで、nested object/array の中にある literal key `"user.can"` は再展開しない。`auth` が func や `*Prop` で、`auth.can` が別途ある場合は、func の評価結果の map に `can` を merge する。handler props は shared props を同名で上書きするが、dotted key は展開後に深く結合される。dot keyの pre-expansion は partial filteringより前で、dot key自身と中間 segmentにある func/value providerを必要に応じて評価する。したがって後で filterされても、この pre-expansionの副作用は起きている。中間 segmentが object/mapに解決できなければ、その scalar値は nested containerへ置き換えられる。
+
+`PropsProvider` は prop set を受け取る位置 (render props/shared props) で複数 keyへ展開する。`PropProvider` は単一の prop value として評価し、`PropertyContext` には現在 path・兄弟 props・requestを渡す。`ValueProvider` は JSON encode前に展開し、返り値の中にある prop wrapperや nested object/arrayにも通常の resolution/filteringを再帰適用する。`json.Marshaler` だけを実装した値は opaqueな leafとして扱い、その JSON内部の prop wrapperは解決できない。provider の errorは通常の prop resolution errorとして扱い、`Rescue` 対象ならその pathを omitする。PHP arrayは numeric keyと string keyを混在できるため nested array要素の multi-providerを現在 objectへ展開できるが、Goの `map`/`slice` にはその混在表現がない。Go実装では multi-provider展開を prop set位置に限定し、nested valueでは `PropProvider` を使う。
 
 ## 7. prop resolution
 
@@ -269,13 +321,14 @@ client は `reset` を `only` に連結して `X-Inertia-Partial-Data` に入れ
 
 ```text
 resolve(shared, pageProps):
-    sharedProps metadata = shared key の先頭 segment を sort 一意化
+    sharedProps metadata = OmitSharedPropKeys ? なし : shared key の先頭 segment を sort 一意化
     all = clone(shared); overlay pageProps
     return resolveMap(unpackDotted(all), prefix="", parentResolved=false)
 
 resolveMap(map, prefix, parentResolved):
     for key in sorted(keys):
         path = prefix == "" ? key : prefix + "." + key
+        rawValue = map[key]
         prop = asProp(rawValue)
         validate live/merge/throttle combination
 
@@ -286,35 +339,46 @@ resolveMap(map, prefix, parentResolved):
             continue                          // metadata は skip 内で集める
 
         value = prop.value
-        if value is func:
-            value, err = value(ctx)
+        if value is func or PropProvider or ValueProvider:
+            value, err = evaluate(value, path, siblings)
             if err != nil:
                 if !prop.rescue: return err
                 report(err); rescuedProps += path; continue
 
-        if value is *Prop:                  // func が Prop を返した場合
-            value = resolve that prop at same path
+        if value is *Prop:                  // func/provider が Prop を返した場合
+            prop = value
+            if full visit && shouldSkipOnFullVisit(prop, path):
+                continue                   // 返された prop 種別でも初回省略規則を再適用
+            value, err = evaluate that prop at same path
+            if err != nil:
+                if !prop.rescue: return err
+                report(err); rescuedProps += path; continue
 
         if prop.scroll:
-            value は ScrollMetadata() を返す interface を実装していること
+            value は Scroller を実装するか explicit metadata provider を持つこと
             scrollProps[path] = metadata(current, previous, next, pageName, reset=path in X-Inertia-Reset)
 
         collect merge/once/live metadata
-        if value が map[string]any または Props:
-            childWasLiteralMap = rawValue も map だったか
-            result[key] = resolveMap(value, path, parentResolved || !childWasLiteralMap)
+        if value が object/map:
+            childWasLiteralContainer = rawValue も object/map だったか
+            result[key] = resolveMap(value, path, parentResolved || !childWasLiteralContainer)
+        else if value が array/slice:
+            childWasLiteralContainer = rawValue も array/slice だったか
+            result[key] = resolveArray(value, path, parentResolved || !childWasLiteralContainer)
         else:
             result[key] = value
 ```
 
-`parentResolved` の意味は重要。literal map の中は partial filter を再帰適用するが、func が返した map は「親を要求したのでまとめて解決された値」として子要素を個別フィルタしない。
+`evaluate` は callable を呼んだ後、`PropProvider`/`ValueProvider` の変換も同じ段で適用する。ただし prop wrapper を返した場合の unwrapと初回省略判定の再適用は1段だけで、無限に wrapperを剥がさない。`resolveArray` は index `0..n-1` を昇順に辿り、各要素を `resolveMap` と同じ規則で `path + "." + index` に解決する。object と array が混ざってもよい。index は path segment になり、例えば `foos[0].bar` は `foos.0.bar` として partial filterと metadata keyに使う。nested arrayの中の `Optional`/`Defer` も通常の規則で初回省略・partial解決する。`parentResolved` の意味は重要。literal map/array の中は partial filter を再帰適用するが、func/provider が返した map/array は「親を要求したのでまとめて解決された値」として子要素を個別フィルタしない。初回 full visit での `Optional`/`Defer` 省略は parentResolved でも適用する。
 
 ### 7.3 full visit での省略
 
-- `Optional`・`Defer` は full visit で値を送らない。
+- `Optional`・`Defer` は full visit で値を送らず、callbackも評価しない。
 - `Defer` は `deferredProps[group] += path`。
-- once prop で、request の `X-Inertia-Except-Once-Props` が cache key (`As` があればそれ、なければ prop path) を含み、`Fresh` でなければ値を送らない。
-- 省略した場合でも merge/once/live metadata は必要なものを集める。
+- once prop で、**non-partialな Inertia visit** の `X-Inertia-Except-Once-Props` が cache key (`As` があればそれ、なければ prop path) を含み、`Fresh` でなければ値を送らない。non-Inertia initial document では常に解決する。partial request ではこの headerより only/except を優先し、要求された once propは再取得できる。
+- `Defer` と `Once` を組み合わせ、clientが既に cache keyを持つ場合は値だけでなく `deferredProps` metadataも出さない。`onceProps` metadataは残す。
+- 省略した場合でも merge/once/live metadata は必要なものを集める。特に `Optional`/`Defer` の live listenerは初回 pageから出す。
+- `Rescue` で値の解決に失敗した partial responseでは、その propの live listenerを再送出しない。clientは既存 listenerを保持する。
 
 ### 7.4 metadata の集め方
 
@@ -322,11 +386,12 @@ partial reload では、merge/once metadata は `asksFor(path)` の prop だけ�
 
 - merge 系は `X-Inertia-Reset` に path が含まれると出力しない。
 - `Scroll` は intent header が `prepend` なら `prependProps += path + "." + wrapper`、それ以外は `mergeProps += path + "." + wrapper`。wrapper default は `data`。
-- `DeepMerge` は `deepMergeProps += path`。
-- `AppendAt("data")` は `mergeProps += path + ".data"`、`PrependAt` は prepend 側。
-- `MatchOn("id")` は `matchPropsOn += path + ".id"`。
+- `DeepMerge` は `deepMergeProps += path`。`DeepMerge` は merge も有効にする。
+- `AppendAt("data")` は `mergeProps += path + ".data"`、`PrependAt` は prepend 側。nested pathが1つでもある場合、root append/prepend metadataは出さない。
+- `AppendAt("data", "id")` は match keyに `data.id` を足し、最終 metadataは `matchPropsOn += path + ".data.id"`。`MatchOn("id")` は `matchPropsOn += path + ".id"`。
+- `MatchOn`・`AppendAt`・`PrependAt` は merge 方針の設定であり、それだけでは merge を有効にしない。`Merge`/`DeepMerge` が有効な propだけ metadataを出す。
 - `Once` は `onceProps[cacheKey] = {prop: path, expiresAt: ms または null}`。`For` は現在時刻+TTL、`Until` は固定時刻。後に呼んだ方が上書きする。
-- `Live` は `liveProps[path] = {listeners, throttle}`。live prop は merge/scroll と併用できない。`Throttle` 単独もエラー。
+- `Live` は `liveProps[path] = {listeners, throttle}`。live prop は merge/scroll と併用できない。`Throttle` 単独もエラー。eventを1つも持たない live propもエラー。net/http層では frameworkの event class introspectionを行わず、event nameとchannelは明示設定または別adapterの hookから供給する。
 - `Rescue` 発生時は `rescuedProps += path`。
 
 ## 8. root HTML
@@ -352,15 +417,15 @@ type Root struct {
 }
 ```
 
-SSR を使う場合は page object JSON を SSR server に `POST /render` し、200 で `{head: []string, body: string}` を受け取る。成功時 body は
+SSR を使う場合は page object そのものを JSON body として SSR server に `POST /render` し、200 で `{head: []string, body: string}` を受け取る。head arrayは newlineで連結する。成功時 body は
 
 ```html
 <script data-page="app" type="application/json">...</script><div data-server-rendered="true" id="app">...rendered html...</div>
 ```
 
-とし、SSR 由来 head のうち server head と `data-inertia` key が重複しないものだけを root head に追加する。SSR server が落ちている・5 秒で応答しない・非 200・JSON parse 失敗・bodyが JSON `null` の場合は CSR に fallback し、request は失敗させない。
+とし、SSR 由来 head のうち server head と `data-inertia` key が重複しないものだけを root head に追加する。SSR server が落ちている・timeout (default 5秒、設定可能)・非 2xx・JSON parse 失敗・bodyが JSON `null` の場合は CSR に fallback し、request は失敗させない。テスト用に `ThrowOnError` を有効化した場合だけ、SSR failureを errorとして返してよい。health check用に `GET {url}/health` を持ち、2xxなら healthy、非2xx/接続失敗なら unhealthy。`ConfigureRequest` hookで header・timeout・認証など HTTP requestを調整できること。
 
-SSR gateway には optional で次の選択肢を持たせる。production では `POST {url}/render`、Vite dev server の hot file がある環境ではその URLの `/__inertia_ssr` に送る。`WithoutSSR` render option または path exclusion (`admin*` のような trailing wildcard) で page/path 毎に SSRを外せること。SSR bundle がない production 起動時は dev serverへfallbackせず CSR にする。
+SSR gateway には optional で次の選択肢を持たせる。production では `POST {url}/render`、Vite dev server の hot file がある環境ではその URLの `/__inertia_ssr` に送る。`WithoutSSR` render option、boolean/callbackによる conditional disable、または path exclusion (`admin*` のような trailing wildcard) で page/path 毎に SSRを外せること。SSR bundle がない production 起動時は dev serverへfallbackせず CSR にする。`EnsureBundleExists=false` なら bundle fileの有無を確認せず SSR serverへ送ってよい。1つの page render内で SSR resultを cacheし、body出力と head出力のために `/render` を2回呼んではならない。
 
 ### head prop を統合する場合
 
@@ -397,7 +462,7 @@ page render では、session から 4 つの keyを pull した handoff に pend
 page を render しなかった request の終了時は、Laravel session flash と同じく古いデータを 1 request で老化させる。
 
 ```text
-if final response が redirect:
+if final response が redirect、empty response置換前から redirect だった、または trueな location response (409 + X-Inertia-Location):
     以前残っていた inertia.errors だけを破棄する
     以前残っていた inertia.flash_data は redirect 先へ保持する
 else:
@@ -406,6 +471,10 @@ else:
 pending handoff の flash/errors は残っている session値へ merge して保存する
 clearHistory/preserveFragment は true のものだけ保存し、render されるまで老化させない
 ```
+
+flash寿命では、fragment変換で 409 + `X-Inertia-Redirect` へ置き換わった responseも元の redirectとして扱う。fragment変換の判定自体も empty response置換前の redirect判定を使う。redirect chain では flash dataが生き残る。`X-Inertia-Location` headerを持っていても statusが 409 でない成功 responseは location responseとみなさず、flashを保持しない。この保持処理は非 Inertia requestの redirectにも適用する。
+
+`ForgetFlash(r, keys...)` は pending/session 側の flash map から keyを消す。keyは dot notation (`user.name`) も解釈する。残った flash dataを再 flash せず通常保存するため、残った keyの寿命を延長しない。redirect chain中に一部だけ消す用途で必要。
 
 render 済み handoff は既に pull 済みなので二重配送しない。client は history state に flash を保存しないので、back/forward で再生されない。
 
@@ -435,7 +504,9 @@ props と flash の両方に適用し、page object では `preserveBigIntegers:
 
 ## 11. error page
 
-`ErrorPage` が設定されている場合、400 以上の response を component で描き直せる。props は
+PHP adapterの canonical な形は middlewareによる自動置換ではなく、applicationが `handleExceptionsUsing` 相当の hookに response/status/exceptionを渡し、その callbackが必要に応じて Inertia page・redirect・`nil` を返す形である。PHP では error pageに shared propsを自動で混ぜず、`.withSharedData()` 相当を opt-inした場合だけ共有する。Rust frameworkには `ErrorPage` による自動置換がある。本仕様は net/http middlewareで完結する Rust風の `ErrorPage` を採用するが、wire上の必須要件は「error responseでも Inertia pageなら元の error statusを保持し、JSON pageまたはroot HTMLとして返す」ことだけである。shared propsの有無・props shapeは framework機能であって protocol要件ではない。
+
+`ErrorPage` が設定されている場合、400 以上の response を component で描き直せる。返却 statusは元 responseの statusを保持する。props は
 
 ```json
 {"error": {"status": 403, "message": "..."}}
@@ -451,7 +522,7 @@ CSRF 失敗 (419) など Inertia middleware より外側で response が確定�
 
 ## 12. scroll props と live props
 
-`Scroll` は server side pagination value に次の interface を要求する。
+`Scroll` は server side pagination value に次の interface を要求するか、valueから metadataを作る explicit providerを受け取る。
 
 ```go
 type ScrollMetadata struct {
@@ -461,19 +532,21 @@ type ScrollMetadata struct {
     CurrentPage  any
 }
 type Scroller interface { ScrollMetadata() ScrollMetadata }
+type ScrollMetadataProvider func(value any) (ScrollMetadata, error)
 ```
 
-値は通常通り JSON encode し、items は default では `data` field に入っている前提。違う場合は `Wrapper("items")`。
+値は通常通り JSON encode し、items は default では `data` field に入っている前提。違う場合は `Wrapper("items")`。explicit providerは paginator自体を改修できない場合に使い、value解決後に1回だけ呼ぶ。metadata解決のために scroll valueを二重評価してはならない。
 
-page-number pagination用の helperを作る場合、metadataは次で計算する。`previousPage` は `currentPage > 1` のとき `min(currentPage-1, max(lastPage,1))`、なければ null。`nextPage` は `currentPage < lastPage` のとき `currentPage+1`、なければ null。これにより lastを超えた空ページから戻るとき、中間の空ページを順に辿らず最終ページへ戻れる。cursor paginationでは previous/next cursorをそのまま使い、`currentPage` がない initial pageは `1` にする。
+page-number pagination用の helperを作る場合、metadataは次で計算する。`previousPage` は `currentPage > 1` のとき `min(currentPage-1, max(lastPage,1))`、なければ null。`nextPage` は `currentPage < lastPage` のとき `currentPage+1`、なければ null。これにより lastを超えた空ページから戻るとき、中間の空ページを順に辿らず最終ページへ戻れる。これは Rust implementationの挙動で、PHP adapterは `currentPage-1` を clampしない。cursor paginationでは previous/next cursorをそのまま使い、`currentPage` がない initial pageは `1` にする。
 
-`Live` の wire format は channel name/type と event names、任意 throttle milliseconds。type は `public`・`private`・`presence`・`encrypted-private`。channel name には transport 固有の `private-` などの prefixを付けず、client transport が付ける。server は subscription 自体を行わない。websocket/broadcast 層は別コンポーネントで、net/http だけでは実装しない。ただし page object metadata までは正確に出せること。同じ channel に同じ eventを複数回登録してはならず、listenerは channel毎にまとめる。
+`Live` の wire format は channel name/type と event names、任意 throttle milliseconds。type は `public`・`private`・`presence`・`encrypted-private`。bare string channelは `public` とし、channel name には transport 固有の `private-` などの prefixを付けず、client transport が付ける。server は subscription 自体を行わない。websocket/broadcast 層は別コンポーネントで、net/http だけでは実装しない。ただし page object metadata までは正確に出せること。同じ channel type/name に同じ eventを複数回登録してはならず、listenerは channel毎にまとめる。1つの live propへ複数回 `live(...)` 相当を適用したとき、explicit channelはその declarationの eventsだけに適用し、後/前の declarationへ漏れない。eventを伴わない channel declarationは listenerを作らない。
 
-broadcast payloadに値を同封する拡張では top-level `__inertia.props` に prop path毎の値を入れる。clientは許可された live propだけを reloadせず更新する。同じ payloadは channelの全 subscriberに届くので、per-user dataを同封してはいけない。通常はイベントだけ送り、clientに partial reloadさせる。clientの socket idは `X-Socket-Id` で来るため、event dispatcherが `toOthers` 相当を実装するならそれを使う。
+broadcast payloadに値を同封する拡張では envelope `{"__inertia": {"props": {...}}}` を使う。`props` は prop dot pathを keyにした値で、clientは許可された live propだけを reloadせず更新する。`BroadcastProps` helperは partial reload headersを無視し、`Always`/`Optional`/`Defer`/`Once` を含めて値を解決する。clientが already loadedと報告した once propでも broadcast payloadには含める。callbackが prop wrapperを返した場合はさらに1段 unwrapする。`Rescue` で失敗した propは `null` ではなく omitする。dot path keyは literal keyのまま平坦に残し、nested array/objectの値は再帰解決する。envelopeの他key (例えば `event` や `socketId`) は `__inertia` の外側の user payloadを壊さずに追加する。event名を transportが payloadに載せない場合は `__inertia.event` を使う。`socketId` も envelopeに入れると、送信元 clientが自分の eventを無視できる。同じ payloadは channelの全 subscriberに届くので、per-user dataを同封してはいけない。通常はイベントだけ送り、clientに partial reloadさせる。clientの socket idは `X-Socket-Id` で来るため、event dispatcherが `toOthers` 相当を実装するならそれを使う。
 
 ## 13. 実装時の non-goal と注意
 
 - route 解決・DI・ORM・validation は実装しない。props 解決と HTTP protocol に集中する。
+- PHP adapterにある DevTools collector、testing assertion helper、development時の page file existence checkは developer toolingであり、wire protocolの必須要件ではない。必要なら別層で追加する。
 - `net/http` だけに依存してよいのはあくまで Inertia 層。session 実装に暗号化が必要なら標準 `crypto/*` を使う。
 - response capture は WebSocket/SSE と相性が悪い。Inertia page route に限定する。
 - props の map iteration は deterministic にする。`encoding/json` は map key を sort するが、評価順も sorted key order にすると副作用の順が安定する。
@@ -501,3 +574,8 @@ broadcast payloadに値を同封する拡張では top-level `__inertia.props` �
 18. custom status/headerが JSON page と root HTML の両方に保持される。
 19. explicit falseの encrypt history/preserve big integersが engine defaultを上書きする。
 20. page-number scroll helperで lastを超えた currentの previousPageが lastPageに clamp される。
+21. numerically indexed array内の propが `items.0.name` のような pathで解決・filter・metadata化される。
+22. func/providerが `Optional`/`Defer`/`Live` などの prop wrapperを返した場合、返された wrapperの初回省略と metadataが使われる。
+23. 409 + `X-Inertia-Location` および fragment変換された redirectでは flashが保持され、200 + `X-Inertia-Location` では保持されない。
+24. `ForgetFlash` が nested dot keyを消し、残った flashの寿命を延長しない。
+25. `BroadcastProps` が once/partial headersを無視して値を解決し、rescued propを omitする。
