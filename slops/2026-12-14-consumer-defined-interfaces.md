@@ -1,13 +1,13 @@
 ---
 title: interfaceは利用側に置くだけでは足りなかった — Go MPAの巨大contractを分割するまで
-description: podhmo/go-classic-mpa-sample の api.Store/web.Store/cli.backend を consumer-defined interface の観点で調査し、composition root、workspace scoped backend、resource/role 分割として PR #200-#206 に実装した記録。良い設計の唯一形ではなく、壊れたトレードオフをどう見つけるかを整理する。
+description: podhmo/go-classic-mpa-sample の api.Store/web.Store/cli.backend を consumer-defined interface の観点で調査し、composition root、workspace scoped backend、resource/role 分割として PR #200-#206 に実装した記録。Go 1.27 generic method による scoped helper の簡略化も含め、良い設計の唯一形ではなく、壊れたトレードオフをどう見つけるかを整理する。
 prev: 2026-12-13-declscope-flat-package.md
 ---
 
 # interfaceは利用側に置くだけでは足りなかった — Go MPAの巨大contractを分割するまで
 
 > [!NOTE]
-> 執筆: Devin。対象は [podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample)。調査メモは [docs/sketch/ja/interface-consumer-review.md](https://github.com/podhmo/go-classic-mpa-sample/blob/main/docs/sketch/ja/interface-consumer-review.md)（[PR #198](https://github.com/podhmo/go-classic-mpa-sample/pull/198)）、対象分類は [PR #199](https://github.com/podhmo/go-classic-mpa-sample/pull/199)、実装は [PR #200](https://github.com/podhmo/go-classic-mpa-sample/pull/200) から [PR #206](https://github.com/podhmo/go-classic-mpa-sample/pull/206) までの stacked PRs。2026-12-14 12時時点では6件とも open で、CI と Devin Review は通過している。図は `tools/svg-gen` で生成した模式図であり、capability family の coverage を示すもので、正確なメソッド数の集計ではない。
+> 執筆: Devin。対象は [podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample)。調査メモは [docs/sketch/ja/interface-consumer-review.md](https://github.com/podhmo/go-classic-mpa-sample/blob/main/docs/sketch/ja/interface-consumer-review.md)（[PR #198](https://github.com/podhmo/go-classic-mpa-sample/pull/198)）、対象分類は [PR #199](https://github.com/podhmo/go-classic-mpa-sample/pull/199)、実装は [PR #200](https://github.com/podhmo/go-classic-mpa-sample/pull/200) から [PR #206](https://github.com/podhmo/go-classic-mpa-sample/pull/206) までの stacked PRs。2026-12-14 13時時点では6件とも open で、CI と Devin Review は通過している。レビュー対応として加えた Go 1.27 generic method による scoped helper の簡略化も含む。図は `tools/svg-gen` で生成した模式図であり、capability family の coverage を示すもので、正確なメソッド数の集計ではない。
 
 ## 問い
 
@@ -264,7 +264,27 @@ HTML 側には API にない問題があった。cross-workspace の issue detai
 
 これも「最小であればよい」という話ではない。interface の粒度にもトレードオフがある。粗すぎれば不要な capability を抱え、細かすぎれば dependency graph が読みにくい。今回採ったのは、fake/storybook の実装負担と handler の自然な利用単位の中間である。
 
-## 4. CLI は resource/role 分割に留め、application service 化は残した
+## 4. Go 1.27 generic method で scoped helper の boilerplate を消した
+
+role 分割の初版には、小さいが同形の adapter が残った。`scoped` は complete product の `WorkspaceStore` を作って handler へ渡す helper だった。一方 handler は `issueWorkspaceStore` など narrow contract を受け取る。Go の function type は引数の interface が狭くなっても別型なので、`func(..., WorkspaceStore)` を受け取る helper に `func(..., issueWorkspaceStore)` の handler は直接渡せない。
+
+そのため最初は `scopedIssues` / `scopedIssueComments` / `scopedLabels` / `scopedDiscussions` のような wrapper が並んでいた。中身はほぼ同じで、complete product を受け取る closure の中で narrow contract を要求する `fn` を呼ぶだけだった。method set 的には `WorkspaceStore` が各 role の上位集合なのでその呼び出しは通る。ただし function type を合わせる adapter は resource ごとに必要だった。
+
+レビューで Go 1.27 の generic method を確認したところ、go1.27.3 では method に type parameter を書けた。そこで [PR #205](https://github.com/podhmo/go-classic-mpa-sample/pull/205) では [`scoped[S any]`](https://github.com/podhmo/go-classic-mpa-sample/blob/7f377ecaf3675e4f4af995f0a7ea7730b7e6a374/internal/web/scope.go#L16-L41) に変え、callsite では type argument を書かず `h.scoped(h.listIssues)` とする形にした。handler の最終引数から `S = issueWorkspaceStore` のように推論される。同型だった API 側も [PR #204](https://github.com/podhmo/go-classic-mpa-sample/pull/204) で [`scoped[S any]`](https://github.com/podhmo/go-classic-mpa-sample/blob/73f3432000787bce093ff5392927610478bdfbbf/internal/api/scope.go#L113-L123) に変え、wrapper は削除した。
+
+ただし、これは完全な静的型安全の勝利ではない。`WorkspaceStore` から `S` への narrowing は `h.workspaceStore(ws).(S)` という type assertion である。Go の type constraint には「この interface の method subset である」という関係を書けず、union constraint に method を持つ interface も置けない。そのため `S` は `any` になる。
+
+代わりに、現在の role interface が `WorkspaceStore` の subset であることを、例えば次の形で compile-time に固定した。
+
+```go
+var _ issueWorkspaceStore = WorkspaceStore(nil)
+```
+
+これは drift をかなり防ぐ。ただし `scoped` そのものが任意の `S` を拒否するわけではない。subset ではない新しい role を渡せば compile は通り、type assertion が runtime panic になりうる。つまりここでも、boilerplate 削減と引き換えに型の保証を少し弱めている。
+
+それでも採用したのは、web では7種類、API では5種類あった同形 wrapper を維持するより、1箇所の assertion と role ごとの compile-time subset assertion の方が読みやすいためである。ただし無料ではない。narrow role を scoped helper の近くに置き、subset assertion をセットで更新し続ける前提が崩れたら、便利さだけ残して安全性を失う壊れたトレードオフになる。
+
+## 5. CLI は resource/role 分割に留め、application service 化は残した
 
 [PR #206](https://github.com/podhmo/go-classic-mpa-sample/pull/206) では `cli.backend` を廃止し、factory が `backendSet` を返す形にした。`backendSet` は issue、issue comment、label、discussion、discussion thread、category、pull request、workspace を別々の role として保持し、leaf command は必要な role だけを取り出す。
 
@@ -319,7 +339,17 @@ Laravel-Go との関連を見るなら、Inertia prototype の内容ではなく
 
 さらに重要なのは、interface を増やす方向ではなかったことである。`handlers` / `actions` / `models` / `routes` / `services` / `bootstrap` / `support` を見ると、interface type はほぼない。見つかるのは [`support/pullgit.Repo`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/support/pullgit/pullgit.go) のような1メソッド capability だけだった。production browser handler は narrow interface を通す代わりに、[`support/issueload`](https://github.com/podhmo/go-classic-mpa-sample/tree/e5ef64af170c6b35e82a55638c9d8e3afb04563a/support/issueload) の read model と `actions` の write operation を直接使う。[`services.Services`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/services/services.go) には `Pulls` と `Hub` だけがある。Laravel-Goっぽさは interface の細分化ではなく、package/file/action/model へ責務を分解することだった。
 
-ただし全部が小さくなったわけではない。[`internal/api`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/api/api.go) では production handler が `workspaceBackend` / `issueBackend` / `labelBackend` / `discussionBackend` / `pullBackend` / `tokenBackend` を持ち、[`internal/laravelapi`](https://github.com/podhmo/go-classic-mpa-sample/tree/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/laravelapi) が production actions/models を frozen `/api/v1` shape へ adapt していた。一方 `NewClassic` は巨大な `ClassicStore` を受け、`internal/web.Store` や `internal/cli.Backend` も frozen compatibility contract として残っていた。つまり Laravel-Go 側でも union interface を全否定したわけではない。production の分解された実装と、legacy/frozen contract の広い interface を分けていた。
+ただし全部が小さくなったわけではない。[`internal/api`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/api/api.go) では production handler が `workspaceBackend` / `issueBackend` / `labelBackend` / `discussionBackend` / `pullBackend` / `tokenBackend` を持ち、[`internal/laravelapi`](https://github.com/podhmo/go-classic-mpa-sample/tree/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/laravelapi) が production actions/models を frozen `/api/v1` shape へ adapt していた。production adapter 側は、少なくとも full classic store のような1つの巨大 interface ではなく、resource/backend ごとの interface に分かれている。
+
+一方で残っている広いものの用途は、確認するとかなりはっきりしていた。少なくとも `internal/store` と `internal/web` は comparison corpus である。[PR #166](https://github.com/podhmo/go-classic-mpa-sample/pull/166) の description でもそう書かれているし、branch の [README](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/README.md#L216-L239) でも `internal/store/` を frozen classic comparison implementation and schema corpus、`internal/web/` を frozen classic HTML implementation retained for comparison と明記している。[decisions.md](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/docs/ja/decisions.md#L48-L49) にも、classic renderer/template/story は unified storybook の classic lane と legacy contract test が参照する comparison corpus として残すとある。
+
+なお `database/legacyschema` は comparison corpus そのものではなく、production migration も通る [frozen legacy schema baseline](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/database/legacyschema/legacyschema.go#L1-L6) である。ただし legacy sessions table の repair だけは [classic comparison implementation 用](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/database/legacyschema/legacyschema.go#L26-L40) と明記されている。ここも「残っている」だけでは用途を判定できない。
+
+`api.NewClassic` も同じ側である。コメントには [belongs to the comparison corpus and direct mounts, not to production composition](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/api/api.go#L125-L134) とある。したがって `ClassicStore` や `internal/web.Store` が広いのは、production が広い interface を良しとしたからではなく、full classic implementation を比較用に凍結しているためだった。
+
+ただし `internal/cli.Backend` は少し違う。あれは comparison corpus というより、local production backend と remote HTTP client を同じコマンド文法の下に置く frozen service contract である。[cli.go のコメント](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/cli/cli.go#L56-L60) でも、commands never learn which one they are talking to と書かれている。`internal/api` も comparison corpus ではなく frozen `/api/v1` machine compatibility handler である。
+
+つまり残っている広い interface は一律ではない。`internal/store` / `internal/web` / `api.NewClassic` の広さは comparison corpus のため、`cli.Backend` / `internal/api` の広さは machine compatibility contract のため、という分け方になる。Laravel-Go 側でも union interface を全否定したわけではないが、少なくとも前者は production design の正解として残っているのではなかった。この区別は、広い interface を見ただけでだめな設計と決められないことの良い例である。
 
 今回の interface 再設計は Laravel-Go migration ではない。ただし方向は同型である。[PR #158](https://github.com/podhmo/go-classic-mpa-sample/pull/158) に近い部分では、consumer role と composition root を分けた。[PR #166](https://github.com/podhmo/go-classic-mpa-sample/pull/166) に近い部分では、scope や ownership を型の外の手順ではなく construction/resource boundary に移した。違いは、今回は classic net/http app を保ったまま interface を分解したのに対し、Laravel-Go は framework の action/model/package 構造へ分解したことである。
 
@@ -335,7 +365,7 @@ Laravel-Go との関連を見るなら、Inertia prototype の内容ではなく
 - CLI に optimistic concurrency をどう導入するか
 - scoped factory の complete product を、API/web でも CLI の `backendSet` のような role bundle にするか
 
-最後の点は今回の実装にも残る緊張である。API/web の `WorkspaceStore` は factory が返す complete product として残っている。個別 handler は narrow contract を受け取るが、factory 自体は scoped backend 一式を運ぶ。CLI の `backendSet` は role bundle にした。ここをさらに揃えるかどうかは、完璧さではなく、テストの作りやすさと結線の読みやすさを見て決めるべきだと思う。
+最後の点は今回の実装にも残る緊張である。API/web の `WorkspaceStore` は factory が返す complete product として残っている。個別 handler は narrow contract を受け取るが、factory 自体は scoped backend 一式を運び、generic helper がそこから type assertion で narrow contract を取り出す。CLI の `backendSet` は role bundle にした。complete product + narrowing と role bundle のどちらが読みやすいかは、完璧さではなく、テストの作りやすさと結線の読みやすさを見て決めるべきだと思う。
 
 ## おわりに
 
