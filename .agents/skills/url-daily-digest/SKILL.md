@@ -132,9 +132,8 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    downloads the existing artifact, merges its embedded digest state with the
    new batch, renders one combined HTML document, and replaces the artifact's
    content through `gh issue artifact edit`; it does not create a second
-   artifact for that date. Entries are deduplicated only when they are the
-   same queue message/event, so two intentional submissions of the same URL
-   can both appear.
+   artifact for that date. Entries are deduplicated by their canonical
+   final URL, so a shortened URL and its expansion appear as one entry.
 
    The HTML must remain self-contained: inline CSS only, no external scripts,
    fonts, images, or remote resources. Links to the source URLs are required.
