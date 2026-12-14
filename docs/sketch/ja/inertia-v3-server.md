@@ -2,6 +2,8 @@
 
 2026-12-14。対象は Inertia v3 のサーバープロトコルを、外部フレームワークなし・Go 標準ライブラリだけで実装すること。参照実装は `laravel/go-framework` `0.x` (`30fc230a60f7c3db7cef75092b979404a664e66a`) の `inertia/{inertia,page,props,resolve}.go`、`laravel/rust-framework` `1.x` (`52348ff3c66c20aed8e082886511d9b6e456c10f`, `inertia-laravel-rust` crate 0.1.1) と、`inertiajs/inertia` `3.x` (`1144406ab22cefe4145530aabd1154a915c8518a`, `@inertiajs/core` 3.11.0) のクライアント実装。必要箇所だけ canonical server adapter `inertiajs/inertia-laravel` (`c62b763b87d8daa9f8f90789dd29ffdf21f33fc6`) とも突き合わせる。v2 以前のドキュメント・記事は参照しない。
 
+型・interface・API の記述は IDL として Rust 記法 (struct/trait/enum) で統一する。Go には union 型がなく interface 構文では直和も直積の制約も表せないためである。実装対象はあくまで Go / `net/http` で、Go への落とし込みが自明でない箇所 (response capture、`encoding/json` の挙動など) だけ個別に注記する。IDL 中の `Request`/`Response`/`HeaderMap`/`Status` は抽象の HTTP 型で、Go では `*http.Request`・`http.ResponseWriter`・`http.Header`・`int` status に対応する。`Map<K,V>` は JSON object、`Value` は JSON value、`Result<T>` は `(T, error)` を表す。本文中の `Flash`・`Back`・`Location` などの呼称は参照実装に合わせた spec 名で、IDL の snake_case の fn (`flash`/`back`/`location`) に対応する。`Template`・`Html`・`ComponentName`・`PropPath`・`RawJson`・`Url`・`HeaderName` は意味が自明な抽象型エイリアスとして扱う。
+
 ## 1. 実装の責務
 
 サーバー実装が担うのは次の 5 つ。
@@ -109,69 +111,81 @@ JSON の top-level は次の形。Go の `encoding/json` では required/optiona
 
 `onceProps` の key は cache key、値の `prop` は実際の prop path。`expiresAt` は Unix milliseconds。期限なしでも参照実装は `null` を出す。
 
-## 4. Go API 設計
+## 4. API 設計 (IDL)
 
-`net/http` だけで実装する場合の最小 API を次に定める。型名・関数名は例だが、責務分割と direct-write 型 `http.Handler` 互換の構造はこの仕様に従う。
+`net/http` だけで実装する場合の最小 API を次に定める。型名・関数名は例だが、責務分割と direct-write 型 handler 互換の構造はこの仕様に従う。
 
-```go
-type Props map[string]any
-type PropFunc func(context.Context) (any, error)
+```rust
+type Props = Map<String, Value>;
+type PropFunc = Box<dyn Fn(&RequestContext) -> Result<Value>>;  // RequestContext は Go の context.Context 相当
 
-type Engine struct {
-    RootID              string // default "app"
-    RootTemplate        *template.Template
-    RootTemplateName    string
-    Share               func(*http.Request) (Props, error)
-    Version             func(*http.Request) string
-    URL                 func(*http.Request) string // nil なら r.URL.RequestURI()
-    ComponentName       func(string) string        // nil なら変換しない。空返値は元名を使う
-    ErrorPage           string
-    EncryptHistory      bool
-    AllErrors           bool
-    PreserveBigIntegers bool
-    OmitSharedPropKeys  bool   // true なら sharedProps metadata を出さない
-    StorePreviousURL    bool   // Back の fallback 用に visit URLを記録する場合だけ
-    Session             func(*http.Request) Session // nil 可
-    ErrorBags           func(*http.Request) ErrorBags // framework/session 側の error bag adapter
-    Report              func(error)                 // Rescue した error の報告先。nil 可
-    SSR                 *SSROptions                  // nil なら CSR
+trait Handler {
+    fn handle(&self, req: Request) -> Response;
 }
 
-func (e *Engine) Middleware(next http.Handler) http.Handler
-func (e *Engine) Render(w http.ResponseWriter, r *http.Request, component string, props any, opts ...RenderOption) error
-func (e *Engine) Location(w http.ResponseWriter, r *http.Request, url string)
-func (e *Engine) BroadcastProps(r *http.Request, props any) (map[string]any, error)
-func Back(w http.ResponseWriter, r *http.Request, fallback ...string)
-func BackWithOptions(w http.ResponseWriter, r *http.Request, opts BackOptions)
-func IsPrefetch(r *http.Request) bool
-func Share(r *http.Request, key string, value any)
-func EncryptHistory(r *http.Request, enabled ...bool)
-func PreserveBigIntegers(r *http.Request, enabled ...bool)
-func ClearHistory(r *http.Request)
-func PreserveFragment(r *http.Request)
-func Flash(r *http.Request, key string, value any)
-func ForgetFlash(r *http.Request, keys ...string)
-func WithErrors(r *http.Request, bag string, errors map[string][]string)
+struct Engine {
+    root_id: String,              // default "app"
+    root_template: Template,      // Go: html/template
+    root_template_name: String,
+    share: Option<Box<dyn Fn(&Request) -> Result<Props>>>,
+    version: Box<dyn Fn(&Request) -> String>,
+    url: Option<Box<dyn Fn(&Request) -> String>>,        // None なら request-target (path+query)
+    component_name: Option<Box<dyn Fn(&str) -> String>>, // None なら変換しない。空返値は元名を使う
+    error_page: Option<ComponentName>,
+    encrypt_history: bool,
+    all_errors: bool,
+    preserve_big_integers: bool,
+    omit_shared_prop_keys: bool,  // true なら sharedProps metadata を出さない
+    store_previous_url: bool,     // Back の fallback 用に visit URLを記録する場合だけ
+    session: Option<Box<dyn Fn(&Request) -> Box<dyn Session>>>,
+    error_bags: Option<Box<dyn Fn(&Request) -> ErrorBags>>, // framework/session 側の error bag adapter
+    report: Option<Box<dyn Fn(Error)>>,                     // Rescue した error の報告先
+    ssr: Option<SsrOptions>,      // None なら CSR
+}
+
+// IntoProps: Props または PropsProvider から変換できる値
+impl Engine {
+    fn middleware(&self, next: impl Handler) -> impl Handler;
+    fn render(&self, w: &mut Response, r: &Request, component: &str, props: impl IntoProps, opts: &[RenderOption]) -> Result<()>;
+    fn location(&self, w: &mut Response, r: &Request, url: &str);
+    fn broadcast_props(&self, r: &Request, props: impl IntoProps) -> Result<Map<String, Value>>;
+}
+
+fn back(w: &mut Response, r: &Request, fallback: Option<&str>);
+fn back_with_options(w: &mut Response, r: &Request, opts: BackOptions);
+fn is_prefetch(r: &Request) -> bool;
+
+// request context に紐づく helper
+fn share(r: &Request, key: &str, value: Value);
+fn encrypt_history(r: &Request, enabled: Option<bool>);
+fn preserve_big_integers(r: &Request, enabled: Option<bool>);
+fn clear_history(r: &Request);
+fn preserve_fragment(r: &Request);
+fn flash(r: &Request, key: &str, value: Value);
+fn forget_flash(r: &Request, keys: &[&str]);
+fn with_errors(r: &Request, bag: &str, errors: Map<String, Vec<String>>);
 ```
 
-`RenderOption` は少なくとも次を用意する。page response は 200 専用ではないため、status/header は省略できない。
+`RenderOption` は少なくとも次を用意する。これも排他な選択肢なので enum で表す。page response は 200 専用ではないため、status/header は省略できない。
 
-```go
-WithStatus(status int) RenderOption        // default 200
-WithHeader(name, value string) RenderOption
-WithViewData(key string, value any) RenderOption // root template だけに渡す
-WithRootTemplate(name string) RenderOption        // この response だけ root templateを変える
-WithFlash(key string, value any) RenderOption      // この render にだけ載せる
-WithoutSSR() RenderOption
+```rust
+enum RenderOption {
+    Status(Status),            // default 200
+    Header(HeaderName, String),
+    ViewData(String, Value),   // root template だけに渡す
+    RootTemplate(String),      // この response だけ root templateを変える
+    Flash(String, Value),      // この render にだけ載せる
+    WithoutSsr,
+}
 ```
 
-`props` は `Props` だけでなく、後述の `PropsProvider` も受け取る。`BroadcastProps` は `{"__inertia": {"props": ...}}` の envelope全体を返す。`Back` は default 302 で、`BackWithOptions` は redirect status・response header・fallback URLを指定できる。
+`props` は `Props` だけでなく、後述の `PropsProvider` も受け取る。`broadcast_props` は `{"__inertia": {"props": ...}}` の envelope全体を返す。`back` は default 302 で、`back_with_options` は redirect status・response header・fallback URLを指定できる。
 
-```go
-type BackOptions struct {
-    Status   int         // default 302
-    Header   http.Header
-    Fallback string      // previous URLもRefererもないとき
+```rust
+struct BackOptions {
+    status: Status,     // default 302
+    header: HeaderMap,
+    fallback: String,   // previous URLもRefererもないとき
 }
 ```
 
@@ -179,44 +193,46 @@ type BackOptions struct {
 
 `Session` の最小 interface は raw store だけにする。flash aging や error bag 解釈は session 実装へ散らさず、Inertia 層が行う。
 
-```go
-type Session interface {
-    Get(key string) (any, bool)
-    Put(key string, value any)
-    Pull(key string) (any, bool)
-    Forget(key string)
+```rust
+trait Session {
+    fn get(&self, key: &str) -> Option<Value>;
+    fn put(&mut self, key: &str, value: Value);
+    fn pull(&mut self, key: &str) -> Option<Value>;
+    fn forget(&mut self, key: &str);
 }
 
-type ErrorBags map[string]map[string][]string // bag -> field -> messages
+type ErrorBags = Map<String, Map<String, Vec<String>>>;  // bag -> field -> messages
 
-type Reflasher interface { Reflash() } // session 側が独自の flash aging を持つ場合だけ
-type PreviousTracker interface {
-    SetPreviousURL(url, route string)
-    PreviousURL() (string, bool)
-} // sessionが対応する場合だけ
-
-type RenderContext struct {
-    Component string
-    Request   *http.Request
+trait Reflasher {                       // session 側が独自の flash aging を持つ場合だけ
+    fn reflash(&mut self);
 }
-type PropertyContext struct {
-    Path     string
-    Siblings any // 親が object なら map[string]any、array/slice なら []any
-    Request  *http.Request
+trait PreviousTracker {                 // sessionが対応する場合だけ
+    fn set_previous_url(&mut self, url: &str, route: &str);
+    fn previous_url(&self) -> Option<&str>;
 }
 
-type PropsProvider interface {
-    InertiaProps(RenderContext) (map[string]any, error) // 複数 prop を提供
+struct RenderContext {
+    component: ComponentName,
+    request: Request,
 }
-type PropProvider interface {
-    InertiaProp(PropertyContext) (any, error) // 単一 prop 値を提供
+struct PropertyContext {
+    path: PropPath,
+    siblings: Value,   // 親が object なら JSON object、array なら JSON array
+    request: Request,
 }
-type ValueProvider interface {
-    InertiaValue() (any, error) // JSON化前に展開すべき struct/object 表現
+
+trait PropsProvider {
+    fn inertia_props(&self, ctx: RenderContext) -> Result<Props>;  // 複数 prop を提供
+}
+trait PropProvider {
+    fn inertia_prop(&self, ctx: PropertyContext) -> Result<Value>; // 単一 prop 値を提供
+}
+trait ValueProvider {
+    fn inertia_value(&self) -> Result<Value>;  // JSON化前に展開すべき struct/object 表現
 }
 ```
 
-session 自体の実装 (signed cookie、server-side store、保存期限) は Inertia の責務外。nil の場合、flash/clearHistory/preserveFragment/error bag は空として扱う。`Report` は `Rescue` で握りつぶした errorだけに呼び、nilなら捨てる。`Flash`・`WithErrors`・`ClearHistory`・`PreserveFragment` は session に直接書かず、まず request context の pending handoff に積む。これにより同じ request で render する page にも反映でき、prop callback 中に flash した値もその page に載る。middleware 終了時に未使用分だけ session へ commit する。Inertia 層が agingを所有する設計では `Reflasher` は通常不要で、既存 session 機構に寄せる場合だけ使う。
+session 自体の実装 (signed cookie、server-side store、保存期限) は Inertia の責務外。`session` が `None` の場合、flash/clearHistory/preserveFragment/error bag は空として扱う。`report` は `Rescue` で握りつぶした errorだけに呼び、`None` なら捨てる。`Reflasher`/`PreviousTracker` は optional な trait で、Go実装では型 assertion (interface の動的判定) に対応する。`Flash`・`WithErrors`・`ClearHistory`・`PreserveFragment` は session に直接書かず、まず request context の pending handoff に積む。これにより同じ request で render する page にも反映でき、prop callback 中に flash した値もその page に載る。middleware 終了時に未使用分だけ session へ commit する。Inertia 層が agingを所有する設計では `Reflasher` は通常不要で、既存 session 機構に寄せる場合だけ使う。
 
 ## 5. middleware の処理手順
 
@@ -236,7 +252,7 @@ handle(w, r):
     shared["head"] = lazyHead             // head を使う場合だけ
 
     state = {shared, version, rootID, encrypt, bigInts, session, pendingHandoff, viewData: {}}
-    r = r.WithContext(context.WithValue(..., state))
+    r = r.with_context(state)
 
     captured = captureResponse(next, r)
     wasRedirect = captured.Status in [201,301,302,303,307,308] && captured.Location != ""
@@ -244,7 +260,8 @@ handle(w, r):
         captured = renderErrorPageInstead(r, captured) // 失敗したら元応答を使う
 
     if StorePreviousURL && shouldStorePreviousURL(r, captured):
-        session.(PreviousTracker).SetPreviousURL(fullURL(r), routePattern(r))
+        if session が PreviousTracker を実装:
+            session.set_previous_url(fullURL(r), routePattern(r))
 
     if visit && captured.Status == 200 && len(captured.Body) == 0:
         captured = redirectBack(r)         // Referer、なければ "/"
@@ -258,7 +275,7 @@ handle(w, r):
     copy captured to w
 ```
 
-capture は status・header・body を保持する。`http.Hijacker`・`http.Flusher`・`http.Pusher` が必要な route は対象外。通常の Inertia page render ではこれで十分。既存 `Vary` は空要素を落として comma-separated tokenとして mergeし、重複は1つにする。`commitHandoff` の正確なflash/error寿命は §9 に従う。redirect へ置き換わった空応答は、session 寿命判定でも redirect として扱う。Rust crateは protocol変換前の statusで commitし、PHP adapterは empty response変換後の redirectを見て flashを保持する。本仕様は external behaviorが自然な PHP側に合わせ、最終 statusに加えて fragment変換前の redirect markerも使う。
+capture は status・header・body を保持する。Go実装では direct-write な writerを capture 用に wrap する必要があり、`http.Hijacker`・`http.Flusher`・`http.Pusher` が必要な route は対象外。通常の Inertia page render ではこれで十分。既存 `Vary` は空要素を落として comma-separated tokenとして mergeし、重複は1つにする。`commitHandoff` の正確なflash/error寿命は §9 に従う。redirect へ置き換わった空応答は、session 寿命判定でも redirect として扱う。Rust crateは protocol変換前の statusで commitし、PHP adapterは empty response変換後の redirectを見て flashを保持する。本仕様は external behaviorが自然な PHP側に合わせ、最終 statusに加えて fragment変換前の redirect markerも使う。
 
 `shouldStorePreviousURL` は opt-in。GET の Inertia Ajax request (`X-Requested-With: XMLHttpRequest`) で、prefetch/precognitive requestでなく、sessionが `PreviousTracker` を実装し、responseが同 componentへの partial reloadでない場合だけ true。responseが Inertia renderでない場合は partial reloadではないので記録する。URLは query付き full URL、routeは Go 1.22以降なら `r.Pattern`、なければ空でよい。これは `Back` の fallback精度を上げるだけで、wire protocol必須機能ではない。
 
@@ -266,7 +283,7 @@ capture は status・header・body を保持する。`http.Hijacker`・`http.Flu
 
 ## 6. props の表現
 
-素の値は eager prop。遅延評価が必要な値は `PropFunc` または `*Prop` で包む。propsはすべて browserへ公開されるため、secret・password hash・tokenを置いてはいけない。structを渡す実装でもJSON化される fieldだけを送る。
+素の値は eager prop。遅延評価が必要な値は `PropFunc` または `Prop` で包む。propsはすべて browserへ公開されるため、secret・password hash・tokenを置いてはいけない。structを渡す実装でもJSON化される fieldだけを送る。
 
 ```text
 loadEager      通常 visit で評価。partial reload で要求されたときだけ評価
@@ -287,7 +304,7 @@ loadDeferred   通常 visit では省き、deferredProps metadata に載せる
 - `Live(value, listeners...)` / `Throttle(ms)`
 - `Rescue()` — callback prop の評価失敗を報告し、prop を省略する (deferred 以外にも使える)
 
-`Once` の期限は `For` と `Until` が相互排他で last-write-wins なので、sum typeで表す。本仕様では union 型を正確に書ける Rust enum を記法に使う (Go実装ではsealed interfaceやtagged structに落とす)。
+`Once` の期限は `For` と `Until` が相互排他で last-write-wins なので、sum typeで表す。
 
 ```rust
 enum Expiry {
@@ -297,13 +314,13 @@ enum Expiry {
 }
 ```
 
-`For`/`Until` を呼ぶたびに `*Prop` の expiry fieldを対応する variantで上書きする。`expiresAt` の計算は §7.4 の規則。
+`For`/`Until` を呼ぶたびに `Prop` の expiry fieldを対応する variantで上書きする。`expiresAt` の計算は §7.4 の規則。
 
-Go では generics constructor が `func(context.Context) (T, error)` を `PropFunc` に包む。任意の関数型も reflection で受けられるが、signature は正確に `context.Context` 1 引数、`(T, error)` 2 返値、non-variadic に限定する。
+callback prop の型は正確に `Fn(&RequestContext) -> Result<Value>`。Go実装で reflection により任意の関数型を受ける場合は、signature を `context.Context` 1 引数・`(T, error)` 2 返値・non-variadic に限定する。
 
-top-level key には `.` を含められる (`"auth.can"`)。resolve 前に nested object へ展開するのは top-level keyだけで、nested object/array の中にある literal key `"user.can"` は再展開しない。`auth` が func や `*Prop` で、`auth.can` が別途ある場合は、func の評価結果の map に `can` を merge する。handler props は shared props を同名で上書きするが、dotted key は展開後に深く結合される。dot keyの pre-expansion は partial filteringより前で、dot key自身と中間 segmentにある func/value providerを必要に応じて評価する。したがって後で filterされても、この pre-expansionの副作用は起きている。中間 segmentが object/mapに解決できなければ、その scalar値は nested containerへ置き換えられる。
+top-level key には `.` を含められる (`"auth.can"`)。resolve 前に nested object へ展開するのは top-level keyだけで、nested object/array の中にある literal key `"user.can"` は再展開しない。`auth` が func や `Prop` で、`auth.can` が別途ある場合は、func の評価結果の map に `can` を merge する。handler props は shared props を同名で上書きするが、dotted key は展開後に深く結合される。dot keyの pre-expansion は partial filteringより前で、dot key自身と中間 segmentにある func/value providerを必要に応じて評価する。したがって後で filterされても、この pre-expansionの副作用は起きている。中間 segmentが object/mapに解決できなければ、その scalar値は nested containerへ置き換えられる。
 
-`PropsProvider` は prop set を受け取る位置 (render props/shared props) で複数 keyへ展開する。`PropProvider` は単一の prop value として評価し、`PropertyContext` には現在 path・兄弟 props・requestを渡す。`ValueProvider` は JSON encode前に展開し、返り値の中にある prop wrapperや nested object/arrayにも通常の resolution/filteringを再帰適用する。`json.Marshaler` だけを実装した値は opaqueな leafとして扱い、その JSON内部の prop wrapperは解決できない。provider の errorは通常の prop resolution errorとして扱い、`Rescue` 対象ならその pathを omitする。PHP arrayは numeric keyと string keyを混在できるため nested array要素の multi-providerを現在 objectへ展開できるが、Goの `map`/`slice` にはその混在表現がない。Go実装では multi-provider展開を prop set位置に限定し、nested valueでは `PropProvider` を使う。
+`PropsProvider` は prop set を受け取る位置 (render props/shared props) で複数 keyへ展開する。`PropProvider` は単一の prop value として評価し、`PropertyContext` には現在 path・兄弟 props・requestを渡す。`ValueProvider` は JSON encode前に展開し、返り値の中にある prop wrapperや nested object/arrayにも通常の resolution/filteringを再帰適用する。独自の JSON 表現だけを持つ値 (Goの `json.Marshaler`、PHPの `JsonSerializable` 相当) は opaqueな leafとして扱い、その JSON内部の prop wrapperは解決できない。provider の errorは通常の prop resolution errorとして扱い、`Rescue` 対象ならその pathを omitする。PHP arrayは numeric keyと string keyを混在できるため nested array要素の multi-providerを現在 objectへ展開できるが、Goの `map`/`slice` にはその混在表現がない。Go実装では multi-provider展開を prop set位置に限定し、nested valueでは `PropProvider` を使う。
 
 ## 7. prop resolution
 
@@ -359,45 +376,45 @@ resolvePath(rawValue, path, parentResolved) -> Resolution:
     validate live/merge/throttle combination          // 不正なら Failed
 
     if partial reload && prop.load != Always && !parentResolved && !wants(path):
-        return Skipped{SkipFiltered}
+        return Skipped(Filtered)
 
     if full visit && shouldSkipOnFullVisit(prop, path):
         collect skip時のmetadata (deferred/once/live/merge)
-        return Skipped{SkipInitial or SkipOnceFresh}
+        return Skipped(Initial or OnceFresh)
 
     value, err = evaluate(prop.value, path, siblings)
     if err != nil:
-        if !prop.rescue: return Failed{err}
+        if !prop.rescue: return Failed(err)
         report(err)
-        return Rescued{err}
+        return Rescued(err)
 
-    if value is *Prop:                               // func/providerがPropを返した場合。1段だけunwrap
+    if value is Prop:                                // func/providerがPropを返した場合。1段だけunwrap
         prop = value
         if full visit && shouldSkipOnFullVisit(prop, path):
             collect skip時のmetadata                 // 返されたprop種別でも初回省略規則を再適用
-            return Skipped{...}
+            return Skipped(...)
         value, err = evaluate again at same path
         if err != nil:
-            if !prop.rescue: return Failed{err}
+            if !prop.rescue: return Failed(err)
             report(err)
-            return Rescued{err}
+            return Rescued(err)
 
     if prop.scroll:
         value は Scroller を実装するか explicit metadata provider を持つこと (でなければ Failed)
         scrollProps[path] = metadata(current, previous, next, pageName, reset=path in X-Inertia-Reset)
 
-    return Resolved{value}
+    return Resolved(value)
 
 resolveMap(map, prefix, parentResolved):
     for key in sorted(keys):
         path = prefix == "" ? key : prefix + "." + key
         rawValue = map[key]
 
-        switch resolvePath(rawValue, path, parentResolved):
-        case Failed{err}:   return err               // render全体を中止
-        case Rescued:       rescuedProps += path; continue
-        case Skipped:       continue
-        case Resolved{v}:   value = v
+        match resolvePath(rawValue, path, parentResolved):
+            Failed(err) => return err              // render全体を中止
+            Rescued(_)  => rescuedProps += path; continue
+            Skipped(_)  => continue
+            Resolved(v) => value = v
 
         collect merge/once/live metadata             // Resolved値に付随する残りのmetadata
         if value が object/map:
@@ -410,7 +427,7 @@ resolveMap(map, prefix, parentResolved):
             result[key] = value
 ```
 
-`Resolution` は網羅的で、Rustなら `match` の exhaustive check、Go実装なら `switch` に default を置かず全caseを列挙することで、新しいcaseを足したときの漏れを型で検出する。`prop` の種別 (`Optional`/`Merge`/`Once`/`Live` など) は直交するフラグの組み合わせなので sum type ではなく `*Prop` structの flagsで持ち、sum typeにするのは path毎の帰結だけに限定する。
+`Resolution` は網羅的で、Rustなら `match` の exhaustive check、Go実装なら `switch` に default を置かず全caseを列挙することで、新しいcaseを足したときの漏れを型で検出する。`prop` の種別 (`Optional`/`Merge`/`Once`/`Live` など) は直交するフラグの組み合わせなので sum type ではなく `Prop` structの flagsで持ち、sum typeにするのは path毎の帰結だけに限定する。
 
 `evaluate` は callable を呼んだ後、`PropProvider`/`ValueProvider` の変換も同じ段で適用する。ただし prop wrapper を返した場合の unwrapと初回省略判定の再適用は1段だけで、無限に wrapperを剥がさない。`resolveArray` は index `0..n-1` を昇順に辿り、各要素を `resolveMap` と同じ規則で `path + "." + index` に解決する。object と array が混ざってもよい。index は path segment になり、例えば `foos[0].bar` は `foos.0.bar` として partial filterと metadata keyに使う。nested arrayの中の `Optional`/`Defer` も通常の規則で初回省略・partial解決する。`parentResolved` の意味は重要。literal map/array の中は partial filter を再帰適用するが、func/provider が返した map/array は「親を要求したのでまとめて解決された値」として子要素を個別フィルタしない。初回 full visit での `Optional`/`Defer` 省略は parentResolved でも適用する。
 
@@ -447,16 +464,16 @@ CSR の body は正確に次の構造を持つ。
 
 `app` は `RootID` と一致させる。JSON は HTML escape して script end tag や文字参照に潰されないようにする。Go 標準 `encoding/json` の HTML escaping (`<`, `>`, `&`) を必ず有効にし、さらに `/` を `\/` に置き換える。U+2028/U+2029 も escape 対象にする。これは Rust adapter と client-side `buildSSRBody` の挙動に合わせるためで、`encoding/json` だけでは `/` は escape されない。root template へ渡すデータは次。
 
-```go
-type Root struct {
-    Component string
-    Props     map[string]any
-    URL       string
-    Version   string
-    Head      template.HTML
-    Body      template.HTML
-    SSR       bool
-    Data      map[string]any // ViewData。client props には入れない
+```rust
+struct Root {
+    component: ComponentName,
+    props: Props,
+    url: String,
+    version: String,
+    head: Html,   // escape済みHTML。Go: template.HTML
+    body: Html,
+    ssr: bool,
+    data: Map<String, Value>,  // ViewData。client props には入れない
 }
 ```
 
@@ -487,12 +504,12 @@ session key のうち `inertia.flash_data`・`inertia.clear_history`・`inertia.
 
 request 中の未配送データは次の handoff として保持する。
 
-```go
-type Handoff struct {
-    Flash            map[string]json.RawMessage
-    Errors           ErrorBags
-    ClearHistory     bool
-    PreserveFragment bool
+```rust
+struct Handoff {
+    flash: Map<String, RawJson>,  // valueを個別にencode済みの生JSON。Go: json.RawMessage
+    errors: ErrorBags,
+    clear_history: bool,
+    preserve_fragment: bool,
 }
 ```
 
@@ -566,7 +583,7 @@ enum ExceptionOutcome {
 }
 ```
 
-`Engine.ErrorPage` を設定するだけの自動置換は、`status >= 400` のすべての対象responseへ `RenderErrorPage` を返す default handlerと等価である。個別の error種別や statusで redirect・素通しを切り替えたい実装は、このoutcomeを返す `HandleException func(*http.Request, status int, err error) ExceptionOutcome` hookを公開してよい。`nil` を返すのではなく `Passthrough` を返す形にすると、「hookがerrorを返さなかった」のか「素通しを選んだ」のかが型で区別できる。
+`Engine.ErrorPage` を設定するだけの自動置換は、`status >= 400` のすべての対象responseへ `RenderErrorPage` を返す default handlerと等価である。個別の error種別や statusで redirect・素通しを切り替えたい実装は、このoutcomeを返す `HandleException` hook (`fn(&Request, Status, &Error) -> ExceptionOutcome`) を公開してよい。`nil` を返すのではなく `Passthrough` を返す形にすると、「hookがerrorを返さなかった」のか「素通しを選んだ」のかが型で区別できる。
 
 `ErrorPage` が設定されている場合、400 以上の response を component で描き直せる。返却 statusは元 responseの statusを保持する。props は
 
@@ -578,7 +595,7 @@ enum ExceptionOutcome {
 
 error page でも shared props を必要とする。元 render で shared prop の解決に失敗している可能性があるため、error page 用には shared prop を再評価し、失敗したものは `Rescue` 相当で省略できることが望ましい。error page の props では shared prop failureを致命的にしない。ただし `Engine.Share` callback自体が errorを返した場合は error pageへ進まず、通常の server errorとして扱う。error pageも同じ shared propsを必要とするため無限失敗を避ける。
 
-net/http 実装では error の原因を型で統一できないため、`ErrorMessage func(error) string` または status から message を引く hook を用意する。middleware capture した status/body からの変換とし、application error handler の責務と分ける。404も同じ componentで描くには、catch-all fallback handlerが Inertia middlewareの内側で 404 responseを返す必要がある。routerが middlewareを通さず 404を返す構成では error pageは使われない。
+error の原因を型で統一できないため、`ErrorMessage` hook (`fn(&Error) -> String`) または status から message を引く hook を用意する。middleware capture した status/body からの変換とし、application error handler の責務と分ける。404も同じ componentで描くには、catch-all fallback handlerが Inertia middlewareの内側で 404 responseを返す必要がある。routerが middlewareを通さず 404を返す構成では error pageは使われない。
 
 CSRF 失敗 (419) など Inertia middleware より外側で response が確定する場合、302→303 変換は効かない。Inertia visit へ form へ戻る redirect を返す専用 responder を書くなら、`X-Inertia` を確認したうえで最初から `303 See Other` を使う。session flash した通知は Inertia の `flash` field ではなく shared prop として読む設計にすると、この middleware を通らなくても表示できる。
 
@@ -586,15 +603,19 @@ CSRF 失敗 (419) など Inertia middleware より外側で response が確定�
 
 `Scroll` は server side pagination value に次の interface を要求するか、valueから metadataを作る explicit providerを受け取る。
 
-```go
-type ScrollMetadata struct {
-    PageName     string
-    PreviousPage PageToken
-    NextPage     PageToken
-    CurrentPage  PageToken
+```rust
+struct ScrollMetadata {
+    page_name: String,
+    previous_page: PageToken,
+    next_page: PageToken,
+    current_page: PageToken,
 }
-type Scroller interface { ScrollMetadata() ScrollMetadata }
-type ScrollMetadataProvider func(value any) (ScrollMetadata, error)
+
+trait Scroller {
+    fn scroll_metadata(&self) -> ScrollMetadata;
+}
+
+type ScrollMetadataProvider = Box<dyn Fn(&Value) -> Result<ScrollMetadata>>;
 ```
 
 page tokenは page番号・cursor・なし の排他な3値なので sum typeで表す。
