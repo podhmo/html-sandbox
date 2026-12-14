@@ -597,6 +597,8 @@ def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
             canonical = merged[positions[key]]
             if not has_summary(canonical) and has_summary(item):
                 canonical["summary"] = item.get("summary")
+            if not canonical.get("note") and item.get("note"):
+                canonical["note"] = item.get("note")
             continue
         if key:
             positions[key] = len(merged)
