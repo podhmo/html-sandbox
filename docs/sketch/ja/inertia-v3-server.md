@@ -201,7 +201,7 @@ type RenderContext struct {
 }
 type PropertyContext struct {
     Path     string
-    Siblings map[string]any
+    Siblings any // 親が object なら map[string]any、array/slice なら []any
     Request  *http.Request
 }
 
@@ -535,7 +535,7 @@ type Scroller interface { ScrollMetadata() ScrollMetadata }
 type ScrollMetadataProvider func(value any) (ScrollMetadata, error)
 ```
 
-値は通常通り JSON encode し、items は default では `data` field に入っている前提。違う場合は `Wrapper("items")`。explicit providerは paginator自体を改修できない場合に使い、value解決後に1回だけ呼ぶ。metadata解決のために scroll valueを二重評価してはならない。
+値は通常通り JSON encode し、items は default では `data` field に入っている前提。違う場合は `Wrapper("items")`。explicit providerは paginator自体を改修できない場合に使い、value解決後に1回だけ呼ぶ。metadata解決のために scroll valueを二重評価してはならない。providerの errorは prop resolution errorとして扱う。
 
 page-number pagination用の helperを作る場合、metadataは次で計算する。`previousPage` は `currentPage > 1` のとき `min(currentPage-1, max(lastPage,1))`、なければ null。`nextPage` は `currentPage < lastPage` のとき `currentPage+1`、なければ null。これにより lastを超えた空ページから戻るとき、中間の空ページを順に辿らず最終ページへ戻れる。これは Rust implementationの挙動で、PHP adapterは `currentPage-1` を clampしない。cursor paginationでは previous/next cursorをそのまま使い、`currentPage` がない initial pageは `1` にする。
 
