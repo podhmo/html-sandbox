@@ -579,3 +579,28 @@ broadcast payloadに値を同封する拡張では envelope `{"__inertia": {"pro
 23. 409 + `X-Inertia-Location` および fragment変換された redirectでは flashが保持され、200 + `X-Inertia-Location` では保持されない。
 24. `ForgetFlash` が nested dot keyを消し、残った flashの寿命を延長しない。
 25. `BroadcastProps` が once/partial headersを無視して値を解決し、rescued propを omitする。
+
+## 15. PHP adapter との差分整理
+
+監査時に見つかった PHP adapter (`inertiajs/inertia-laravel` `3.x`) と Go/Rust implementation の違いは、PHP独自の追加機能と、意図的に選択が分かれる挙動差に分かれる。
+
+### PHP独自の追加機能 (Go/Rust implementationにはない)
+
+| 機能 | 内容 | 本仕様での扱い |
+|---|---|---|
+| property provider | `ProvidesInertiaProperties` (複数prop) / `ProvidesInertiaProperty` (単一prop、pathと兄弟propsを受け取る) / `Arrayable`・`JsonSerializable` の展開 | `PropsProvider`/`PropProvider`/`ValueProvider` として採用 (net/http実装でも有用なため) |
+| `BroadcastProps` helper | partial/once suppressionを無視して値を解決し `{"__inertia": {"props": ...}}` envelopeを作る | 採用 (live propsのtransport層をnet/http外に出すためhelperだけ定義) |
+| `forgetFlashed` | redirect chain中にflash keyを消す。消えなかったkeyの寿命を延長しない | `ForgetFlash` として採用 |
+| `shareOnce` hook | middlewareのshareとは別に once propを共有する入口 | 独立APIは設けず `Share(key, Once(fn))` のcompositionで表現 |
+| `handleExceptionsUsing` | applicationが明示的にerror rendering callbackを登録する形。shared dataも `.withSharedData()` で opt-in | 本仕様はRust風の自動 `ErrorPage` を採用。canonical PHPの形は注記のみ |
+
+### 意図的に選択が分かれる挙動差
+
+| 項目 | PHP adapter | Go/Rust implementation | 本仕様 |
+|---|---|---|---|
+| validation errorの解決タイミング | middleware入室時に解決。handler内でsessionへ直接追加したerrorは同じrequestのpageに乗らない | render時に解決 | render時のlazy解決 (direct renderでもerrorを表せるため)。厳密にPHPへ合わせる場合は入室時にfreezeする |
+| error page | opt-in callback。shared propsは `.withSharedData()` 時だけ | `ErrorPage` による自動置換 | Rust風の自動置換 |
+| scroll `previousPage` | `currentPage - 1` をclampしない | `min(currentPage-1, max(lastPage,1))` にclampする | Rust側に合わせる |
+| version mismatchの検査位置 | handler実行後に比較してresponseを捨てる | handler前にshort-circuit | Go/Rust側に合わせる |
+
+いずれも wire protocolの必須要件ではなく、実装の設計判断の領域。両ドキュメントの他の記述と矛盾する場合は本節ではなく各節の詳細仕様を正とする。
