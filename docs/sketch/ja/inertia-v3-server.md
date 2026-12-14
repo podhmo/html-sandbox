@@ -48,7 +48,7 @@ handler は component 名と props から page object を作る。
 
 ### 2.3 asset version
 
-version は文字列。`Middleware.Version(r)` があればそれを使い、なければ asset manifest hash などアプリケーションが決める値を使う。比較は完全一致。
+version は文字列。`Engine.Version(r)` があればそれを使い、なければ asset manifest hash などアプリケーションが決める値を使う。比較は完全一致。
 
 `X-Inertia` かつ `GET` で、request の `X-Inertia-Version` が現在の version と違うときは handler を実行せず、
 
@@ -282,7 +282,7 @@ loadDeferred   通常 visit では省き、deferredProps metadata に載せる
 - `Optional(fn)` — 初回・通常 visit では送らない
 - `Defer(fn, group = "default")` — 初回 render 後に別 request で取らせる
 - `Merge(value)` / `Prepend()` / `AppendAt(path, matchOn...)` / `PrependAt(path, matchOn...)` / `DeepMerge()` / `MatchOn(fields...)`
-- `Once(value)` / `As(cacheKey)` / `For(ttl)` / `Until(time)` / `Fresh(condition...)`
+- `Once(value)` / `As(cacheKey)` / `For(ttl)` / `Until(time)` / `Fresh(condition...)` (`shareOnce` は shared propへ `Once` を置く compositionで、独立した wire semanticsはない)
 - `Scroll(value)` / `Wrapper(key = "data")`
 - `Live(value, listeners...)` / `Throttle(ms)`
 - `Rescue()` — callback prop の評価失敗を報告し、prop を省略する (deferred 以外にも使える)
@@ -425,7 +425,7 @@ SSR を使う場合は page object そのものを JSON body として SSR serve
 
 とし、SSR 由来 head のうち server head と `data-inertia` key が重複しないものだけを root head に追加する。SSR server が落ちている・timeout (default 5秒、設定可能)・非 2xx・JSON parse 失敗・bodyが JSON `null` の場合は CSR に fallback し、request は失敗させない。テスト用に `ThrowOnError` を有効化した場合だけ、SSR failureを errorとして返してよい。health check用に `GET {url}/health` を持ち、2xxなら healthy、非2xx/接続失敗なら unhealthy。`ConfigureRequest` hookで header・timeout・認証など HTTP requestを調整できること。
 
-SSR gateway には optional で次の選択肢を持たせる。production では `POST {url}/render`、Vite dev server の hot file がある環境ではその URLの `/__inertia_ssr` に送る。`WithoutSSR` render option、boolean/callbackによる conditional disable、または path exclusion (`admin*` のような trailing wildcard) で page/path 毎に SSRを外せること。SSR bundle がない production 起動時は dev serverへfallbackせず CSR にする。`EnsureBundleExists=false` なら bundle fileの有無を確認せず SSR serverへ送ってよい。1つの page render内で SSR resultを cacheし、body出力と head出力のために `/render` を2回呼んではならない。
+SSR gateway には optional で次の選択肢を持たせる。production では `POST {url}/render`、Vite dev server の hot file がある環境ではその URLの `/__inertia_ssr` に送る。`WithoutSSR` render option、boolean/callbackによる conditional disable、または path exclusion (`admin*` や `http://localhost/admin*` のような path/full URL wildcard) で page/path 毎に SSRを外せること。SSR bundle がない production 起動時は dev serverへfallbackせず CSR にする。`EnsureBundleExists=false` なら bundle fileの有無を確認せず SSR serverへ送ってよい。1つの page render内で SSR resultを cacheし、body出力と head出力のために `/render` を2回呼んではならない。
 
 ### head prop を統合する場合
 
@@ -480,7 +480,7 @@ render 済み handoff は既に pull 済みなので二重配送しない。clie
 
 ### validation errors
 
-shared prop `errors` は常に lazy evaluation かつ `Always` にする。default bag は通常 `{field: firstMessage}`。`AllErrors` なら `{field: []messages}`。`X-Inertia-Error-Bag: createPost` がある場合、default bag は `{createPost: {field: ...}}` に入れ替える。default bag が存在するときは named bag を merge せず default bagだけを返す。default bagがない場合、named bag は `{bagName: {field: ...}}` として返す。
+shared prop `errors` は常に `Always` にし、本仕様では lazy evaluation にする。PHP adapterは middleware入室時に error bagを解決するため、handler内で sessionへ直接追加した errorは同じ requestの pageに乗らない。本仕様は pending handoffと `Engine.ErrorBags` を render時に読む方を採用し、同じ requestで direct renderする errorも表せるようにする。厳密に PHPへ合わせる場合は middleware入室時に error bagを freezeする。default bag は通常 `{field: firstMessage}`。`AllErrors` なら `{field: []messages}`。`X-Inertia-Error-Bag: createPost` がある場合、default bag は `{createPost: {field: ...}}` に入れ替える。default bag が存在するときは named bag を merge せず default bagだけを返す。default bagがない場合、named bag は `{bagName: {field: ...}}` として返す。
 
 `WithErrors` は pending handoff に入れる。framework/session 側に既存の validation error bag がある場合は `Engine.ErrorBags` adapter が読み、`inertia.errors` に移す。
 
