@@ -309,13 +309,21 @@ HTML 側には API にない問題があった。cross-workspace の issue detai
 
 今回の `web.Store` はまさにこの状態だった。consumer package にあるから正しい、ではなかった。`cli.backend` も local/remote を統一するから正しい、ではなかった。それぞれ当初の利益はあったが、要件が増えた後も同じ形を維持したため、支払いが利益を上回った。
 
-## Laravel Go / Inertia の記事との関係
+## Laravel-Go PR #158/#166 との関係
 
-前回の [Laravel Goを入れたら構成ごと変わった](2026-12-10-laravel-go-rearchitecture.md) や [InertiaにするとserverのままReactになるが、失うものも大きかった](2026-12-13-laravel-go-inertia-prototype.md) と、直接の続編ではない。ただし似た構造はある。
+Laravel-Go との関連を見るなら、Inertia prototype の内容ではなく、[PR #158](https://github.com/podhmo/go-classic-mpa-sample/pull/158) と [PR #166](https://github.com/podhmo/go-classic-mpa-sample/pull/166) が作ったファイル分割とディレクトリ構造を見る必要がある。実際に読み直すと、「Laravel-Goっぽい」は React や Inertia ではなく、所有関係を分解する方向だった。
 
-Inertia prototype では、技術的には動くものが production の正解にならなかった。固定軸、特に no-JS mutation、single binary、server-rendered HTML、homemade storybook とのトレードオフが悪かったからである。今回の interface 再設計でも、パターンの名前ではなく固定軸とトレードオフを見た。
+[PR #158](https://github.com/podhmo/go-classic-mpa-sample/pull/158) の終端では、[`internal/laravelapp`](https://github.com/podhmo/go-classic-mpa-sample/tree/08a780263d5cb57cb72a74c832d683e0370b101d/internal/laravelapp) は strangler migration の transitional monolith だった。その配下には53ファイル（うちGoファイルは27ファイル）あった。ただし、その中でも `workspaceStore` / `issueStore` / `discussionStore` / `pullStore` のような vertical slice ごとの narrow interface は既にあった。一方で `appStore` はそれらを合成した union で、`New` が同じ `st` を各 handler struct へ渡していた。つまり transitional な形でも、「consumer 側の細かい interface + composition root 側の union」という今回に近い構造は既に現れていた。
 
-つまり共通する問いは「この技術やパターンは正しいか」ではない。「何を得て、何を失い、その収支は今も成立しているか」である。設計の良し悪しは静的な形だけではなく、時間とともに変わる。
+[PR #166](https://github.com/podhmo/go-classic-mpa-sample/pull/166) はこれをさらに分解した。`internal/laravelapp` は0ファイルになり、production は root directory へ移った。2026-12-14に読んだ branch では、testを除くGoファイル数だけでも [`handlers`](https://github.com/podhmo/go-classic-mpa-sample/tree/e5ef64af170c6b35e82a55638c9d8e3afb04563a/handlers) が28ファイル / 25 packages、`actions` が15、`models` が14、`support` が35、`bootstrap` が4、`routes` が2、`services` が1だった。[`issuestatus`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/handlers/issuestatus/issuestatus.go) のような custom verb は54行の flat sub-resource package になっている。単なる file split ではなく、route、sub-resource、action、model、read model、view、test の owner を分ける分割だった。
+
+さらに重要なのは、interface を増やす方向ではなかったことである。`handlers` / `actions` / `models` / `routes` / `services` / `bootstrap` / `support` を見ると、interface type はほぼない。見つかるのは [`support/pullgit.Repo`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/support/pullgit/pullgit.go) のような1メソッド capability だけだった。production browser handler は narrow interface を通す代わりに、[`support/issueload`](https://github.com/podhmo/go-classic-mpa-sample/tree/e5ef64af170c6b35e82a55638c9d8e3afb04563a/support/issueload) の read model と `actions` の write operation を直接使う。[`services.Services`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/services/services.go) には `Pulls` と `Hub` だけがある。Laravel-Goっぽさは interface の細分化ではなく、package/file/action/model へ責務を分解することだった。
+
+ただし全部が小さくなったわけではない。[`internal/api`](https://github.com/podhmo/go-classic-mpa-sample/blob/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/api/api.go) では production handler が `workspaceBackend` / `issueBackend` / `labelBackend` / `discussionBackend` / `pullBackend` / `tokenBackend` を持ち、[`internal/laravelapi`](https://github.com/podhmo/go-classic-mpa-sample/tree/e5ef64af170c6b35e82a55638c9d8e3afb04563a/internal/laravelapi) が production actions/models を frozen `/api/v1` shape へ adapt していた。一方 `NewClassic` は巨大な `ClassicStore` を受け、`internal/web.Store` や `internal/cli.Backend` も frozen compatibility contract として残っていた。つまり Laravel-Go 側でも union interface を全否定したわけではない。production の分解された実装と、legacy/frozen contract の広い interface を分けていた。
+
+今回の interface 再設計は Laravel-Go migration ではない。ただし方向は同型である。[PR #158](https://github.com/podhmo/go-classic-mpa-sample/pull/158) に近い部分では、consumer role と composition root を分けた。[PR #166](https://github.com/podhmo/go-classic-mpa-sample/pull/166) に近い部分では、scope や ownership を型の外の手順ではなく construction/resource boundary に移した。違いは、今回は classic net/http app を保ったまま interface を分解したのに対し、Laravel-Go は framework の action/model/package 構造へ分解したことである。
+
+この比較は残している課題にもつながる。CLI application service 化や domain type 分離へ進むなら、それは interface をさらに細かくするというより、Laravel-Go 側がやったような「操作と語彙の ownership を分ける」方向に近づく。逆に classic side に留めるなら、今回の resource/role interface は十分な分解点になりうる。
 
 ## 残しているもの
 
@@ -328,18 +336,6 @@ Inertia prototype では、技術的には動くものが production の正解�
 - scoped factory の complete product を、API/web でも CLI の `backendSet` のような role bundle にするか
 
 最後の点は今回の実装にも残る緊張である。API/web の `WorkspaceStore` は factory が返す complete product として残っている。個別 handler は narrow contract を受け取るが、factory 自体は scoped backend 一式を運ぶ。CLI の `backendSet` は role bundle にした。ここをさらに揃えるかどうかは、完璧さではなく、テストの作りやすさと結線の読みやすさを見て決めるべきだと思う。
-
-## 検証
-
-実装時の検証は次である。
-
-- `go test ./...`
-- `go vet ./...`
-- `git ls-files '*.go' | xargs gofmt -l` が空
-- `make check-declscope`
-- `make test-storybook`
-
-[PR #200](https://github.com/podhmo/go-classic-mpa-sample/pull/200) から [PR #206](https://github.com/podhmo/go-classic-mpa-sample/pull/206) まで、2026-12-14 12時時点ではすべて mergeable で checks SUCCESS、Devin Review は no issues だった。まだ merge はしていない。
 
 ## おわりに
 
