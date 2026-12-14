@@ -588,69 +588,20 @@ def has_summary(item: dict[str, Any]) -> bool:
     return bool(summary.get("title") or summary.get("summary"))
 
 
-def duplicate_key(duplicate: dict[str, Any]) -> str:
-    if duplicate.get("message_id"):
-        return f"message:{duplicate['message_id']}"
-    if duplicate.get("event_id"):
-        return f"event:{duplicate['event_id']}"
-    return f"url:{duplicate.get('input_url', '')}#{duplicate.get('time', '')}"
-
-
-def duplicate_entry(item: dict[str, Any]) -> dict[str, Any]:
-    event = item.get("event") or {}
-    return {
-        "message_id": item.get("message_id"),
-        "event_id": event.get("id"),
-        "input_url": item.get("input_url") or "",
-        "note": item.get("note"),
-        "time": event.get("time"),
-    }
-
-
-def union_duplicates(*groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    merged: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for group in groups:
-        for duplicate in group or []:
-            key = duplicate_key(duplicate)
-            if key in seen:
-                continue
-            seen.add(key)
-            merged.append(duplicate)
-    return merged
-
-
-def merge_duplicate(target: dict[str, Any], duplicate: dict[str, Any]) -> None:
-    target["duplicates"] = union_duplicates(
-        target.get("duplicates") or [],
-        [duplicate_entry(duplicate)],
-        duplicate.get("duplicates") or [],
-    )
-    if not has_summary(target) and has_summary(duplicate):
-        target["summary"] = duplicate.get("summary")
-
-
 def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     merged: list[dict[str, Any]] = []
     positions: dict[str, int] = {}
     for item in items:
         key = dedupe_key(item)
         if key and key in positions:
-            merge_duplicate(merged[positions[key]], item)
+            canonical = merged[positions[key]]
+            if not has_summary(canonical) and has_summary(item):
+                canonical["summary"] = item.get("summary")
             continue
         if key:
             positions[key] = len(merged)
         merged.append(item)
     return merged
-
-
-def all_state_keys(items: list[dict[str, Any]]) -> set[str]:
-    keys = set()
-    for item in items:
-        keys.add(state_key(item))
-        for duplicate in item.get("duplicates") or []:
-            keys.add(duplicate_key(duplicate))
-    return keys
 
 
 def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
@@ -664,10 +615,6 @@ def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any
         item = compact_digest_item(item)
         key = state_key(item)
         if key in positions:
-            previous = merged_items[positions[key]]
-            carried = union_duplicates(previous.get("duplicates") or [], item.get("duplicates") or [])
-            if carried:
-                item["duplicates"] = carried
             merged_items[positions[key]] = item
         else:
             positions[key] = len(merged_items)
@@ -757,17 +704,6 @@ ul.points { padding-left: 1.3rem; }
             parts.append(f"<div class=\"meta\">{' / '.join(html.escape(str(x)) for x in meta)}</div>")
             if final_url and final_url != input_url:
                 parts.append(f"<div class=\"meta\">final URL: {link_or_text(final_url)}</div>")
-            duplicates = item.get("duplicates") or []
-            if duplicates:
-                dup_parts = []
-                for duplicate in duplicates:
-                    entry = link_or_text(duplicate.get("input_url") or "(unknown URL)")
-                    if duplicate.get("note"):
-                        entry += f" (note: {html.escape(str(duplicate['note']))})"
-                    dup_parts.append(f"<li>{entry}</li>")
-                parts.append(
-                    f'<details class="duplicates"><summary>重複する入力 ({len(duplicates)}件)</summary><ul>{"".join(dup_parts)}</ul></details>'
-                )
             if item.get("note"):
                 parts.append(f"<p class=\"note\">note: {html.escape(str(item['note']))}</p>")
             if item.get("error"):
@@ -871,8 +807,8 @@ def publish(args: argparse.Namespace) -> None:
                     ["--output", str(verify_path), "--clobber"],
                 )
                 current_state = extract_state(str(verify_path))
-            expected_keys = all_state_keys(state.get("items") or [])
-            current_keys = all_state_keys(current_state.get("items") or [])
+            expected_keys = {state_key(item) for item in state.get("items") or []}
+            current_keys = {state_key(item) for item in current_state.get("items") or []}
             if expected_keys.issubset(current_keys):
                 state = current_state
                 break

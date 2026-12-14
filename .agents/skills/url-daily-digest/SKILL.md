@@ -133,8 +133,7 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    new batch, renders one combined HTML document, and replaces the artifact's
    content through `gh issue artifact edit`; it does not create a second
    artifact for that date. Entries are deduplicated by their canonical
-   final URL, so a shortened URL and its expansion appear as one entry
-   with the other inputs listed as duplicates.
+   final URL, so a shortened URL and its expansion appear as one entry.
 
    The HTML must remain self-contained: inline CSS only, no external scripts,
    fonts, images, or remote resources. Links to the source URLs are required.
