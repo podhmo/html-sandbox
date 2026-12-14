@@ -495,9 +495,9 @@ live props の page metadata は transport 非依存。
 }
 ```
 
-clientは `LiveTransport` または `LiveChannelTransport` を注入する。channel typeは `public`・`private`・`presence`・`encrypted-private` を少なくとも区別し、未知 typeは transportへそのまま渡す。channel nameへの prefix付与と認可は transport側。page更新毎に desired subscriptionsを diff し、subscribeしてから不要 subscriptionを外す。event到着時は対応 propsをまとめ、default 1秒・prop毎 throttleで partial reload する。短いバーストは 32ms の collect windowで1 requestにまとめる。hidden tabでは pauseし、visible復帰と reconnectで dirty propsを refreshする。payloadの `__inertia.props` に値が同封されていれば、許可された propだけ reloadせず直接書き込む。`__inertia.socketId` が自分と同じイベントは無視する。live propsは merge propsと併用できない。
+clientは `LiveTransport` または `LiveChannelTransport` を注入する。channel typeは `public`・`private`・`presence`・`encrypted-private` を少なくとも区別し、未知 typeは transportへそのまま渡す。channel nameへの prefix付与と認可は transport側。page更新毎に desired subscriptionsを diff し、subscribeしてから不要 subscriptionを外す。event到着時は対応 propsをまとめ、default 1秒・prop毎 throttleで partial reload する。短いバーストは 32ms の collect windowで1 requestにまとめる。hidden tabでは pauseし、visible復帰と reconnectで dirty propsを refreshする。payloadの `__inertia.props` は prop dot pathを keyにした objectで、値が同封されていれば、許可された propだけ reloadせず直接書き込む。`__inertia.socketId` が自分と同じイベントは無視する。live propsは merge propsと併用できない。
 
-event対象でも、page propsに値があるか、そのpropの reloadがin-flightなものだけを更新対象にする。optional live propを一度もloadしていない場合は eventだけで勝手にfetchしない。`inertia:live` eventがcancelされた場合はそのbroadcastを無視する。payload値の直接書込みも 32ms で batch化し、1回の `router.replace({preserveScroll:true,preserveState:true,preserveFlash:true})` にまとめる。nested propは ancestorを先に書き、object identityを保つ。payload値が来ても、そのpropの reloadが既にin-flightなら古い値で直接上書きせず、in-flight完了後の後続refresh対象に残す。channel transportがevent名をpayloadに載せない設計なら、`__inertia.event` または transport固有の `eventName` callbackで解決する。
+event対象でも、page propsに値があるか、そのpropの reloadがin-flightなものだけを更新対象にする。optional live propを一度もloadしていない場合は eventだけで勝手にfetchしない。`inertia:live` eventがcancelされた場合はそのbroadcastを無視する。payload値の直接書込みも 32ms で batch化し、1回の `router.replace({preserveScroll:true,preserveState:true,preserveFlash:true})` にまとめる。nested propは ancestorを先に書き、object identityを保つ。payload値が来ても、そのpropの reloadが既にin-flightなら古い値で直接上書きせず、in-flight完了後の後続refresh対象に残す。直接書込み待ちの値はその page (`component + url`) に紐付け、page移動や live manifestから外れた propでは破棄する。event-aware transportは channel+event毎、channel-only transportは channel毎に subscriptionを管理する。channel transportがevent名をpayloadに載せない設計なら、`__inertia.event` または transport固有の `eventName` callbackで解決する。reloadは `router.reload({only, preserveErrors:true})` を使う。
 
 ## 17. SSR helper
 
@@ -546,3 +546,14 @@ adapter・DevTools・テストはこれらを使い、page objectを直接盗み
 18. form helperが `FormData` keyの nesting/array/file placeholderを正しく object化し、GET query mergeと `_blank` GETを区別する。
 19. `whenVisible` が初回loaded判定、buffer、in-flight抑止、always:falseのobserver解除を行う。
 20. `deferredState` が rescued propを未解決と区別し、対象partial reload中だけreloadingになる。
+
+## 20. 参照した実装
+
+v3 の実装だけを参照した。URLは確認時点の branch と commitを示す。
+
+- Inertia JS (`3.x`, `1144406ab22cefe4145530aabd1154a915c8518a`): <https://github.com/inertiajs/inertia/tree/1144406ab22cefe4145530aabd1154a915c8518a>
+- inertia-laravel PHP adapter (`3.x`, `c62b763b87d8daa9f8f90789dd29ffdf21f33fc6`): <https://github.com/inertiajs/inertia-laravel/tree/c62b763b87d8daa9f8f90789dd29ffdf21f33fc6>
+- laravel/go-framework (`0.x`, `30fc230a60f7c3db7cef75092b979404a664e66a`): <https://github.com/laravel/go-framework/blob/30fc230a60f7c3db7cef75092b979404a664e66a/inertia/inertia.go>
+- laravel/rust-framework Inertia implementation (`1.x`, `52348ff3c66c20aed8e082886511d9b6e456c10f`): <https://github.com/laravel/rust-framework/blob/52348ff3c66c20aed8e082886511d9b6e456c10f/crates/http/src/inertia/mod.rs>
+- laravel/rust-framework implementation notes (`1.x`, `52348ff3c66c20aed8e082886511d9b6e456c10f`): <https://github.com/laravel/rust-framework/blob/52348ff3c66c20aed8e082886511d9b6e456c10f/docs/inertia.md>
+- inertia-laravel-rust crate 0.1.1: <https://crates.io/crates/inertia-laravel-rust/0.1.1>
