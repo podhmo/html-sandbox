@@ -237,6 +237,64 @@ Skill と混同されやすいが、実行基盤やAPIそのものなので分�
 
 `hyperresearch` の scholarly source/vault、Rigorous Research の22-index scholar search、VanishingPoint の学術plugin、K-Dense `literature-review`/`paper-lookup`、imozuru-x、GPT Researcherのlocal documents。systematic reviewを名乗るなら PRISMA的な coverage/screening 記録があるものを選ぶ。
 
+## つまみ食いで試す順序とクエリ
+
+比較したいだけなら、全実装を順に使うより「同じベンチマークを4系統に投げ、その後に得意分野のクエリを刺す」のが早い。`premier` や `deep` は最初に使わず、standard/quick系で傾向を見てから上げる。
+
+### おすすめ順
+
+| 順 | 対象 | 最初のmode | 良いところ | 早めに出やすい悪いところ |
+|---|---|---|---|---|
+| 1 | Claude Code 内蔵 `/deep-research`（無ければGemini/OpenAIのhosted deep research） | 既定 | 導入なしの基準線。速度・引用の見せ方・最終文の読みやすさを測れる | 生の証拠や途中の検索状態が外部skillほど残らない。コスト分解が見えにくい |
+| 2 | `hoolulu/deep-research` か `robertnowell/deep-research` | standard / quick | 古典的な plan→search→synthesize の基準。安く、何がDeep Researchの最低構成か分かる | 一次資料率、引用照合、鮮度管理が薄い。古いブログを現在の根拠にしやすい |
+| 3 | `imozuru` | Gear 2 | 原文保存、freshness check、deadend、次の検索クエリが見える。日本語の探索語にも強い | 統合・レポート化は別工程。検索workerが直列だと遅い。厳密さより探索ログを重視する人以外には冗長 |
+| 4 | Rigorous Research | standard相当 | 言語ゲート、学術index、機械検査が「英語だけ調べた」失敗を落とす | 検査が厳しく実行の摩擦が大きい。題材によっては学術寄りすぎる |
+| 5 | VanishingPoint | standard | fresh-context検証、実測cost、検証不合格時の扱いを見やすい | code調査ではcostが跳ねる。検証が厳しい分、題材選びを誤ると途中で詰まる |
+| 6 | `hyperresearch` | standard → deep | evidence ledger、research vault、quote/citation監査、systematic review風の重い流れを体験できる | オーケストレーション費が高い。full/premierは時間とtokenを大きく使う |
+| 7 | VAFER | `vafer:research` standard | researchだけでなくdesign/plan/build/verifyに繋がる。claim traceとcoverage mapを見られる | LICENSE不明。built-inより遅い場合があり、token量も大きい。Claude/Codexで挙動差がある |
+| 8 | `local-deep-research` | local/private sources | 機密・ローカル資料・local modelの線を試せる。web-scale比較ではなく別用途 | Docker/SQLCipher/SearXNG/embedding等の設定が重い。local model品質とプライバシー境界を分けて考える必要がある |
+
+### 共通ベンチマーククエリ
+
+最初の4系統には同じクエリを投げると比較しやすい。この調査結果が正解側の概観として使える。
+
+```text
+2026年12月14日時点で、deep research 系 Agent Skills の現状を調べてください。対象は少なくとも Claude Code /deep-research, hoolulu/deep-research, imozuru, Rigorous Research, VanishingPoint, hyperresearch, VAFER, local-deep-research, GPT Researcher です。2026年6月以降の更新、特徴、コスト、制約、一次情報URLを表にしてください。古い一覧の引用だけでなく、2026年9月以降に作成・更新された似た問題意識の新しい skill を発見する検索クエリも示してください。日本語圏に閉じないでください。
+```
+
+見る点:
+
+- 公式/一次資料と二次ブログを分けているか
+- 2026年6月以前の情報を「現在」と混ぜていないか
+- GitHubのfork/copyを独立実装として数えていないか
+- 引用したページに本当にその文や数値があるか
+- 検索クエリを再現できる形で残すか
+- コスト・時間・検索回数・agent数を明示するか
+- 不明なものを不明と言うか
+
+### 個別の強みを引き出すクエリ
+
+- **imozuru**: 用語・人・媒体を辿らせる問いが合う。例: `2026年11月以降の MoonBit wasm-gc / JavaScript backend / Cloudflare Workers 関連の公式更新・issue・実験報告を芋づる式に調べて。日本語と英語の両方を見て、一次資料を保存して`
+- **Rigorous Research**: 英語だけでは足りない問いが合う。例: `AIエージェントの法的責任について、2025-2026年の英語・日本語・ドイツ語の一次資料または学術資料を横断して調べて。各言語圏で使われる用語差も示して`
+- **VanishingPoint**: 正解を検証しやすい技術/法務の問いが合う。例: `Cloudflare Workers上でWebAssemblyを使う場合の2026年12月時点の制約と料金を、公式の最新情報だけで検証して。古い制限を現在の制限と混ぜないで`
+- **hyperresearch**: 広さと証拠管理が必要な問いが合う。例: `Cloudflare Workers, AWS Lambda@edge/CloudFront Functions, Vercel Edge Functionsで小さな個人CMSを運用する場合の2026年時点の制約・コスト・移行リスクを比較して。公式料金、制限、実測ブログを分けて`
+- **VAFER**: 調査で終わらず設計判断に繋がる問いが合う。例: `html-sandboxにdeep research機能を追加するとしたら、hosted API、Agent Skill、ローカルアプリのどれを選ぶべきか。調査結果から設計判断と実装planまで繋げて`
+- **local-deep-research**: 公開webではなく私有資料を対象にする。例: `このマシンのdocsとメモだけを使って、html-sandbox内のGo/MoonBit/TypeScript実装の責務分担と重複を調べて。外部web検索は使わないで`
+
+### つまみ食い用の記録項目
+
+各runで同じ項目だけ記録すると、後から悪いところが見えやすい。
+
+| 項目 | メモするもの |
+|---|---|
+| mode/time | quick/standard/deep、壁時計時間、途中停止の有無 |
+| cost | 表示cost、token数、検索call数、agent数、cache有無 |
+| source quality | 一次資料件数、二次資料件数、引用の生URL、quote照合失敗数 |
+| freshness | 最新日付、古い情報を現在扱いした箇所、更新検出クエリ |
+| coverage | 主要族の抜け、言語圏の抜け、fork/copyの重複計上 |
+| behavior | 反証探索、不明表示、停止条件、人間への確認回数 |
+| output | レポートの読みやすさ、証拠との結び付き、次の行動に使えるか |
+
 ## 未解決・次に調べるべきこと
 
 - 各実装の同一タスクでのベンチマーク。READMEの cost/time はモデル・検索API・題材依存で横比較できない。
