@@ -214,6 +214,30 @@ prev: 2026-12-13-declscope-flat-package.md
 
 最初の修正は interface ではなく結線だった。
 
+ここでいう composition root は、アプリケーションの依存を実際に生成し、どの実装をどの consumer へ渡すかを決める場所である。今回なら `cmd/zatudan`、つまり server 起動前に DB-backed store、git repository、API handler、HTML handler を組み立てる main 側の層である。DI container や特別な framework のことではない。個々の handler や package が必要なものを勝手に new するのではなく、入口近くで依存関係を一度に見える形へ集める場所、くらいの意味である。
+
+この語が今回重要なのは、interface の必要量が「組み立てる側」の都合にも左右されるからである。例えば web package が API handler まで内部で組み立てるなら、web は API 用の credential や API 用 persistence contract も知っていなければならない。逆に composition root が API handler を組み立てて完成品だけ渡すなら、web は API の内部を知らなくてよい。
+
+概念だけだと小さな違いに見えるが、依存の形はかなり違う。細部を省略した擬似コードでは次の差である。
+
+```go
+// before: web が api の construction まで知っている
+handler := web.New(st,
+	web.WithAPIToken(apiToken),
+	web.WithAPIEnabled(apiEnabled),
+	web.WithHub(hub),
+	web.WithRepo(repo),
+)
+// web.New の内部で api.New(st, cfg.apiToken, cfg.repo) する
+
+// after: main 側が api を組み立て、web には完成品を渡す
+var apiHandler http.Handler
+if apiEnabled {
+	apiHandler = api.New(apiDeps, envToken, repo, apiWorkspaceStore)
+}
+handler := web.New(webDeps, webWorkspaceStore, web.WithAPIHandler(apiHandler))
+```
+
 従来は `web.New` の内部で `api.New` が作られていた。そのため `web.Store` は HTML handler の必要に加えて、API handler の必要まで静的に満たす必要があった。`web.Store` が `api.Store` の上位セットになったのは偶然ではなく、所有権の置き方が生んだ必然だった。
 
 [PR #200](https://github.com/podhmo/go-classic-mpa-sample/pull/200) では `cmd/zatudan` が API handler を構築し、`web.WithAPIHandler` で完成済み `http.Handler` を渡す形にした。credential の判定も web package ではなく composition root が持つ。
