@@ -164,6 +164,63 @@ Skill と混同されやすいが、実行基盤やAPIそのものなので分�
 - 社内/機密: local-deep-research + local model + local collections。ただし SearXNG は public engine 扱いで `Private only` では使えない点に注意
 - hosted APIの見積もり: Geminiは公式推定がある。OpenAI/Perplexityは search call + model/reasoning/content token を分解しないと比較できない
 
+## Web検索/取得ツールの前提
+
+カットオフ後の知識を調べる場合、skill本文より先に次の4層を見る。どれか1つでも弱いと、オーケストレーションが優れていても結果は浅くなる。
+
+1. **発見（search）**: 新しいURLを見つける。時間窓・言語・ドメイン絞り込み・複数engineの有無が効く
+2. **取得（fetch）**: HTML/PDF/動画字幕などを本文として読み、保存する。要約済みテキストだけでは証拠にならない
+3. **検証（verification）**: quote・数値・日付・claimを保存済み本文やcanonical URLと照合する
+4. **browser escalation**: JS描画・動的UI・認証済み公開ページを必要時だけブラウザで読む。paywall/captcha回避とは分ける
+
+| 実装 | 前提となるsearch/fetch | 強い点 | 弱い点・注意 |
+|---|---|---|---|
+| robertnowell / SeanEllyJames / PsChina | ホストの `WebSearch`/`WebFetch` に明示依存 | skill自体は軽く、Claude Code系なら導入が楽 | 検索品質はホスト依存。`WebFetch` の短縮・要約をそのまま証拠にしやすい |
+| hoolulu/deep-research | ホスト内蔵searchを主 engine として検出。本文取得は Scrapling MCP 推奨、不可なら webfetch fallback。Python 3.10+、Scrapling、必要時Playwright | 中国語圏・国内源を意識した取得。Scraplingの標準/反検出/JSレンダリングを分ける | MCP登録と再起動が必要。反検出fetchは対象サイトの規約・robots・利用目的を確認して使う |
+| imozuru | 発見はホスト/検索役のsearch。保存は同梱 `fetch.py`/`ingest.py` | 原文を要約せず保存。PDF、YouTube字幕、Wayback、charset/OCR、SSRF検査、wall検出が強い | 汎用search backendは持たない。JS/bot wallは別途ブラウザ取得が必要 |
+| easy-websearch | Node 18+ または Python 3.9+。keylessの複数engine + optional keys。MCP/CLI/Agent Skill | 9つのkeyless engine、GitHub/arXiv/OpenAlex等のverticals、複数engine fusion、fetch、doctor、`--since`、evidence pack | 2026-12-13時点で非常に新しい。keyless scrape engineはrate limit/bot wallで揺れる。evidence packは一次資料検証ではない |
+| hyperresearch | Python 3.11+、`pip install hyperresearch`、network。default `builtin` はfetchのみでsearch無し。fetchは `crawl4ai` 推奨。search/fetch providerに exa/tavily/firecrawl/parallel/keenable/webrouter 等 | scholarly API、legal OA full text、vault、provider選択肢が広い。contact emailでOpenAlex/Crossref polite poolに入れる | 無設定では汎用web searchが弱い。crawl4ai + 何らかのsearch providerを入れて初めて本領。Codexでは workspace-write + network必須 |
+| Rigorous Research | Python 3.9+。22 scholarly indexesとliteral fetchは自前。汎用web/Google Scholarはホストのsearch/browser前提。optional Firecrawl/Playwright | 学術・多言語・legal full text・機械検査が強い。CNKI/KCI等のblockedを明示 | 汎用webニュース/ブログ発見はeasy-websearch等と組み合わせた方がよい。Google Scholarはブラウザ/手動寄り |
+| VanishingPoint | 自前gateway。documented/keyless API中心、optional keys。date-bounded access。`VP_CONTACT` でUnpaywall/SEC等を解放 | 学術・法・code sourceをT以前/以後で切る設計。source追加がplugin化されている | 一般web/news/blogの網羅探索は主目的ではない。keyless sourceはskipped/degradedになり得るがreceiptに残る |
+| VAFER research | `compatibility` に web search tool必須と明記。subagent/shell/Python/networkはoptionalだが品質に効く。Codexでは `codex --search` or live web_search | shell+networkがあるとpage snapshot/PDF取得と機械checkが動く | READMEが明言する通り、`WebFetch` は短縮/PDF不可なのでreceipt扱いしない。shell無しではmanual checkに落ちる |
+| D Research | browser-first。host browserまたはPlaywright/CDP優先、fetch/searchへfallback | 動的UI、公開data、browser captureの証拠化に強い | setupが重い。bot回避ではなくlawful public-data collectionの範囲で使う |
+| Gemini DemoLab deep-research | hostのresearch subagents/browser。subagent無しなら直列fallback | 手軽なmulti-agent分解。browserが必要なページを明示 | search/fetchの内部品質はホスト依存で再現性は低め |
+| GPT Researcher | 既定は OpenAI API + Tavily。retrieverはTavily/MCP等へ変更可能。Docker可 | アプリとして完成度が高く、retrieverを差し替えられる | search API keyが実質前提。JevなしでもBM25 fallbackあるが、web鮮度はretriever次第 |
+| local-deep-research | Ollama等のLLM endpoint + SearXNG推奨。Docker。Tavily/Serper/Brave等も選択可 | ローカル資料・local model・egress scopeを組み合わせられる | local modelでもSearXNG経由のqueryは外へ出る。`Private only`はbest-effort guard railでair gapではない |
+
+### 導入・運用の推奨
+
+まずは **easy-websearch を共通の発見層**として試すのがよい。keylessで始められ、`doctor` でengine健全性を見て、`--since 7d`/`--site`/言語指定を記録できる。ただし新しいプロジェクトなので、最初は既存skillを置き換えるのではなく、imozuru/Rigorous Research/VAFERなどの「検索役」として併用する。
+
+2026-12-14の軽いsmoke testでも、keyless engineの不安定さはすぐ出た。`MoonBit wasm-gc JavaScript backend` を `ddg,bing` に投げると、DuckDuckGoはHTTP 202のanti-bot challengeで0件、Bingは6件返った。また `https://www.moonbitlang.com/` のfetchは成功扱いでも本文129字だけで、JS-heavy pageの中身はほぼ取れなかった。つまり multi-engine failoverは有効だが、「searchで見つかること」と「fetchで本文が読めること」は別問題として測る必要がある。
+
+fetchは **WebFetch単体を証拠にしない**運用が重要。少なくとも最終レポートで効いている上位5〜10件は、生HTML/PDF/Markdown snapshotを保存し、引用文が保存済み本文にあるか機械照合する。VAFER・hyperresearch・Rigorous Research・imozuruはこの思想が強い。古典系skillを使う場合も、重要ページだけ `easy-websearch fetch` や `imozuru fetch.py` で取り直すと差が出やすい。
+
+browser escalationは必要だが、最初から常時使う必要はない。静的HTML/PDFは普通のfetchで取り、JS描画・検索UI・無限スクロールだけPlaywright/Chromeへ回す。login・captcha・paywallは「blocked」として記録し、回避しない。
+
+無料で効く設定:
+
+- OpenAlex/Crossref/Unpaywall/SEC系を使うskillでは contact email を設定する（`HYPERRESEARCH_CONTACT_EMAIL`, `RESEARCH_CONTACT_EMAIL`, `VP_CONTACT` など）。polite poolに入り、rate limitと利用規約の両面で有利
+- GitHubを多く読むなら `GITHUB_TOKEN` を用意する。anonymous rate limitを避けられる
+- 学術系では OpenAlex/Crossref/Semantic Scholar/arXiv/PubMed/Europe PMC を優先し、Google Scholarはbrowser補助に留める
+- 新規性が主題なら、汎用検索より先に GitHub code/repo search、公式docs、release notes、issue/PR、標準化団体、vendor changelogを狙う
+
+有料keyを入れるなら、最初に全部入れず1系統ずつ比較する。
+
+1. **Tavily or Exa**: agent向けsearch/extract。GPT Researcher/hyperresearchと相性がよい
+2. **Brave or Serper**: 汎用web検索の補強。Google/Bing系の Coverage を足す
+3. **Firecrawl or crawl4ai**: fetch/scrape/renderingの補強。searchより先に「本文取得が弱い」と分かった場合に入れる
+4. **SearXNG self-host**: 無料というより運用コストとの引き換え。engine制御・privacy・rate limitを自分で持ちたい場合
+
+検索時のテクニック:
+
+- クエリに必ず時間窓を入れる。`2026年6月以降`, `after:2026-09-01`, `--since 90d`, `created:>2026-09-01` のように、engineが無視する場合も結果の注記で確認する
+- 日本語/英語/発生源言語で別クエリを投げ、語彙を相互翻訳しない。例: `deep research` / `深度调研` / `investigación profunda` / `derin araştırma`
+- `site:github.com`, `path:.agents/skills`, `filename:SKILL.md`, `site:docs.*`, `site:developer.*` で一次資料へ寄せる
+- 同じ語を繰り返さず、1回ごとに「新しい語彙/人/媒体が出たか」を見る。出なければ停止する
+- `search snippets` をfactとして使わず、引用が必要なページはfetchで開く。fetch_errorのページは「読めていない」と明記する
+- 検索engineごとの結果・失敗・時刻を残す。複数engineで同じURLが出ても独立証拠とは限らないが、発見の再現性は上がる
+
 ## 制約・リスク
 
 - ** freshness は急速に劣化する**。OpenAI専用deep research終了（2026-07）、open_deep_research archived（2026-08）、Gemini/Claude内蔵強化、多数の新skillにより、2026年6月時点の比較は既に構造が古い。
