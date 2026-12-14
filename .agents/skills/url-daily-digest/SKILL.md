@@ -132,13 +132,9 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    downloads the existing artifact, merges its embedded digest state with the
    new batch, renders one combined HTML document, and replaces the artifact's
    content through `gh issue artifact edit`; it does not create a second
-   artifact for that date. Entries whose fetched final URLs canonicalize to
-   the same URL (scheme/host case, default port, empty path, and fragment
-   normalized) are merged into one entry even across reruns: the first entry
-   stays canonical, its summary is kept unless empty, and the other input
-   URLs are listed under it as duplicates. Write the summary for whichever
-   message you prefer; a non-empty duplicate summary is adopted when the
-   canonical entry has none.
+   artifact for that date. Entries are deduplicated by their canonical
+   final URL, so a shortened URL and its expansion appear as one entry
+   with the other inputs listed as duplicates.
 
    The HTML must remain self-contained: inline CSS only, no external scripts,
    fonts, images, or remote resources. Links to the source URLs are required.
