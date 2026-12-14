@@ -287,13 +287,14 @@ loadDeferred   通常 visit では省き、deferredProps metadata に載せる
 - `Live(value, listeners...)` / `Throttle(ms)`
 - `Rescue()` — callback prop の評価失敗を報告し、prop を省略する (deferred 以外にも使える)
 
-`Once` の期限は `For` と `Until` が相互排他で last-write-wins なので、これもsealed interfaceで表す。
+`Once` の期限は `For` と `Until` が相互排他で last-write-wins なので、sum typeで表す。本仕様では union 型を正確に書ける Rust enum を記法に使う (Go実装ではsealed interfaceやtagged structに落とす)。
 
-```go
-type Expiry interface{ isExpiry() }
-type NoExpiry       struct{}                  // 期限なし
-type TTLExpiry      struct{ TTL time.Duration } // For: 解決した現在時刻 + TTL
-type AbsoluteExpiry struct{ At time.Time }      // Until: 固定時刻
+```rust
+enum Expiry {
+    NoExpiry,                 // 期限なし
+    Ttl(Duration),            // For: 解決した現在時刻 + TTL
+    Absolute(SystemTime),     // Until: 固定時刻
+}
 ```
 
 `For`/`Until` を呼ぶたびに `*Prop` の expiry fieldを対応する variantで上書きする。`expiresAt` の計算は §7.4 の規則。
@@ -328,21 +329,21 @@ client は `reset` を `only` に連結して `X-Inertia-Partial-Data` に入れ
 
 ### 7.2 resolve algorithm
 
-1 path の解決結果は排他な4値なので、Goではsealed interface (非公開methodを持つinterface) で表す。
+1 path の解決結果は排他な4値なので、sum typeで表す。
 
-```go
-type Resolution interface{ isResolution() }
-type Resolved struct{ Value any }
-type Rescued  struct{ Err error }  // Rescue対象。Report済み、rescuedPropsへ載せて値は送らない
-type Skipped  struct{ Reason SkipReason }
-type Failed   struct{ Err error }  // Rescueなしの失敗。render全体を中止する
+```rust
+enum Resolution {
+    Resolved(Value),      // 値が解決できた
+    Rescued(Error),       // Rescue対象の失敗。Report済み、rescuedPropsへ載せて値は送らない
+    Skipped(SkipReason),  // 評価せず省略
+    Failed(Error),        // Rescueなしの失敗。render全体を中止する
+}
 
-type SkipReason int
-const (
-    SkipFiltered  SkipReason = iota // partial filterの対象外 (metadataも出さない)
-    SkipInitial                     // Optional/Deferのfull visit省略
-    SkipOnceFresh                   // clientがfreshなcache keyを報告済み
-)
+enum SkipReason {
+    Filtered,   // partial filterの対象外 (metadataも出さない)
+    Initial,    // Optional/Deferのfull visit省略
+    OnceFresh,  // clientがfreshなcache keyを報告済み
+}
 ```
 
 擬似コード:
@@ -409,7 +410,7 @@ resolveMap(map, prefix, parentResolved):
             result[key] = value
 ```
 
-`Resolved`/`Rescued`/`Skipped`/`Failed` は網羅的で、Go実装では `switch` に default を置かず全caseを列挙する。新しいcaseを足したときに型で漏れを検出できるようにするのが目的。`prop` の種別 (`Optional`/`Merge`/`Once`/`Live` など) は直交するフラグの組み合わせなので sum type ではなく `*Prop` structの flagsで持ち、sum typeにするのは path毎の帰結だけに限定する。
+`Resolution` は網羅的で、Rustなら `match` の exhaustive check、Go実装なら `switch` に default を置かず全caseを列挙することで、新しいcaseを足したときの漏れを型で検出する。`prop` の種別 (`Optional`/`Merge`/`Once`/`Live` など) は直交するフラグの組み合わせなので sum type ではなく `*Prop` structの flagsで持ち、sum typeにするのは path毎の帰結だけに限定する。
 
 `evaluate` は callable を呼んだ後、`PropProvider`/`ValueProvider` の変換も同じ段で適用する。ただし prop wrapper を返した場合の unwrapと初回省略判定の再適用は1段だけで、無限に wrapperを剥がさない。`resolveArray` は index `0..n-1` を昇順に辿り、各要素を `resolveMap` と同じ規則で `path + "." + index` に解決する。object と array が混ざってもよい。index は path segment になり、例えば `foos[0].bar` は `foos.0.bar` として partial filterと metadata keyに使う。nested arrayの中の `Optional`/`Defer` も通常の規則で初回省略・partial解決する。`parentResolved` の意味は重要。literal map/array の中は partial filter を再帰適用するが、func/provider が返した map/array は「親を要求したのでまとめて解決された値」として子要素を個別フィルタしない。初回 full visit での `Optional`/`Defer` 省略は parentResolved でも適用する。
 
@@ -548,23 +549,24 @@ props と flash の両方に適用し、page object では `preserveBigIntegers:
 
 PHP adapterの canonical な形は middlewareによる自動置換ではなく、applicationが `handleExceptionsUsing` 相当の hookに response/status/exceptionを渡し、その callbackが必要に応じて Inertia page・redirect・`nil` を返す形である。PHP では error pageに shared propsを自動で混ぜず、`.withSharedData()` 相当を opt-inした場合だけ共有する。Rust frameworkには `ErrorPage` による自動置換がある。本仕様は net/http middlewareで完結する Rust風の `ErrorPage` を採用するが、wire上の必須要件は「error responseでも Inertia pageなら元の error statusを保持し、JSON pageまたはroot HTMLとして返す」ことだけである。shared propsの有無・props shapeは framework機能であって protocol要件ではない。
 
-PHP の callback返り値は排他なunionなので、Goでもsealed interfaceで表す。
+PHP の callback返り値は排他なunionなので、sum typeで表す。
 
-```go
-type ExceptionOutcome interface{ isExceptionOutcome() }
-type RenderErrorPage struct{         // Inertia error pageに置き換える
-    Component string
-    Props     Props
-    Status    int                    // 通常は元responseのstatus
+```rust
+enum ExceptionOutcome {
+    RenderErrorPage {   // Inertia error pageに置き換える
+        component: ComponentName,
+        props: Props,
+        status: Status,  // 通常は元responseのstatus
+    },
+    Redirect {          // redirectに置き換える (login切れなど)
+        location: Url,
+        status: Status,
+    },
+    Passthrough,        // 元のresponseをそのまま返す (PHPのnil返しに相当)
 }
-type RedirectOutcome struct{         // redirectに置き換える (login切れなど)
-    Location string
-    Status   int
-}
-type Passthrough struct{}            // 元のresponseをそのまま返す (PHPのnil返しに相当)
 ```
 
-`Engine.ErrorPage` を設定するだけの自動置換は、`status >= 400` のすべての対象responseへ `RenderErrorPage{Component: ErrorPage, Status: 元status}` を返す default handlerと等価である。個別の error種別や statusで redirect・素通しを切り替えたい実装は、このoutcomeを返す `HandleException func(*http.Request, status int, err error) ExceptionOutcome` hookを公開してよい。`nil` を返すのではなく `Passthrough{}` を返す形にすると、「hookがerrorを返さなかった」のか「素通しを選んだ」のかが型で区別できる。
+`Engine.ErrorPage` を設定するだけの自動置換は、`status >= 400` のすべての対象responseへ `RenderErrorPage` を返す default handlerと等価である。個別の error種別や statusで redirect・素通しを切り替えたい実装は、このoutcomeを返す `HandleException func(*http.Request, status int, err error) ExceptionOutcome` hookを公開してよい。`nil` を返すのではなく `Passthrough` を返す形にすると、「hookがerrorを返さなかった」のか「素通しを選んだ」のかが型で区別できる。
 
 `ErrorPage` が設定されている場合、400 以上の response を component で描き直せる。返却 statusは元 responseの statusを保持する。props は
 
@@ -593,19 +595,23 @@ type ScrollMetadata struct {
 }
 type Scroller interface { ScrollMetadata() ScrollMetadata }
 type ScrollMetadataProvider func(value any) (ScrollMetadata, error)
+```
 
-// page tokenは page番号・cursor・なし の排他な3値なのでsealed interfaceで表す
-type PageToken interface{ isPageToken() }
-type IntPage    struct{ Number int }     // page-number pagination
-type CursorPage struct{ Cursor string }  // cursor pagination
-type NoPage     struct{}                 // wire上は null
+page tokenは page番号・cursor・なし の排他な3値なので sum typeで表す。
+
+```rust
+enum PageToken {
+    Int(u64),        // page-number pagination
+    Cursor(String),  // cursor pagination
+    NoPage,          // wire上は null
+}
 ```
 
 `PageToken` の JSON表現は variant毎に number/string/null で、wire format自体は PHP/Rustと同じ。token型を `any` で持たないことで、「`previousPage` が `0`」と「存在しない(null)」を区別できる。
 
 値は通常通り JSON encode し、items は default では `data` field に入っている前提。違う場合は `Wrapper("items")`。explicit providerは paginator自体を改修できない場合に使い、value解決後に1回だけ呼ぶ。metadata解決のために scroll valueを二重評価してはならない。providerの errorは prop resolution errorとして扱う。
 
-page-number pagination用の helperを作る場合、metadataは次で計算する。`previousPage` は `currentPage > 1` のとき `IntPage{min(currentPage-1, max(lastPage,1))}`、なければ `NoPage`。`nextPage` は `currentPage < lastPage` のとき `IntPage{currentPage+1}`、なければ `NoPage`。これにより lastを超えた空ページから戻るとき、中間の空ページを順に辿らず最終ページへ戻れる。これは Rust implementationの挙動で、PHP adapterは `currentPage-1` を clampしない。cursor paginationでは previous/next cursorをそのまま使い、`currentPage` がない initial pageは `1` にする。
+page-number pagination用の helperを作る場合、metadataは次で計算する。`previousPage` は `currentPage > 1` のとき `IntPage(min(currentPage-1, max(lastPage,1)))`、なければ `NoPage`。`nextPage` は `currentPage < lastPage` のとき `IntPage(currentPage+1)`、なければ `NoPage`。これにより lastを超えた空ページから戻るとき、中間の空ページを順に辿らず最終ページへ戻れる。これは Rust implementationの挙動で、PHP adapterは `currentPage-1` を clampしない。cursor paginationでは previous/next cursorをそのまま使い、`currentPage` がない initial pageは `1` にする。
 
 `Live` の wire format は channel name/type と event names、任意 throttle milliseconds。type は `public`・`private`・`presence`・`encrypted-private`。bare string channelは `public` とし、channel name には transport 固有の `private-` などの prefixを付けず、client transport が付ける。server は subscription 自体を行わない。websocket/broadcast 層は別コンポーネントで、net/http だけでは実装しない。ただし page object metadata までは正確に出せること。同じ channel type/name に同じ eventを複数回登録してはならず、listenerは channel毎にまとめる。1つの live propへ複数回 `live(...)` 相当を適用したとき、explicit channelはその declarationの eventsだけに適用し、後/前の declarationへ漏れない。eventを伴わない channel declarationは listenerを作らない。
 
