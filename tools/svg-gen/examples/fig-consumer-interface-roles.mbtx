@@ -1,0 +1,106 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Provider-shaped interfaces make every consumer carry the whole capability
+// matrix. Consumer-defined roles shade only the rows each consumer uses.
+// The exact row grouping is schematic; the visual point is coverage shape.
+
+fn main {
+  let c = @svg.Canvas()
+  c.text(20.0, 18.0, "contract coverage before / after", size=12.0, opacity=Some(0.7))
+
+  let rows = [
+    "auth",
+    "workspace admin",
+    "issues",
+    "issue comments",
+    "labels",
+    "discussions",
+    "threads",
+    "pull requests",
+    "remote PR verbs",
+  ]
+  let row_h = 24.0
+  let cell_w = 38.0
+  let cell_h = 20.0
+  let x0 = 150.0
+  let y0 = 70.0
+
+  for i, row in rows {
+    c.text(x0 - 10.0, y0 + i.to_double() * row_h + cell_h / 2.0, row, anchor=@svg.End, central=true, size=9.5, opacity=Some(0.78))
+  }
+
+  let draw_matrix = fn(
+    x : Double,
+    title : String,
+    cols : Array[String],
+    included : (Int, Int) -> Bool,
+    width_scale : Double,
+  ) -> @svg.Shape {
+    c.text(x + cols.length().to_double() * cell_w * width_scale / 2.0, y0 - 34.0, title, anchor=@svg.Middle, size=10.5, underline=@svg.Yes)
+    for j, col in cols {
+      let cx = x + j.to_double() * cell_w * width_scale + cell_w * width_scale / 2.0
+      for k, line in col.split("\n") {
+        c.text(cx, y0 - 21.0 + k.to_double() * 9.5, line.to_owned(), anchor=@svg.Middle, size=8.4)
+      }
+      for i, _row in rows {
+        let yes = included(i, j)
+        ignore(c.rect(
+          x + j.to_double() * cell_w * width_scale,
+          y0 + i.to_double() * row_h,
+          cell_w * width_scale - 3.0,
+          cell_h,
+          rx=4.0,
+          color=c.color(j % 6),
+          fill=c.color(j % 6),
+          fill_opacity=Some(if yes { 0.32 } else { 0.035 }),
+          opacity=Some(if yes { 0.95 } else { 0.20 }),
+          width=(if yes { 1.2 } else { 0.8 }),
+        ))
+      }
+    }
+    let w = cols.length().to_double() * cell_w * width_scale
+    let h = rows.length().to_double() * row_h
+    @svg.Shape::{ x, y: y0, w, h }
+  }
+
+  let before = draw_matrix(
+    x0,
+    "before: provider-shaped unions",
+    ["api.Store", "web.Store", "cli.backend"],
+    fn(_i, _j) { true },
+    1.55,
+  )
+  c.text(x0 + 10.0, y0 + rows.length().to_double() * row_h + 18.0, "every consumer type carries every row", size=9.5, opacity=Some(0.65))
+
+  let ax = before.x + before.w + 74.0
+  let after = draw_matrix(
+    ax,
+    "after: consumer roles",
+    ["API\nglobal", "API\nscoped", "HTML\nglobal", "HTML\nscoped", "CLI\nroles", "remote\nPR"],
+    fn(i, j) {
+      if j == 0 {
+        i == 0 || i == 1 || i == 7
+      } else if j == 1 {
+        i >= 2 && i <= 6
+      } else if j == 2 {
+        i == 0 || i == 1 || i == 7
+      } else if j == 3 {
+        i >= 2 && i <= 6
+      } else if j == 4 {
+        i >= 1 && i <= 7
+      } else {
+        i == 8
+      }
+    },
+    1.55,
+  )
+  c.text(ax + 4.0, y0 + rows.length().to_double() * row_h + 18.0, "small contracts; the composition root may reuse one implementation", size=9.5, opacity=Some(0.65))
+
+  if !(before.x + before.w + 40.0 <= after.x) {
+    abort("before and after panels must not overlap")
+  }
+  c.text(20.0, y0 + rows.length().to_double() * row_h + 42.0, "schematic — shaded cells mean capability families included in the contract, not exact method counts", size=9.5, opacity=Some(0.6))
+  println(c.render(label=Some("beforeではapi.Store/web.Store/cli.backendが全capabilityを抱え、afterではglobal/scoped/CLI/remote PRのroleごとに必要なcapabilityだけを持つ模式図")))
+}

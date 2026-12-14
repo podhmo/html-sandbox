@@ -2,6 +2,7 @@
 title: declscopeは「正解の構造」ではなく所有権の写像だった — zatudanに適用して見えたこと
 description: mpyw/declscope v0.26.0 を go-classic-mpa-sample (zatudan) に適用した記録。flat package の file/namespace 所有権 lint として何を検出し、route registration・shared infrastructure・exportedness・story build がどう変わったか、盲信すると壊れる部分、全警告を package split まで拡張した場合の構造を整理する。
 prev: ../2026-12-13-laravel-go-inertia-prototype.md
+next: ../2026-12-14-consumer-defined-interfaces.md
 ---
 
 # declscopeは「正解の構造」ではなく所有権の写像だった
