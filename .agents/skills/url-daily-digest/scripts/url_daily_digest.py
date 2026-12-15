@@ -883,6 +883,10 @@ def render_followup_block(item: dict[str, Any]) -> str:
 
     parts = ['<section class="followup">']
     parts.append(f'<div class="meta">{html.escape(kind_label)}: <a href="{html.escape(str(url), quote=True)}">{html.escape(title)}</a></div>')
+    if item.get("error"):
+        parts.append(f'<p class="error">queue message error: {html.escape(str(item["error"]))}</p>')
+    elif fetch.get("error"):
+        parts.append(f'<p class="error">fetch error: {html.escape(str(fetch["error"]))}</p>')
     if lead:
         parts.append(f'<p class="followup-lead">{html.escape(kind_label)}からの追記: {html.escape(lead)}</p>')
     detail_parts = []
