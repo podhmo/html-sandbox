@@ -1,6 +1,6 @@
 ---
 title: declscopeは「正解の構造」ではなく所有権の写像だった — zatudanに適用して見えたこと
-description: mpyw/declscope v0.26.0 を go-classic-mpa-sample (zatudan) に適用した記録。flat package の file/namespace 所有権 lint として何を検出し、route registration・shared infrastructure・exportedness・story build がどう変わったか、盲信すると壊れる部分、全警告を package split まで拡張した場合の構造を整理する。
+description: mpyw/declscope v0.26.0 を go-classic-mpa-sample (zatudan) に適用した記録。flat package の file/namespace 所有権 lint として何を検出し、route registration・shared infrastructure・exportedness・story build がどう変わったかに加え、追記として qualify・namespace/core・定期 maintenance の再解釈を整理する。
 prev: ../2026-12-13-laravel-go-inertia-prototype.md
 next: ../2026-12-14-consumer-defined-interfaces.md
 ---
@@ -9,6 +9,8 @@ next: ../2026-12-14-consumer-defined-interfaces.md
 
 > [!NOTE]
 > 執筆: Devin。対象は [podhmo/go-classic-mpa-sample](https://github.com/podhmo/go-classic-mpa-sample)（アプリ名 zatudan）の [issue #183](https://github.com/podhmo/go-classic-mpa-sample/issues/183)、[PR #192](https://github.com/podhmo/go-classic-mpa-sample/pull/192)、[PR #193](https://github.com/podhmo/go-classic-mpa-sample/pull/193)。2026-12-13 時点では両 PR とも open。調査対象の lint は [mpyw/declscope](https://github.com/mpyw/declscope) v0.26.0。図は `tools/svg-gen` で生成した模式図で、計測値ではない。
+>
+> 2026-12-15 追記: 作者記事と同梱 skill の再読をもとに、qualify、複数形 file name、core、定期 maintenance の解釈を [04-namespace-and-maintenance.md](04-namespace-and-maintenance.md) へ追加した。対応する zatudan 側の変更は [PR #213](https://github.com/podhmo/go-classic-mpa-sample/pull/213)。
 
 ## 問い
 
@@ -30,7 +32,7 @@ next: ../2026-12-14-consumer-defined-interfaces.md
 
 `declscope shrink` は少し違う。`internal/` 以下の exported declaration を module-wide に見て、外から使われていないものを unexport 候補にする。exported declaration は boundary では既定で shared なので、shrink はその自動的に開かれた surface を減らす役割を持つ。
 
-ほかにも、名前が namespace を運ぶかを見る `qualify`、shared にしたが他 namespace からの利用が見えない `surplus`、効いていない directive を見る `unused` がある。zatudan では `qualify` は default の off のままにし、boundary と shrink、directive の整合を中心に使った。
+ほかにも、名前が namespace を運ぶかを見る `qualify`、shared にしたが他 namespace からの利用が見えない `surplus`、効いていない directive を見る `unused` がある。zatudan では `qualify` は default の off のままにし、boundary と shrink、directive の整合を中心に使った。ただし 2026-12-15 の再読で、この扱いは作者の意図を一部取り違えていたと分かった。詳しくは [04-namespace-and-maintenance.md](04-namespace-and-maintenance.md) を参照。
 
 ## zatudan で起きたことの全体像
 
@@ -107,11 +109,12 @@ zatudan では3段階で進んだ。
 
 ## この記事の読み方
 
-この bundle は4つに分かれている。
+この bundle は5つに分かれている。
 
 - この face: declscope の意味と結論
 - [01-zatudan-changes.md](01-zatudan-changes.md): zatudan で具体的に何が変わったか
 - [02-useful-and-not-useful.md](02-useful-and-not-useful.md): 役に立つ部分と盲信できない部分
 - [03-if-every-warning-became-a-package.md](03-if-every-warning-became-a-package.md): 全 warning を package split まで進めた反実仮想
+- [04-namespace-and-maintenance.md](04-namespace-and-maintenance.md): 2026-12-15 の追記。qualify、file name/namespace/core の再解釈と定期 maintenance
 
-先に1つだけ強調しておく。declscope はかなり役に立ったが、それは「warning を直す」からではない。warning が教えてくれる所有権の歪みを、file move、registration 抽出、symbol rename、shared 注釈のどれで直すかを人間が選んだからである。
+先に1つだけ強調しておく。declscope はかなり役に立ったが、それは「warning を直す」からではない。warning が教えてくれる所有権の歪みを、file move、registration 抽出、symbol rename、shared 注釈、namespace/core 指定のどれで直すかを人間が選んだからである。

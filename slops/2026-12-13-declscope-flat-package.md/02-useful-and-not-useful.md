@@ -59,4 +59,4 @@ test 込みの解析である。最初は noise に見えたが、test は本当
 
 件数そのものである。385 件や 438 件は初見のインパクトにはなるが、作業の単位にはならなかった。registration 1か所で数十件消える。逆に残り1件が reflection のような重要な例外を示すこともある。
 
-また、file 名から機械的に namespace を決める以上、命名が悪いと warning が増える。しかし warning の意味は「名前を直せ」だけではない。file の位置、型の所有者、test の対象、shared infrastructure のどれが間違っているかは人間が読む必要がある。
+また、明示的な `//declscope:namespace` や `//declscope:core` がない限り、file 名から機械的に namespace が決まる。命名が悪いと warning は増えるが、その意味は「名前を直せ」だけではない。file の位置、型の所有者、test の対象、shared infrastructure、namespace/core 指定のどれが間違っているかは人間が読む必要がある。この点は [04-namespace-and-maintenance.md](04-namespace-and-maintenance.md) で追加検証した。
