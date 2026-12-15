@@ -160,3 +160,9 @@
   そのまま置くのでブラウザーで別のパスとして解釈されて 404 になる。
   `<a href>` の時点で同じ問題なので svg 固有ではない。パーセントエンコードで
   作る URL と、Go/MoonBit 両方のルーティングでのデコード側の一致も要確認。
+
+- [ ] **X投稿のURL・引用ポストを原典たどりへ統合する**: Xの投稿本文に載ったURLや
+  引用ポストは、現在のHTMLリンク抽出だけでは構造化して取れない。`url-daily-digest`
+  のfollow-up候補として、X固有のURL展開と引用元解決をどこまで入れるかを決める
+  （[設計メモ](docs/sketch/ja/url-daily-digest-origin-resolution.md)、
+  [PR #241](https://github.com/podhmo/html-sandbox/pull/241)）。
