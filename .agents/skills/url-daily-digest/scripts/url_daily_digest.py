@@ -777,24 +777,12 @@ def resolve_followup_graph(items: list[dict[str, Any]]) -> tuple[list[dict[str, 
             parent_by_child.pop(child_key, None)
 
     children_by_parent: dict[str, list[dict[str, Any]]] = {}
-    child_positions: dict[tuple[str, str], int] = {}
     roots: list[dict[str, Any]] = []
     for item in items:
         key = state_key(item)
         parent_key = parent_by_child.get(key)
         if parent_key and parent_key in item_by_key:
-            children = children_by_parent.setdefault(parent_key, [])
-            child_url_key = dedupe_key(item)
-            position_key = (parent_key, child_url_key)
-            if child_url_key and position_key in child_positions:
-                position = child_positions[position_key]
-                existing = children[position]
-                if (not has_summary(existing) and has_summary(item)) or (not (existing.get("fetch") or {}).get("ok") and (item.get("fetch") or {}).get("ok")):
-                    children[position] = item
-                continue
-            if child_url_key:
-                child_positions[position_key] = len(children)
-            children.append(item)
+            children_by_parent.setdefault(parent_key, []).append(item)
         else:
             roots.append(item)
     for children in children_by_parent.values():
@@ -821,7 +809,30 @@ def resolve_digest_entries(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
             node["followups"] = child_nodes
         return node
 
-    return [build_node(item, set()) for item in roots]
+    def merge_sibling_nodes(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        merged: list[dict[str, Any]] = []
+        positions: dict[str, int] = {}
+        for node in nodes:
+            key = dedupe_key(node)
+            if key and key in positions:
+                canonical = merged[positions[key]]
+                if not has_summary(canonical) and has_summary(node):
+                    canonical["summary"] = node.get("summary")
+                if not (canonical.get("fetch") or {}).get("ok") and (node.get("fetch") or {}).get("ok"):
+                    canonical["fetch"] = node.get("fetch")
+                combined_followups = list(canonical.get("followups") or []) + list(node.get("followups") or [])
+                if combined_followups:
+                    canonical["followups"] = combined_followups
+                continue
+            if key:
+                positions[key] = len(merged)
+            merged.append(node)
+        for node in merged:
+            if node.get("followups"):
+                node["followups"] = merge_sibling_nodes(node["followups"])
+        return merged
+
+    return merge_sibling_nodes([build_node(item, set()) for item in roots])
 
 
 def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
