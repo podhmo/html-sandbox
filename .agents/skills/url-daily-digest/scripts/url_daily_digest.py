@@ -695,6 +695,14 @@ def dedupe_merge_key(item: dict[str, Any]) -> str:
     return f"{key}#followup:{parent_key}"
 
 
+def merge_note_text(existing: Any, incoming: Any) -> Any:
+    if not existing:
+        return incoming
+    if not incoming or incoming == existing:
+        return existing
+    return f"{existing}\n{incoming}"
+
+
 def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     merged: list[dict[str, Any]] = []
     positions: dict[str, int] = {}
@@ -704,8 +712,7 @@ def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
             canonical = merged[positions[key]]
             if not has_summary(canonical) and has_summary(item):
                 canonical["summary"] = item.get("summary")
-            if not canonical.get("note") and item.get("note"):
-                canonical["note"] = item.get("note")
+            canonical["note"] = merge_note_text(canonical.get("note"), item.get("note"))
             continue
         if key:
             positions[key] = len(merged)
@@ -818,6 +825,7 @@ def resolve_digest_entries(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 canonical = merged[positions[key]]
                 if not has_summary(canonical) and has_summary(node):
                     canonical["summary"] = node.get("summary")
+                canonical["note"] = merge_note_text(canonical.get("note"), node.get("note"))
                 if not (canonical.get("fetch") or {}).get("ok") and (node.get("fetch") or {}).get("ok"):
                     canonical["fetch"] = node.get("fetch")
                 combined_followups = list(canonical.get("followups") or []) + list(node.get("followups") or [])
@@ -946,7 +954,7 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 article { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 18px 0; }
 .summary { white-space: pre-wrap; }
 ul.points { padding-left: 1.3rem; }
-.note { border-left: 3px solid var(--accent); padding-left: 10px; color: var(--muted); }
+.note { border-left: 3px solid var(--accent); padding-left: 10px; color: var(--muted); white-space: pre-wrap; }
 .prompt { margin-top: 12px; }
 .prompt summary { color: var(--muted); cursor: pointer; }
 .prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 12px; border-radius: 8px; }
