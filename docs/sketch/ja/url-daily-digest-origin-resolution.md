@@ -49,6 +49,8 @@
 | DeepSeek公式X投稿 | `primary` | 公式発表。Hugging Face等は関連成果物 |
 | posi_posiのX投稿 | `analysis` または `social` | 明示された原典がなければ追いかけない |
 
+この表は初回のenum候補であり、正本はskillのrunbookに置く。digest内ではskillへ書かれたenumの範囲だけを使い、LLMがenum外のlabelを勝手に増やさない。enum外のlabelを付けたくなった場合は、digestにはenum内の値だけを残し、追加したかったlabelをrunの最終メッセージで報告する。labelはMECEにしなくてよい。1つのentryに複数のlabelが成立するなら、structured fieldは単数ではなく `source_roles` の配列として持つ。
+
 ## 主案: 新規event + run内2周目 + reducer merge
 
 主案は、原典URLを新しいqueue eventとしてenqueueし、HTMLを作るreducer側で親entryへの追記としてmergeする形である。
@@ -77,7 +79,7 @@ flowchart LR
 2. batch内の本文とリンク候補を見て、分類と原典候補を決める
 3. `reporting` で高確度の原典候補があるものだけ、follow-up eventをenqueueする
 4. follow-up eventのenqueueに成功したことを確認する
-5. follow-up eventをenqueueしたあと、数秒から十数秒待ってpass 2をpullする。取れればfetchし、子entry用のsummaryも作る
+5. enqueueした結果、新しいfetchが必要なfollow-up eventがインメモリに残っている場合だけ、数秒から十数秒待ってpass 2をpullする。`source_roles` の値ではなくpending eventの有無で判定する。取れればfetchし、子entry用のsummaryも作る
 6. reducerが親entryと子entryをmergeし、同日HTML artifactを更新する
 7. upload成功後に、処理済みの親messageと子messageをackする
 
@@ -124,7 +126,7 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
 - `cited_source`: 記事中の引用元
 - `correction_or_update`: 訂正・続報
 
-ただし分類を増やしすぎるとreducerと表示の双方が複雑になる。最初は `primary_source` に寄せ、表示側は `source_role` で補うほうがよい。
+ただし分類を増やしすぎるとreducerと表示の双方が複雑になる。最初は `primary_source` に寄せ、表示側は `source_roles` で補うほうがよい。
 
 ## reducerのmerge規則
 
@@ -155,7 +157,7 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
 
 おすすめはB+C+Eの混合である。
 
-- すべてのentryに `一次情報` / `紹介記事` / `レビュー` / `分析` などのlabelを付ける
+- 各entryにskill enumの範囲でlabelを付ける。複数成立するなら無理に1つへ絞らず併記する
 - `reporting` で原典が解決できたら、meta行に原典リンクを出す
 - 原典summaryがある場合は、親entry内に短い `原典からの追記` を2〜3点表示する
 - 長い背景やimozuru promptは、現行どおり `<details>` 側へ寄せる
@@ -211,7 +213,7 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
       "title": "...",
       "summary": "...",
       "key_points": ["..."],
-      "source_role": "reporting",
+      "source_roles": ["reporting"],
       "followup_requests": [
         {
           "url": "https://support.google.com/sites/answer/...",
@@ -241,17 +243,16 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
 設計を実装へ落とす場合の差分は次のとおり。
 
 1. HTML extractorが `<a href>` を本文テキストと一緒に収集し、batch JSONへリンク候補を残す
-2. `summaries.json` schemaに `source_role` と `followup_requests` を追加する
+2. `summaries.json` schemaに `source_roles` と `followup_requests` を追加する
 3. `enqueue-followups` 相当のsubcommandを追加し、structuredなfollow-up requestから新規eventをQueueへ入れる
 4. pass 2用にbatchを分ける。`batch-depth0.json`、`batch-depth1.json` のようにrun directoryへ残す
 5. reducerが `digest_followup` を解釈し、子entryを親へmergeする
 6. rendererがlabel、原典リンク、`原典からの追記` を表示する。未解決状態はHTMLへ出さない
 7. merge後のitem countを、raw message数とrendered entry数を分けて表示する。子が親へ畳まれると現在の `len(items)` は読み手の感覚とずれ得る
-8. skillのrunbookに、run内2周目の手順と失敗時のack規則を追加する
+8. skillのrunbookに、label enum、enum外labelを最終メッセージで報告する規則、run内2周目の手順、失敗時のack規則を追加する
 
 ## 未決事項
 
-- `source_role` の語彙をどこまで固定するか。最初は `primary` / `reporting` / `review` / `analysis` / `social` / `unknown` で十分そうだが、表示labelは日本語に寄せたい
 - 原典summaryを親summaryへ統合して書き直すか、子summaryを追記としてそのまま表示するか。最初は追記表示が安全だが、文章の重複は増える
 - 同日artifactを跨ぐrelationを扱うか。親が前日、子が翌日になった場合、同日mergeだけでは結び付かない
 - canonical URLの正規化をどこまで強めるか。Xのtracking queryなどは現行dedupeでも課題があるが、原典解決とは別問題として扱うほうがよさそう
@@ -261,4 +262,4 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
 
 新規eventとして原典URLをenqueueし、reducerがrelation metadataを見て親entryへ追記する形が一番自然である。run内2周目は同じrunでdigestを完成させるための最適化として入れ、正しさは「enqueueが成功していること」と「reducerが非同期待ち合わせできること」に置く。Cloudflare Queueのretryをworkflow状態として使わない。
 
-体験としては、labelだけで終わらせず、`reporting` では原典リンクと短い追記を親記事内へ出す。一方、`review` や `analysis` は記事そのものが一次体験なので、同じ扱いで原典へ置き換えない。この区別が、digestを単なるリンク集ではなく下読み資料にする上で重要である。
+体験としては、labelだけで終わらせず、`reporting` では原典リンクと短い追記を親記事内へ出す。labelのenumはskill側を正本とし、MECEにせず複数labelを許す。enum外のlabelはdigestへ勝手に入れず、runの最終メッセージで候補として報告する。一方、`review` や `analysis` は記事そのものが一次体験なので、同じ扱いで原典へ置き換えない。この区別が、digestを単なるリンク集ではなく下読み資料にする上で重要である。
