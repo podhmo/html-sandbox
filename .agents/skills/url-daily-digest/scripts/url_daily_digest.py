@@ -1257,6 +1257,8 @@ def followup_requests_succeeded(item: dict[str, Any], summary: dict[str, Any], f
     requests = followup_requests_for(summary)
     if not requests:
         return True
+    if followup_results.get("dry_run"):
+        return False
     parent_key = state_key(item)
     results = followup_results.get("results") or []
     for request in requests:
