@@ -690,7 +690,8 @@ def dedupe_merge_key(item: dict[str, Any]) -> str:
     if not key or not meta:
         return key
     parent_url_key = canonical_url(str(meta.get("parent_canonical_url") or meta.get("parent_url") or ""))
-    parent_key = parent_url_key or str(meta.get("parent_event_id") or "")
+    parent_event_key = str(meta.get("parent_event_id") or "")
+    parent_key = parent_event_key if followup_depth(meta) > 1 else (parent_url_key or parent_event_key)
     return f"{key}#followup:{parent_key}"
 
 
