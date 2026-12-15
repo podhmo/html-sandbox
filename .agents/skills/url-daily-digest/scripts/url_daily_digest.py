@@ -703,11 +703,10 @@ def merge_note_text(existing: Any, incoming: Any) -> Any:
     existing_text = str(existing)
     incoming_text = str(incoming)
     lines = existing_text.splitlines() or [existing_text]
-    seen = set(lines)
+    existing_lines = set(lines)
     for line in incoming_text.splitlines() or [incoming_text]:
-        if line not in seen:
+        if line not in existing_lines:
             lines.append(line)
-            seen.add(line)
     return "\n".join(lines)
 
 
