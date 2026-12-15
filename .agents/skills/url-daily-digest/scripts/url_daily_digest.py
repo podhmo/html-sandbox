@@ -777,12 +777,24 @@ def resolve_followup_graph(items: list[dict[str, Any]]) -> tuple[list[dict[str, 
             parent_by_child.pop(child_key, None)
 
     children_by_parent: dict[str, list[dict[str, Any]]] = {}
+    child_positions: dict[tuple[str, str], int] = {}
     roots: list[dict[str, Any]] = []
     for item in items:
         key = state_key(item)
         parent_key = parent_by_child.get(key)
         if parent_key and parent_key in item_by_key:
-            children_by_parent.setdefault(parent_key, []).append(item)
+            children = children_by_parent.setdefault(parent_key, [])
+            child_url_key = dedupe_key(item)
+            position_key = (parent_key, child_url_key)
+            if child_url_key and position_key in child_positions:
+                position = child_positions[position_key]
+                existing = children[position]
+                if (not has_summary(existing) and has_summary(item)) or (not (existing.get("fetch") or {}).get("ok") and (item.get("fetch") or {}).get("ok")):
+                    children[position] = item
+                continue
+            if child_url_key:
+                child_positions[position_key] = len(children)
+            children.append(item)
         else:
             roots.append(item)
     for children in children_by_parent.values():
