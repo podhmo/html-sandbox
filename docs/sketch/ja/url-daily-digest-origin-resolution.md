@@ -160,7 +160,7 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
 - 各entryにskill enumの範囲でlabelを付ける。複数成立するなら無理に1つへ絞らず併記する
 - `reporting` で原典が解決できたら、meta行に原典リンクを出す
 - 原典summaryがある場合は、親entry内に短い `原典からの追記` を2〜3点表示する
-- 長い背景やimozuru promptは、現行どおり `<details>` 側へ寄せる
+- 長い背景やimozuru promptは、現行どおり `<details>` 側へ寄せる。prompt本文は書き換えず、解決済みの原典URLを補足情報として同じ `<details>` 内へ表示する
 - `review` や `analysis` では、公式サイトを原典として追記せず、`関連一次情報` 程度に弱く表示する
 
 表示例:
