@@ -862,6 +862,10 @@ def merge_states(existing: dict[str, Any], new: dict[str, Any]) -> dict[str, Any
         item = compact_digest_item(item)
         key = state_key(item)
         if key in positions:
+            previous = merged_items[positions[key]]
+            item["note"] = merge_note_text(previous.get("note"), item.get("note"))
+            if not has_summary(item) and has_summary(previous):
+                item["summary"] = previous.get("summary")
             merged_items[positions[key]] = item
         else:
             positions[key] = len(merged_items)
