@@ -79,11 +79,11 @@ flowchart LR
 2. batch内の本文とリンク候補を見て、分類と原典候補を決める
 3. `reporting` で高確度の原典候補があるものだけ、follow-up eventをenqueueする
 4. follow-up eventのenqueueに成功したことを確認する
-5. enqueueした結果、新しいfetchが必要なfollow-up eventがインメモリに残っている場合だけ、数秒から十数秒待ってpass 2をpullする。`source_roles` の値ではなくpending eventの有無で判定する。取れればfetchし、子entry用のsummaryも作る
+5. enqueueした結果、新しいfetchが必要なfollow-up eventがインメモリに残っている場合だけpass 2をpullする。`source_roles` の値ではなくpending eventの有無で判定する。初期実装ではqueue delivery遅延を吸収するため数秒から十数秒待ってもよいが、このwaitは体験上の補助であって正しさの条件ではない。取れればfetchし、子entry用のsummaryも作る
 6. reducerが親entryと子entryをmergeし、同日HTML artifactを更新する
 7. upload成功後に、処理済みの親messageと子messageをackする
 
-pass 2で子messageがまだ取れない場合は、親entryを通常どおりpublishし、子messageは次回runに任せる。親messageを再配送させる必要はない。原典eventはすでにQueueへ入っている。digest出力を急ぐ必要はないので、pass 2前のwaitはqueueのdelivery遅延を吸収するための意図的なものでよい。
+pass 2で子messageがまだ取れない場合は、親entryを通常どおりpublishし、子messageは次回runに任せる。親messageを再配送させる必要はない。原典eventはすでにQueueへ入っている。固定waitは初期の小さい実装でqueue delivery遅延を適当に吸収するためのものにすぎない。imozuruやフルブラウザ取得などでfetch側の処理時間が増えれば、queueのdelivery遅延は誤差に近づくので、wait時間を厳密化する方向へは設計しない。
 
 ## follow-up eventのmetadata
 
@@ -256,7 +256,7 @@ pass 2で子messageがまだ取れない場合は、親entryを通常どおりpu
 - 原典summaryを親summaryへ統合して書き直すか、子summaryを追記としてそのまま表示するか。最初は追記表示が安全だが、文章の重複は増える
 - 同日artifactを跨ぐrelationを扱うか。親が前日、子が翌日になった場合、同日mergeだけでは結び付かない
 - canonical URLの正規化をどこまで強めるか。Xのtracking queryなどは現行dedupeでも課題があるが、原典解決とは別問題として扱うほうがよさそう
-- pass 2前にどれだけ待つか。最初は10秒前後の固定wait + 1回pullでよさそうだが、queueの実測delayを見て調整したい
+- pass 2前の固定waitを初期実装へ残すか。残すなら10秒前後 + 1回pull程度でよいが、機能増加後はfetch処理時間のほうが支配的になり、wait自体を外せる可能性が高い
 
 ## 結論
 
