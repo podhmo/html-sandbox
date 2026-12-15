@@ -154,8 +154,8 @@ class PageExtractor(HTMLParser):
         links: list[dict[str, str]] = []
         seen: set[str] = set()
         for candidate in self.link_candidates:
-            absolute = urllib.parse.urljoin(base_url, candidate.get("href") or "")
             try:
+                absolute = urllib.parse.urljoin(base_url, candidate.get("href") or "")
                 parsed = urllib.parse.urlsplit(absolute)
             except ValueError:
                 continue
