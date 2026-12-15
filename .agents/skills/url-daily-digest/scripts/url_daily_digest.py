@@ -921,7 +921,12 @@ def render_imozuru_prompt_details(summary: dict[str, Any], item: dict[str, Any])
             kind = "原典" if str(meta.get("kind") or "primary_source") == "primary_source" else "関連一次情報"
             url = fetch.get("final_url") or followup.get("input_url") or ""
             if url:
-                context_items.append(f"<li>{html.escape(kind)}URL: {link_or_text(url)}</li>")
+                fetch_note = ""
+                if not fetch.get("ok"):
+                    status = fetch.get("status")
+                    detail = f"HTTP {status}" if status else str(fetch.get("error") or "fetch failed")
+                    fetch_note = f' <span class="meta">(取得失敗: {html.escape(detail)})</span>'
+                context_items.append(f"<li>{html.escape(kind)}URL: {link_or_text(url)}{fetch_note}</li>")
         if context_items:
             parts.append('<div class="prompt-context">補足情報:<ul>' + ''.join(context_items) + '</ul></div>')
     parts.append(f'<pre>{html.escape(str(prompt))}</pre></details>')
