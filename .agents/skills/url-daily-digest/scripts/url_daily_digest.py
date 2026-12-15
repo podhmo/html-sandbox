@@ -684,11 +684,23 @@ def has_summary(item: dict[str, Any]) -> bool:
     return bool(summary.get("title") or summary.get("summary"))
 
 
+def dedupe_merge_key(item: dict[str, Any]) -> str:
+    key = dedupe_key(item)
+    meta = followup_meta(item)
+    if not key or not meta:
+        return key
+    parent_key = str(
+        meta.get("parent_event_id")
+        or canonical_url(str(meta.get("parent_canonical_url") or meta.get("parent_url") or ""))
+    )
+    return f"{key}#followup:{parent_key}"
+
+
 def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     merged: list[dict[str, Any]] = []
     positions: dict[str, int] = {}
     for item in items:
-        key = dedupe_key(item)
+        key = dedupe_merge_key(item)
         if key and key in positions:
             canonical = merged[positions[key]]
             if not has_summary(canonical) and has_summary(item):
