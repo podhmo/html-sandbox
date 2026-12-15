@@ -698,9 +698,17 @@ def dedupe_merge_key(item: dict[str, Any]) -> str:
 def merge_note_text(existing: Any, incoming: Any) -> Any:
     if not existing:
         return incoming
-    if not incoming or incoming == existing:
+    if not incoming:
         return existing
-    return f"{existing}\n{incoming}"
+    existing_text = str(existing)
+    incoming_text = str(incoming)
+    lines = existing_text.splitlines() or [existing_text]
+    seen = set(lines)
+    for line in incoming_text.splitlines() or [incoming_text]:
+        if line not in seen:
+            lines.append(line)
+            seen.add(line)
+    return "\n".join(lines)
 
 
 def dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
