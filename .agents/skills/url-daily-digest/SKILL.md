@@ -62,16 +62,17 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py pull \
      --queue-name url-events \
      --batch-size 20 \
-     --out /tmp/url-daily-digest/YYYY-MM-DD/batch.json
+     --out /tmp/url-daily-digest/YYYY-MM-DD/batch-depth0.json
    ```
 
    The script fetches each valid `url.research.requested` URL and stores the
    status, final URL, title, meta description, and extracted leading text in
-   the batch JSON. Invalid or unfetchable entries stay in the batch so the
-   digest can represent them.
+   the batch JSON. It also stores up to 100 absolute HTTP(S) link candidates
+   with anchor text for origin resolution. Invalid or unfetchable entries stay
+   in the batch so the digest can represent them.
 
 3. Read the batch JSON and write
-   `/tmp/url-daily-digest/YYYY-MM-DD/summaries.json` in this shape:
+   `/tmp/url-daily-digest/YYYY-MM-DD/summaries-depth0.json` in this shape:
 
    ```json
    {
@@ -80,6 +81,14 @@ explicitly. Do not replace the system gh or write the binary into the repo.
          "title": "short Japanese title",
          "summary": "Japanese prereading summary",
          "key_points": ["point 1", "point 2"],
+         "source_roles": ["reporting"],
+         "followup_requests": [
+           {
+             "url": "https://example.com/original-source",
+             "kind": "primary_source",
+             "reason": "official documentation"
+           }
+         ],
          "imozuru_prompt": "Japanese prompt for a deeper imozuru investigation",
          "ack": true
        }
@@ -89,10 +98,33 @@ explicitly. Do not replace the system gh or write the binary into the repo.
 
    Keys may be message ids, event ids, or input URLs; prefer message ids.
    Summaries must be grounded in the fetched title, description, extracted
-   text, and user note. Do not invent claims that are not present in the
-   fetched page. Keep summaries compact, but preserve concrete names, numbers,
-   and the reason the page matters. Use Japanese unless the user asked for a
-   different digest language.
+   text, link candidates, and user note. Do not invent claims that are not
+   present in the fetched page. Keep summaries compact, but preserve concrete
+   names, numbers, and the reason the page matters. Use Japanese unless the
+   user asked for a different digest language.
+
+   `source_roles` is an array, not a single value. Use only this enum:
+
+   - `primary`: official announcement, official documentation, project body,
+     or the author's own primary text.
+   - `reporting`: an introductory/news article reporting an external
+     announcement or event.
+   - `review`: first-hand usage, experiment, or review.
+   - `analysis`: analysis, interpretation, or comparison by the author.
+   - `social`: social post, short reaction, or weak-context discussion.
+   - `unknown`: classification is not reliable.
+
+   Labels do not need to be MECE; use multiple labels when more than one role
+   is real. Do not invent labels outside this enum in the digest. If a useful
+   out-of-enum label seems necessary, keep the digest within the enum and
+   report the candidate label in the final run message instead.
+
+   Add `followup_requests` only for high-confidence primary sources worth
+   fetching, normally for `reporting` entries. Prefer URLs present in the
+   batch's extracted `fetch.links`; do not invent URLs. `kind` is normally
+   `primary_source`. Do not request a follow-up for the same URL as its
+   parent. The renderer displays resolved follow-ups inside the parent entry;
+   it does not show an unresolved/progress state.
 
    Add `imozuru_prompt` when a deeper investigation would be useful. The
    prompt should be paste-ready for an agent with the `imozuru` skill, name
@@ -115,12 +147,50 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    - omit `ack` for the default: successful fetches and permanent 4xx entries
      are acked; invalid events, network errors, and 5xx responses are retried.
 
-4. Render and publish the digest with the `publish` subcommand:
+4. Enqueue structured follow-up requests as new queue events:
+
+   ```sh
+   python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py enqueue-followups \
+     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch-depth0.json \
+     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries-depth0.json \
+     --out /tmp/url-daily-digest/YYYY-MM-DD/followup-enqueue-results.json
+   ```
+
+   This writes one result per request. A parent message is not acked unless
+   every requested follow-up for it has a successful or explicitly skipped
+   result in this file. If enqueueing fails, fix the request or rerun this
+   step before acking; do not use Cloudflare message retry as a substitute for
+   the new origin event.
+
+5. If the enqueue output has `enqueued` greater than zero, optionally run a
+   second pass in the same run. The presence of in-memory follow-up events is
+   the trigger; do not trigger this from label values. A short fixed wait of a
+   few seconds to ten-ish seconds is acceptable in the initial implementation,
+   but it is only a UX optimization and is not required for correctness:
+
+   ```sh
+   python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py pull \
+     --queue-name url-events \
+     --batch-size 20 \
+     --out /tmp/url-daily-digest/YYYY-MM-DD/batch-depth1.json
+   ```
+
+   Read that batch and write
+   `/tmp/url-daily-digest/YYYY-MM-DD/summaries-depth1.json` in the same shape.
+   Follow-up messages need summaries too. If pass 2 does not return the child
+   message, publish normally without it; the queued event remains for a later
+   run. Do not show a pending/progress state in the HTML.
+
+6. Render and publish the digest with the `publish` subcommand. Pass each
+   batch and summaries file in depth order; repeat `--batch` and
+   `--summaries` when a second pass exists:
 
    ```sh
    python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py publish \
-     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch.json \
-     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries.json \
+     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch-depth0.json \
+     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch-depth1.json \
+     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries-depth0.json \
+     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries-depth1.json \
      --output /tmp/url-daily-digest/YYYY-MM-DD/url-digest.html \
      --issue <issue> \
      --gh /path/to/gh
@@ -135,6 +205,13 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    artifact for that date. Entries are deduplicated by their canonical
    final URL, so a shortened URL and its expansion appear as one entry.
 
+   The reducer uses `data.digest_followup.parent_event_id` first and then
+   `parent_canonical_url` to fold a follow-up entry into its parent entry.
+   If the parent has not arrived, the child remains a normal independent entry
+   and no progress state is shown. Resolved follow-ups appear as an origin
+   link and a short origin-derived addition, with longer details in
+   `<details>`.
+
    The HTML must remain self-contained: inline CSS only, no external scripts,
    fonts, images, or remote resources. Links to the source URLs are required.
    Use absolute timestamps, not relative timestamps. The embedded JSON state
@@ -145,30 +222,40 @@ explicitly. Do not replace the system gh or write the binary into the repo.
    when the user or scheduler prompt explicitly wants an empty digest;
    otherwise stop here. There is nothing to ack.
 
-5. The publish step is the upload step. If it succeeds, its JSON output
+7. The publish step is the upload step. If it succeeds, its JSON output
    includes `action` (`create` or `edit`), `artifact_name`,
-   `artifact_number`, `artifact_url` when available, and the merged item
-   count.
+   `artifact_number`, `artifact_url` when available, the rendered item count,
+   and the raw message count.
 
-6. Ack only after the artifact upload succeeds:
+8. Ack only after the artifact upload succeeds:
 
    ```sh
    python3 .agents/skills/url-daily-digest/scripts/url_daily_digest.py ack \
-     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch.json \
-     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries.json
+     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch-depth0.json \
+     --batch /tmp/url-daily-digest/YYYY-MM-DD/batch-depth1.json \
+     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries-depth0.json \
+     --summaries /tmp/url-daily-digest/YYYY-MM-DD/summaries-depth1.json \
+     --followup-results /tmp/url-daily-digest/YYYY-MM-DD/followup-enqueue-results.json
    ```
 
    Before the real ack, `--dry-run` may be used to inspect decisions.
 
-7. Report the artifact link or `gh` output, the number of pulled/acked/retried
-   messages, and any URLs that were left for retry.
+9. Report the artifact link or `gh` output, the number of pulled/acked/retried
+   messages, and any URLs that were left for retry. Also report any useful
+   source-label candidates that were intentionally omitted because they are
+   outside the enum above.
 
 ## Failure handling
 
 - Do not ack before upload. If rendering or upload fails, exit without acking;
   the visibility timeout will make the messages available again.
-- If upload succeeded but ack failed, reuse the same batch JSON and rerun only
+- If upload succeeded but ack failed, reuse the same batch JSON files and rerun only
   the ack step. Do not pull again and do not upload a duplicate artifact.
+- If follow-up enqueue failed, the parent message must not be acked. Rerun
+  `enqueue-followups` after correcting the cause, then ack with the successful
+  results file. If the parent lease expires first, the parent is redelivered
+  and the follow-up may be enqueued again; canonical URL dedupe and relation
+  merge absorb that duplicate.
 - If the process stops after pull but before upload, the lease expires and a
   later run sees the messages again. Prefer completing or explicitly reporting
   the open lease rather than starting a duplicate pull immediately.
