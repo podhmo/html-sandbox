@@ -66,6 +66,7 @@ class PageExtractor(HTMLParser):
         self.meta_title = ""
         self.meta_description = ""
         self.refresh_url = ""
+        self.base_href = ""
         self.link_candidates: list[dict[str, Any]] = []
         self._open_links: list[dict[str, Any]] = []
         self._in_title = False
@@ -98,6 +99,9 @@ class PageExtractor(HTMLParser):
                     self.refresh_url = refresh_url
             return
         if self._skip_depth:
+            return
+        if tag == "base" and attr.get("href") and not self.base_href:
+            self.base_href = attr["href"].strip()
             return
         if tag == "a" and attr.get("href"):
             link = {"href": attr["href"].strip(), "text_parts": []}
@@ -153,9 +157,18 @@ class PageExtractor(HTMLParser):
     def links(self, base_url: str) -> list[dict[str, str]]:
         links: list[dict[str, str]] = []
         seen: set[str] = set()
+        document_base_url = base_url
+        if self.base_href:
+            try:
+                base_candidate = urllib.parse.urljoin(base_url, self.base_href)
+                base_parts = urllib.parse.urlsplit(base_candidate)
+                if base_parts.scheme in {"http", "https"} and base_parts.hostname:
+                    document_base_url = base_candidate
+            except ValueError:
+                pass
         for candidate in self.link_candidates:
             try:
-                absolute = urllib.parse.urljoin(base_url, candidate.get("href") or "")
+                absolute = urllib.parse.urljoin(document_base_url, candidate.get("href") or "")
                 parsed = urllib.parse.urlsplit(absolute)
             except ValueError:
                 continue
