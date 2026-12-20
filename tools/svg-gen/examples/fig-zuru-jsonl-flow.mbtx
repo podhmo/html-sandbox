@@ -1,0 +1,39 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-zuru-jsonl-flow.mbtx -- zuru's execution model: a Go Taskfile is
+// interpreted by minigo inside zuru, while task execution, subprocesses,
+// logs, and selected effects are observed as one JSONL event stream.
+
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+
+  let taskfile = c.box(30.0, 55.0, @svg.Auto, 52.0, label=Some("Taskfile.go\nexported Go functions"), color=c.color(0))
+  let runner = c.box(245.0, 55.0, @svg.Auto, 52.0, label=Some("zuru\nminigo interpreter"), color=c.color(1))
+  let stream = c.box(470.0, 55.0, @svg.Auto, 52.0, label=Some("stdout\nJSONL event stream"), color=c.color(2))
+  let consumer = c.box(690.0, 55.0, @svg.Auto, 52.0, label=Some("agent / jq\ntyped eventsを読む"), color=c.color(3))
+
+  c.arrow(c.anchor(taskfile, @svg.E), c.anchor(runner, @svg.W))
+  c.arrow(c.anchor(runner, @svg.E), c.anchor(stream, @svg.W))
+  c.arrow(c.anchor(stream, @svg.E), c.anchor(consumer, @svg.W))
+
+  let api = c.box(220.0, 155.0, @svg.Auto, 58.0, label=Some("task package\nstubs / host intrinsics"), color=c.color(4))
+  c.arrow(c.anchor(taskfile, @svg.S), c.anchor(api, @svg.W), via=[(105.0, 184.0)])
+  c.arrow(c.anchor(api, @svg.N), c.anchor(runner, @svg.S), ends=@svg.Single(@svg.Both))
+
+  let events = c.box(520.0, 155.0, @svg.Auto, 58.0, label=Some("task.* / cmd.* / effect.*\nlog / error / run.end"), color=c.color(2))
+  c.arrow(c.anchor(events, @svg.N), c.anchor(stream, @svg.S), dash=Some("4 4"))
+
+  c.text(
+    30.0,
+    245.0,
+    "模式図: Go sourceはgo buildせずinterpretし、観測可能な実行をtyped eventとしてstdoutへ集約する",
+    size=12.0,
+    opacity=Some(0.75),
+  )
+
+  println(
+    c.render(label=Some("zuru interprets a Go Taskfile with minigo and exposes execution as a JSONL event stream")),
+  )
+}

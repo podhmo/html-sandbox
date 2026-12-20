@@ -2,6 +2,7 @@
 title: interfaceは利用側に置くだけでは足りなかった — Go MPAの巨大contractを分割するまで
 description: podhmo/go-classic-mpa-sample の api.Store/web.Store/cli.backend を consumer-defined interface の観点で調査し、composition root、workspace scoped backend、resource/role 分割として PR #200-#206 に実装した記録。Go 1.27 generic method による scoped helper の簡略化も含め、良い設計の唯一形ではなく、壊れたトレードオフをどう見つけるかを整理する。
 prev: 2026-12-13-declscope-flat-package.md
+next: 2026-12-20-zuru-jsonl-task-runner.md
 ---
 
 # interfaceは利用側に置くだけでは足りなかった — Go MPAの巨大contractを分割するまで
