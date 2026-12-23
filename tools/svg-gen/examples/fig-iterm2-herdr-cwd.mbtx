@@ -1,0 +1,58 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-iterm2-herdr-cwd.mbtx -- Why iTerm2 opened https://_sandbox/... when
+// herdr sat between iTerm2 and the shell, and how Smart Selection +
+// herdr-open reads the focused pane's cwd across the boundary.
+
+fn main {
+  let c = @svg.Canvas(margin=12.0)
+  let ok_path = c.color(0)    // blue: herdr-open lookup path
+  let open_c = c.color(2)     // green: resolved file open
+  let warn_c = c.color(3)     // vermillion: failed cwd lookup / fallback URL
+
+  c.text(12.0, 14.0, "herdr を挟んだときの cwd の境界（模式図）", size=13.5)
+  c.text(12.0, 32.0, "iTerm2 が見ているのは前面の herdr の cwd（~）だけで、ペイン内の cwd は見えない", size=10.0, opacity=Some(0.75))
+
+  // Top zone: nested process layers (spatial containment)
+  let iterm = c.rect(12.0, 50.0, 536.0, 122.0, rx=8.0, opacity=Some(0.45), width=1.2)
+  c.text(24.0, 68.0, "iTerm2（端末）", size=10.5, opacity=Some(0.85))
+
+  let herdr = c.rect(170.0, 62.0, 362.0, 98.0, rx=6.0, color=warn_c, dash=Some("5 3"), width=1.5, fill=warn_c, fill_opacity=Some(0.05))
+  c.text(182.0, 80.0, "herdr（前面プロセス）  cwd = ~", size=10.5)
+
+  let pane = c.rect(318.0, 90.0, 200.0, 60.0, rx=6.0, color=ok_path, width=1.8, fill=ok_path, fill_opacity=Some(0.07))
+  c.text(330.0, 110.0, "フォーカス中のペイン", size=10.5)
+  c.text(330.0, 127.0, "foreground_cwd:", size=9.5, opacity=Some(0.75))
+  c.text(330.0, 141.0, ".../repo-b/sub", size=9.5, opacity=Some(0.9))
+
+  // Left trigger inside iTerm2
+  let click = c.box(26.0, 96.0, @svg.Fixed(122.0), 40.0, label=Some("Cmd+クリック\n_sandbox/draft.md"), size=9.5, width=1.4)
+
+  // Bottom lane A (directly under herdr): Smart Selection + herdr-open (no crossing!)
+  c.text(12.0, 220.0, "対処後:", size=10.0, opacity=Some(0.85))
+  let ss = c.box(106.0, 208.0, @svg.Fixed(166.0), 38.0, label=Some("Smart Selection\nherdr-open を呼ぶ"), color=ok_path, size=9.5, width=2.0)
+  let open_box = c.box(318.0, 208.0, @svg.Fixed(230.0), 38.0, label=Some("repo-b/_sandbox/draft.md 検出\n/usr/bin/open → Zed"), color=open_c, size=9.5, width=2.0)
+
+  // Route from click down to ss along a clear left channel
+  c.arrow((click.x + click.w / 2.0, click.y + click.h), (ss.x + 12.0, ss.y), color=ok_path, width=1.6)
+  // Query arrow from herdr-open box straight up through the gap into focused pane (0 crossings!)
+  c.arrow((ss.x + ss.w - 18.0, ss.y), (pane.x + 70.0, pane.y + pane.h), via=[(ss.x + ss.w - 18.0, 189.0), (pane.x + 70.0, 189.0)], color=ok_path, width=1.8)
+  c.arrow((ss.x + ss.w, ss.y + ss.h / 2.0), (open_box.x, open_box.y + open_box.h / 2.0), color=open_c, width=2.0)
+  c.text(320.0, 184.0, "pane list", size=8.8, anchor=@svg.Middle, opacity=Some(0.85))
+
+  // Bottom lane B: default Semantic History falls back to https://
+  c.text(12.0, 276.0, "従来（既定）:", size=10.0, opacity=Some(0.85))
+  let check_home = c.box(106.0, 266.0, @svg.Fixed(166.0), 36.0, label=Some("~/_sandbox/draft.md を探索\n→ 見つからない"), color=warn_c, dash=Some("4 3"), size=9.5, width=1.5)
+  let fallback = c.box(318.0, 266.0, @svg.Fixed(230.0), 36.0, label=Some("URL とみなして https:// を付与\nブラウザで開く"), color=warn_c, dash=Some("4 3"), size=9.5, width=1.5)
+
+  c.arrow((click.x + 28.0, click.y + click.h), (check_home.x, check_home.y + check_home.h / 2.0), via=[(click.x + 28.0, check_home.y + check_home.h / 2.0)], color=warn_c, dash=Some("4 3"), width=1.5)
+  c.arrow(c.anchor(check_home, @svg.E), c.anchor(fallback, @svg.W), color=warn_c, dash=Some("4 3"), width=1.5)
+
+  ignore(iterm)
+  ignore(herdr)
+  c.text(12.0, 324.0, "太実線（青）= pane list で境界越え / 実線（緑）= open で起動 / 破線（朱）= 境界外で失敗し URL へ", size=9.0, opacity=Some(0.75))
+
+  println(c.render(label=Some("Schematic diagram comparing Smart Selection calling herdr-open to query the focused pane foreground_cwd across the herdr boundary versus default Semantic History checking only ~ and falling back to https://")))
+}
