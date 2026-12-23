@@ -1,0 +1,57 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// zuru E1 full-matrix measurements from 2026-12-22. The two panels make
+// the composition effect visible: run-store has more successes, while the
+// token ordering changes when failed episodes are excluded.
+
+fn main {
+  let c = @svg.Canvas()
+  let run_store = c.color(0)
+  let stdout_only = c.color(3)
+
+  c.text(10.0, 8.0, "success<=3（高いほどよい）", size=13.0)
+  let success = [
+    @svg.Hbar::{ label: "全体 run-store", value: 91.7 },
+    { label: "全体 stdout-only", value: 83.3 },
+    { label: "rerun系 run-store", value: 100.0 },
+    { label: "rerun系 stdout-only", value: 66.7 },
+  ]
+  c.hbars(
+    success,
+    x=10.0,
+    y=28.0,
+    max_w=250.0,
+    label_w=Some(185.0),
+    value_fmt=fn(v) { "\{v}%" },
+    size=11.0,
+    bar_h=15.0,
+    row_gap=8.0,
+    colors=Some([run_store, stdout_only, run_store, stdout_only]),
+  )
+
+  c.text(10.0, 153.0, "mean total tokens（千 tokens、低いほどよい）", size=13.0)
+  let tokens = [
+    @svg.Hbar::{ label: "全episode run-store", value: 77.6 },
+    { label: "全episode stdout-only", value: 92.8 },
+    { label: "成功のみ run-store", value: 64.3 },
+    { label: "成功のみ stdout-only", value: 60.8 },
+  ]
+  c.hbars(
+    tokens,
+    x=10.0,
+    y=173.0,
+    max_w=250.0,
+    label_w=Some(185.0),
+    value_fmt=fn(v) { "\{v}k" },
+    size=11.0,
+    bar_h=15.0,
+    row_gap=8.0,
+    colors=Some([run_store, stdout_only, run_store, stdout_only]),
+  )
+
+  c.text(10.0, 293.0, "2026-12-22のE1 full matrix、各36 episodes。rerun系は各9 episodes。", size=11.0, opacity=Some(0.75))
+  c.text(10.0, 309.0, "失敗episodeは3 attemptsまで進み大きい。成功のみの下2本では順序が逆転する。", size=11.0, opacity=Some(0.75))
+  println(c.render(label=Some("zuru E1 full matrix: success rate and mean total tokens for run-store and stdout-only")))
+}
