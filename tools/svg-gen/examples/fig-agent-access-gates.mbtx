@@ -1,0 +1,47 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Double access gates in the AI-agent access gap article. Money and
+// resources move left to right, but two independent gates stand before
+// the strongest models: public-service availability (often country or
+// region scoped) and organizational access to internal models.
+
+fn main {
+  let c = @svg.Canvas(margin=14.0)
+  let y = 150.0
+
+  c.text(24.0, 24.0, "お金だけでは通れない、二重のアクセス権", size=13.0)
+
+  // resources as a small cluster of coin-like marks
+  ignore(c.circle(52.0, y, 15.0, color=c.color(3), width=2.0, fill="currentColor", fill_opacity=Some(0.10)))
+  ignore(c.circle(82.0, y - 9.0, 11.0, color=c.color(3), width=2.0, fill="currentColor", fill_opacity=Some(0.08)))
+  ignore(c.circle(82.0, y + 12.0, 9.0, color=c.color(3), width=2.0, fill="currentColor", fill_opacity=Some(0.08)))
+  c.text(68.0, y + 48.0, "お金・リソース", anchor=@svg.Middle, size=12.0)
+
+  c.arrow((104.0, y), (178.0, y), width=2.0, color=c.color(3), head_kind=@svg.Closed)
+
+  // gate 1: public service availability, usually country/region scoped
+  c.line((205.0, y - 70.0), (205.0, y + 70.0), width=5.0, color=c.color(0))
+  c.line((217.0, y - 70.0), (217.0, y + 70.0), width=5.0, color=c.color(0), dash=Some("5 5"))
+  c.text(211.0, y - 88.0, "外部サービスの壁", anchor=@svg.Middle, size=12.0)
+  c.text(211.0, y + 91.0, "国・地域・規制・決済", anchor=@svg.Middle, size=10.0, opacity=Some(0.7))
+
+  // gate 2: organizational/internal model permission
+  c.line((342.0, y - 70.0), (342.0, y + 70.0), width=5.0, color=c.color(1))
+  c.line((354.0, y - 70.0), (354.0, y + 70.0), width=5.0, color=c.color(1), dash=Some("5 5"))
+  c.text(348.0, y - 88.0, "組織内部の壁", anchor=@svg.Middle, size=12.0)
+  c.text(348.0, y + 91.0, "非公開モデル・内部権限", anchor=@svg.Middle, size=10.0, opacity=Some(0.7))
+
+  // the destination is narrower than the full AI landscape: strong agents
+  let core = c.box(430.0, y - 46.0, @svg.Fixed(150.0), 92.0, label=Some("強いAI\nエージェント"), width=2.0, color=c.color(2), size=13.0)
+  ignore(core)
+  c.arrow((226.0, y), (333.0, y), width=1.5, dash=Some("4 4"), opacity=Some(0.65), head_kind=@svg.Closed)
+  c.arrow((363.0, y), (421.0, y), width=1.5, opacity=Some(0.8), head_kind=@svg.Closed)
+
+  c.text(304.0, 254.0, "両方の門が開いて初めて到達できる。模式図であり、制度や提供条件は常に変わりうる", anchor=@svg.Middle, size=10.0, opacity=Some(0.65))
+
+  println(
+    c.render(label=Some("お金やリソースが左から右へ進むが、外部サービスの国・地域の壁と組織内部モデルの壁という二重の門を両方通らないと強いAIエージェントへ到達できない模式図")),
+  )
+}

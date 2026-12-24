@@ -1,0 +1,58 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Three layers in the AI-agent access gap article. Width and the number
+// of agent marks carry the scale difference; the two heavy horizontal
+// bands are the resource walls between layers.
+
+fn main {
+  let c = @svg.Canvas(margin=14.0)
+
+  c.text(24.0, 20.0, "エージェントをどれだけ回せるかで見える3層", size=13.0)
+
+  let cx = 330.0
+  let layers = [
+    (90.0, 46.0, 480.0, 78.0, "1層目: たくさんのエージェントを使う層", 9, 0),
+    (145.0, 174.0, 370.0, 78.0, "2層目: エージェントを利用できる層", 3, 1),
+    (200.0, 302.0, 260.0, 78.0, "3層目: エージェントを利用できない層", 0, 2),
+  ]
+
+  for layer in layers {
+    let (x, y, w, h, label, agents, color_i) = layer
+    ignore(c.box(x, y, @svg.Fixed(w), h, color=c.color(color_i), width=2.0))
+    c.text(cx, y + 25.0, label, anchor=@svg.Middle, central=true, size=13.0)
+    if agents > 0 {
+      let spacing = 24.0
+      let start = cx - (agents - 1).to_double() * spacing / 2.0
+      for i in 0..<agents {
+        ignore(
+          c.circle(
+            start + i.to_double() * spacing,
+            y + 55.0,
+            6.0,
+            color=c.color(color_i),
+            width=2.0,
+            fill="currentColor",
+            fill_opacity=Some(0.12),
+          ),
+        )
+      }
+    } else {
+      c.line((cx - 28.0, y + 49.0), (cx + 28.0, y + 49.0), width=3.0, dash=Some("7 5"), opacity=Some(0.65))
+      c.text(cx, y + 68.0, "手作業", anchor=@svg.Middle, central=true, size=10.0, opacity=Some(0.75))
+    }
+  }
+
+  // resource walls: thick bands that interrupt the vertical progression
+  ignore(c.rect(126.0, 132.0, 408.0, 22.0, rx=7.0, color=c.color(3), width=1.5, fill="currentColor", fill_opacity=Some(0.10)))
+  c.text(cx, 143.0, "リソース投入量の壁", anchor=@svg.Middle, central=true, size=11.0, opacity=Some(0.8))
+  ignore(c.rect(181.0, 260.0, 298.0, 22.0, rx=7.0, color=c.color(4), width=1.5, fill="currentColor", fill_opacity=Some(0.10)))
+  c.text(cx, 271.0, "固定費と導入可否の壁", anchor=@svg.Middle, central=true, size=11.0, opacity=Some(0.8))
+
+  c.text(cx, 414.0, "丸はエージェント。数と箱の広さは同時並列の規模を示す模式図", anchor=@svg.Middle, size=10.0, opacity=Some(0.65))
+
+  println(
+    c.render(label=Some("AIエージェントの利用規模による3層。上から多数運用、通常利用、利用不可。層の間にはリソース投入量と固定費・導入可否の壁がある")),
+  )
+}
