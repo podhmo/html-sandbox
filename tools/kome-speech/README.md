@@ -30,10 +30,10 @@ button.addEventListener("click", () => {
 ```
 
 `KomeSpeechSynthesisUtterance` has the familiar `text`, `lang`, `voice`, `volume`, `rate`,
-and `pitch` properties. `rate` maps to kome-tts's synthesis speed. `pitch` is accepted for
-API shape compatibility but is not used because this kome-tts interface does not expose a
-pitch option. `lang` and `voice` are metadata only; the bundled engine has one Japanese
-voice (`mio`).
+and `pitch` properties. `rate` maps to kome-tts's synthesis speed and is clamped to the
+engine's supported range of 0.25 through 4. `pitch` is accepted for API shape compatibility
+but is not used because this kome-tts interface does not expose a pitch option. `lang` and
+`voice` are metadata only; the bundled engine has one Japanese voice (`mio`).
 
 As an extension, `utterance.reading` can carry an explicit kome-tts reading string. This is
 useful for correcting names and unusual kanji readings.

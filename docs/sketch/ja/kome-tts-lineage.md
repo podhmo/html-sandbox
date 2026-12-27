@@ -117,7 +117,7 @@ kome-tts の README は「ブラウザでの利用には chibi-tts や mame-tts 
 | `synthesis.pending` / `speaking` / `paused` | 待機・再生・一時停止の状態 |
 | `synthesis.getVoices()` | `kome-tts:mio` 1 件を返す |
 | `utterance.onstart` / `onend` / `onerror` | 再生開始・正常終了・失敗のイベント |
-| `utterance.rate` | kome-tts の `speed` に渡す |
+| `utterance.rate` | kome-tts の `speed` に渡す。エンジンの対応範囲 0.25〜4 に丸める |
 | `utterance.volume` | ブラウザ再生時の gain に渡す |
 | `utterance.pitch` | API 互換のため受け取るが、kome-tts standalone に pitch 指定がないので未使用 |
 | `utterance.reading` | Web Speech API にはない拡張。kome-tts の読み指定に渡す |
@@ -131,8 +131,8 @@ Node.js v24.20.0 で確認した。
 ```console
 $ cd tools/kome-speech
 $ npm test
-✔ tests 7
-✔ pass 7
+✔ tests 11
+✔ pass 11
 ✔ fail 0
 ```
 
