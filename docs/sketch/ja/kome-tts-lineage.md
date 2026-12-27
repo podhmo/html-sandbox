@@ -145,6 +145,8 @@ $ node examples/node-wav.js 'こんにちは。米の読み上げです。' /tmp
 /tmp/kome-speech-example.wav: 3.10 s
 ```
 
+ブラウザでも確認した。リポジトリを `python3 -m http.server` で配信し、Chrome から `/tools/kome-speech/index.js` を dynamic import して `こんにちは。` を再生した。`start` と `end` が順に発火し、終了後は `speaking=false`、`pending=false`、`paused=false`、`AudioContext.state=running`、`getVoices()` は `kome-tts:mio` だった。
+
 ## 判断メモ
 
 - chibi-tts は精度とブラウザ実績があるが、モデルと読みを合わせると MB 級。mame-tts は約 634KB で単体動作し、ストリーミングもある。kome-tts standalone は音響モデルだけなら 15.8KB と非常に小さいが、WASM ランタイム約460KBと mame-yomi 約213KBを含めると配布物全体では mame-tts より小さいとは限らない。合成はストリーミングではなく文単位/全体合成になる。
