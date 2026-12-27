@@ -48,8 +48,3 @@ export class BrowserAudioPlayer {
     return context?.close();
   }
 }
-
-export function createDefaultPlayer({ SilentPlayerClass }) {
-  if (globalThis.AudioContext || globalThis.webkitAudioContext) return new BrowserAudioPlayer();
-  return new SilentPlayerClass();
-}

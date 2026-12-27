@@ -7,9 +7,12 @@ const numberOr = (value, fallback) => Number.isFinite(Number(value)) ? Number(va
 
 function normalizeUtterance(input) {
   if (input instanceof KomeSpeechSynthesisUtterance) return input;
+  if (typeof input === "object" && input !== null && "text" in input && typeof input.dispatchEvent === "function") {
+    return input;
+  }
   const source = typeof input === "object" && input !== null ? input : { text: input };
   const utterance = new KomeSpeechSynthesisUtterance(source.text ?? "");
-  for (const key of ["lang", "voice", "volume", "rate", "pitch", "reading"]) {
+  for (const key of ["lang", "voice", "volume", "rate", "pitch", "reading", "onstart", "onend", "onerror", "onpause", "onresume"]) {
     if (source[key] !== undefined) utterance[key] = source[key];
   }
   return utterance;

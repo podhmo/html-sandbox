@@ -46,6 +46,22 @@ test("utterance uses Web Speech API-like defaults", () => {
   assert.equal(utterance.pitch, 1);
 });
 
+test("speak accepts utterance-like objects and copies handlers", async () => {
+  const player = immediatePlayer();
+  const synth = createKomeSpeechSynthesis(engine(), { player });
+  const events = [];
+  synth.speak({
+    text: "plain object",
+    rate: 1.2,
+    volume: 0.5,
+    onend: () => events.push("end"),
+  });
+
+  await tick();
+  assert.deepEqual(events, ["end"]);
+  assert.equal(player.plays[0].options.volume, 0.5);
+});
+
 test("speak plays queued utterances in order and emits start/end", async () => {
   const player = immediatePlayer();
   const synth = createKomeSpeechSynthesis(engine(), { player });

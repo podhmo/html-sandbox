@@ -131,8 +131,8 @@ Node.js v24.20.0 で確認した。
 ```console
 $ cd tools/kome-speech
 $ npm test
-✔ tests 6
-✔ pass 6
+✔ tests 7
+✔ pass 7
 ✔ fail 0
 ```
 
