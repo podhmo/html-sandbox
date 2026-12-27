@@ -93,6 +93,22 @@ test("start handlers receive event.target and cannot break the playback queue", 
   }
 });
 
+test("rate is clamped to the kome-tts engine range", async () => {
+  const speeds = [];
+  const player = immediatePlayer();
+  const synth = createKomeSpeechSynthesis({
+    sampleRate: 24000,
+    speak(text, { speed }) {
+      speeds.push(speed);
+      return new Float32Array(24);
+    },
+  }, { player });
+
+  synth.speak({ text: "低速", rate: 0.2 });
+  await tick();
+  assert.deepEqual(speeds, [0.25]);
+});
+
 test("speak plays queued utterances in order and emits start/end", async () => {
   const player = immediatePlayer();
   const synth = createKomeSpeechSynthesis(engine(), { player });

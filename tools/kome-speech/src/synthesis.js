@@ -98,7 +98,7 @@ export class KomeSpeechSynthesis extends EventTarget {
   async #run(active) {
     const { utterance } = active;
     try {
-      const speed = clamp(numberOr(utterance.rate, 1), 0.1, 4);
+      const speed = clamp(numberOr(utterance.rate, 1), 0.25, 4);
       const volume = clamp(numberOr(utterance.volume, 1), 0, 1);
       const synthesized = utterance.reading !== undefined && typeof this.engine.say === "function"
         ? this.engine.say(utterance.text, { speed, reading: utterance.reading })
