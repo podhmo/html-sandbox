@@ -1,3 +1,5 @@
+const eventTypes = ["start", "end", "error", "pause", "resume"];
+
 export class KomeSpeechSynthesisUtterance extends EventTarget {
   constructor(text = "") {
     super();
@@ -8,7 +10,37 @@ export class KomeSpeechSynthesisUtterance extends EventTarget {
     this.rate = 1;
     this.pitch = 1;
     this.reading = undefined;
+    this.eventHandlers = new Map();
   }
+
+  setEventHandler(type, handler) {
+    const current = this.eventHandlers.get(type);
+    if (current) this.removeEventListener(type, current.listener);
+    if (typeof handler !== "function") {
+      this.eventHandlers.delete(type);
+      return;
+    }
+    const listener = event => {
+      try {
+        handler.call(this, event);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    this.eventHandlers.set(type, { handler, listener });
+    this.addEventListener(type, listener);
+  }
+}
+
+for (const type of eventTypes) {
+  Object.defineProperty(KomeSpeechSynthesisUtterance.prototype, `on${type}`, {
+    get() {
+      return this.eventHandlers.get(type)?.handler ?? null;
+    },
+    set(handler) {
+      this.setEventHandler(type, handler);
+    },
+  });
 }
 
 export function speechEvent(type, detail = {}) {
@@ -18,7 +50,5 @@ export function speechEvent(type, detail = {}) {
 }
 
 export function emitSpeechEvent(target, type, detail = {}) {
-  const event = speechEvent(type, detail);
-  target[`on${type}`]?.call(target, event);
-  target.dispatchEvent(event);
+  target.dispatchEvent(speechEvent(type, detail));
 }

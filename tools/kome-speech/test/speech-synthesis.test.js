@@ -62,6 +62,37 @@ test("speak accepts utterance-like objects and copies handlers", async () => {
   assert.equal(player.plays[0].options.volume, 0.5);
 });
 
+test("start handlers receive event.target and cannot break the playback queue", async () => {
+  const player = immediatePlayer();
+  const synth = createKomeSpeechSynthesis(engine(), { player });
+  const events = [];
+  const errors = [];
+  const originalError = console.error;
+  console.error = error => errors.push(error);
+  try {
+    const first = new KomeSpeechSynthesisUtterance("最初");
+    const second = new KomeSpeechSynthesisUtterance("次");
+    first.onstart = event => {
+      events.push(`first:start:${event.target.text}`);
+      throw new Error("handler failure");
+    };
+    first.onend = () => events.push("first:end");
+    second.onstart = () => events.push("second:start");
+    second.onend = () => events.push("second:end");
+
+    synth.speak(first);
+    synth.speak(second);
+    await tick();
+    await tick();
+
+    assert.deepEqual(events, ["first:start:最初", "first:end", "second:start", "second:end"]);
+    assert.equal(errors.length, 1);
+    assert.equal(player.plays.length, 2);
+  } finally {
+    console.error = originalError;
+  }
+});
+
 test("speak plays queued utterances in order and emits start/end", async () => {
   const player = immediatePlayer();
   const synth = createKomeSpeechSynthesis(engine(), { player });
