@@ -82,10 +82,11 @@ export class KomeSpeechSynthesis extends EventTarget {
     this.isPaused = false;
     this.active?.playback?.resume();
     if (this.active) emitSpeechEvent(this.active.utterance, "resume");
+    this.#drain();
   }
 
   #drain() {
-    if (this.active || this.queue.length === 0) return;
+    if (this.active || this.isPaused || this.queue.length === 0) return;
     const utterance = this.queue.shift();
     const active = { utterance, playback: null, cancelled: false };
     this.active = active;

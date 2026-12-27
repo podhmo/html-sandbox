@@ -109,6 +109,26 @@ test("rate is clamped to the kome-tts engine range", async () => {
   assert.deepEqual(speeds, [0.25]);
 });
 
+test("pause before speaking keeps utterances pending until resume", async () => {
+  const player = immediatePlayer();
+  const synth = createKomeSpeechSynthesis(engine(), { player });
+  const events = [];
+  const utterance = new KomeSpeechSynthesisUtterance("待機");
+  utterance.onstart = () => events.push("start");
+  utterance.onend = () => events.push("end");
+
+  synth.pause();
+  synth.speak(utterance);
+  assert.equal(synth.pending, true);
+  assert.equal(synth.speaking, false);
+  assert.equal(player.plays.length, 0);
+
+  synth.resume();
+  await tick();
+  assert.deepEqual(events, ["start", "end"]);
+  assert.equal(player.plays.length, 1);
+});
+
 test("speak plays queued utterances in order and emits start/end", async () => {
   const player = immediatePlayer();
   const synth = createKomeSpeechSynthesis(engine(), { player });
