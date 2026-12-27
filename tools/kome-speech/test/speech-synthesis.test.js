@@ -63,6 +63,20 @@ test("speak accepts utterance-like objects and copies handlers", async () => {
   assert.equal(player.plays[0].options.volume, 0.5);
 });
 
+test("speak copies handlers from a custom EventTarget utterance", async () => {
+  const player = immediatePlayer();
+  const synth = createKomeSpeechSynthesis(engine(), { player });
+  const events = [];
+  const source = new EventTarget();
+  source.text = "custom target";
+  source.onend = () => events.push("end");
+
+  synth.speak(source);
+  await tick();
+
+  assert.deepEqual(events, ["end"]);
+});
+
 test("start handlers receive event.target and cannot break the playback queue", async () => {
   const player = immediatePlayer();
   const synth = createKomeSpeechSynthesis(engine(), { player });
