@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  BrowserAudioPlayer,
   createKomeSpeechSynthesis,
   encodeWav,
   KomeSpeechSynthesisUtterance,
@@ -127,6 +128,11 @@ test("pause before speaking keeps utterances pending until resume", async () => 
   await tick();
   assert.deepEqual(events, ["start", "end"]);
   assert.equal(player.plays.length, 1);
+});
+
+test("BrowserAudioPlayer completes empty audio without creating a zero-length buffer", async () => {
+  const playback = new BrowserAudioPlayer().play(new Float32Array(0), { sampleRate: 24000 });
+  assert.deepEqual(await playback.done, { cancelled: false });
 });
 
 test("speak plays queued utterances in order and emits start/end", async () => {

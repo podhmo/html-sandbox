@@ -6,6 +6,29 @@ export class BrowserAudioPlayer {
   }
 
   play(pcm, { sampleRate, volume = 1 }) {
+    if (pcm.length === 0) {
+      let cancelled = false;
+      let finished = false;
+      let settle;
+      const done = new Promise(resolve => { settle = resolve; });
+      queueMicrotask(() => {
+        if (finished) return;
+        finished = true;
+        settle({ cancelled });
+      });
+      return {
+        done,
+        get cancelled() { return cancelled; },
+        pause() {},
+        resume() {},
+        cancel() {
+          if (finished) return;
+          cancelled = true;
+          finished = true;
+          settle({ cancelled });
+        },
+      };
+    }
     if (!this.AudioContextClass) throw new Error("AudioContext is not available");
     this.context ??= new this.AudioContextClass();
     const context = this.context;
