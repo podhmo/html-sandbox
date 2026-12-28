@@ -1,0 +1,60 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// Dependency lineage for the small Japanese TTS guide. Arrow colors
+// distinguish implementation/specification flow, voice/training-signal
+// flow, and language-label flow rather than merely decorating the nodes.
+
+fn main {
+  let c = @svg.Canvas(margin=16.0)
+  let implc = c.color(0)
+  let voice = c.color(1)
+  let lang = c.color(2)
+  let weak = c.color(4)
+
+  c.text(28.0, 24.0, "小型日本語TTSへ入る3つの流れ", size=14.0)
+
+  let tiny = c.box(28.0, 70.0, @svg.Fixed(150.0), 58.0, label=Some("tiny-voca\n明示制御TTS"), width=2.0, size=12.0)
+  let irodori = c.box(28.0, 190.0, @svg.Fixed(150.0), 66.0, label=Some("Irodori-TTS\n大規模教師"), width=2.0, size=12.0)
+  let haqumei = c.box(28.0, 320.0, @svg.Fixed(150.0), 66.0, label=Some("Haqumei\n辞書・規則"), width=2.0, size=12.0)
+
+  let chibi = c.box(290.0, 130.0, @svg.Fixed(170.0), 72.0, label=Some("chibi-tts\n4.5M / 3.1MB"), width=2.2, size=12.5)
+  let yomi = c.box(290.0, 292.0, @svg.Fixed(170.0), 64.0, label=Some("chibi-yomi\n読み・アクセント"), width=2.0, size=12.0)
+
+  let mame = c.box(560.0, 42.0, @svg.Fixed(170.0), 58.0, label=Some("mame-tts\nstreaming CNN"), width=2.0, size=12.0)
+  let kome = c.box(560.0, 136.0, @svg.Fixed(170.0), 58.0, label=Some("kome-tts\nOS辞書へ外注"), width=2.0, size=12.0)
+  ignore(c.box(560.0, 232.0, @svg.Fixed(170.0), 70.0, label=Some("Koyori Nano\n→ Pico 996B"), width=2.0, size=12.0))
+  ignore(c.box(560.0, 344.0, @svg.Fixed(170.0), 58.0, label=Some("awa-tts\nentropy圧縮"), width=2.0, size=12.0))
+
+  c.connect(tiny, @svg.E, chibi, @svg.W, label=Some("実装"), color=implc, width=2.0)
+  c.connect(irodori, @svg.E, chibi, @svg.W, label=Some("合成音声 v4.1"), color=voice, width=2.0)
+  c.connect(haqumei, @svg.E, yomi, @svg.W, label=Some("読み正解"), color=lang, width=2.0)
+  c.connect(yomi, @svg.N, chibi, @svg.S, label=Some("実行時の音素列"), color=lang, width=2.0)
+
+  // Fan out from chibi without reusing one ambiguous trunk: each route
+  // bends in the empty lane before entering its target.
+  c.arrow((460.0, 158.0), (556.0, 71.0), via=[(510.0, 158.0), (510.0, 71.0)], color=voice, width=1.8, head_kind=@svg.Closed)
+  c.text(505.0, 112.0, "蒸留", anchor=@svg.Middle, size=10.5, opacity=Some(0.78))
+  c.arrow((460.0, 166.0), (556.0, 166.0), color=voice, width=1.8, head_kind=@svg.Closed)
+  c.text(508.0, 150.0, "蒸留", anchor=@svg.Middle, size=10.5, opacity=Some(0.78))
+  c.connect(mame, @svg.S, kome, @svg.N, label=Some("構造"), color=implc, width=1.8)
+
+  c.arrow((178.0, 246.0), (556.0, 270.0), via=[(235.0, 246.0), (235.0, 410.0), (520.0, 410.0), (520.0, 270.0)], color=voice, width=1.8, head_kind=@svg.Closed, opacity=Some(0.85))
+  c.text(374.0, 423.0, "Irodori由来の合成話者・学習信号", anchor=@svg.Middle, size=10.5, opacity=Some(0.78))
+  c.arrow((460.0, 184.0), (556.0, 373.0), via=[(525.0, 184.0), (525.0, 373.0)], color=weak, width=1.5, dash=Some("5 4"), opacity=Some(0.75), head_kind=@svg.Closed)
+  c.text(516.0, 292.0, "音素仕様・着想", anchor=@svg.Middle, size=10.5, opacity=Some(0.75))
+
+  c.line((34.0, 440.0), (64.0, 440.0), color=implc, width=2.0)
+  c.text(72.0, 440.0, "実装・構造", size=10.5, central=true)
+  c.line((154.0, 440.0), (184.0, 440.0), color=voice, width=2.0)
+  c.text(192.0, 440.0, "声・学習信号", size=10.5, central=true)
+  c.line((294.0, 440.0), (324.0, 440.0), color=lang, width=2.0)
+  c.text(332.0, 440.0, "言語ラベル", size=10.5, central=true)
+  c.line((424.0, 440.0), (454.0, 440.0), color=weak, width=1.5, dash=Some("5 4"))
+  c.text(462.0, 440.0, "仕様参照", size=10.5, central=true)
+
+  println(
+    c.render(label=Some("tiny-vocaの実装、Irodori-TTSの合成音声、Haqumeiの読み正解がchibi-ttsに集まり、mame-tts、kome-tts、Koyori、awa-ttsへ分かれる依存関係図")),
+  )
+}
