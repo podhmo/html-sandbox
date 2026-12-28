@@ -1,6 +1,6 @@
 ---
 title: 754バイトまで小さくなる声――小型日本語TTSの仕組みと系譜
-description: 小型日本語TTSについて、tiny-voca、chibi-tts、mame-tts、kome-tts、Koyori、awa-tts、Irodori-TTSの公開資料を読み合わせ、パイプライン、蒸留、量子化、辞書外注、entropy圧縮、サイズ計算の罠を自己完結的に解説するAI-written bundle。
+description: フルTTSの構造を前提に、小型日本語TTSについてtiny-voca、chibi-tts、mame-tts、kome-tts、Koyori、awa-tts、Irodori-TTSの公開資料を読み合わせ、パイプライン、蒸留、量子化、辞書外注、entropy圧縮、サイズ計算の罠を自己完結的に解説するAI-written bundle。
 ---
 
 # 754バイトまで小さくなる声――小型日本語TTSの仕組みと系譜
@@ -9,7 +9,7 @@ description: 小型日本語TTSについて、tiny-voca、chibi-tts、mame-tts�
 
 「日本語TTSを小さくする」と一言で言っても、実際に小さくしているものはプロジェクトごとに違う。音響モデルの重みだけを削っているもの、読みやアクセントの知識を辞書やOSへ逃がしているもの、そもそも入力を自然文ではなく発音列に限定しているもの、さらには重みのbit列そのものをentropy符号で削っているものがある。
 
-このbundleは、その違いを一つの地図に置く。中心になるのは[tiny-voca](https://github.com/n4ze3m/tiny-voca)から[chibi-tts](https://github.com/simulacra-inc/chibi-tts)へ続く明示制御TTSの系譜だ。そこから[mame-tts](https://github.com/shunmoridev/mame-tts)と[kome-tts](https://github.com/satoru-net/kome-tts)が「小さい実用TTS」を別の方向へ押し進め、[Koyori-TTS-Nano](https://github.com/yossy79/Koyori-TTS-Nano)と[Koyori-TTS-Pico](https://github.com/yossy79/Koyori-TTS-Pico)は組込み向けに独立して極端に小さくし、[awa-tts](https://github.com/sizumita/awa-tts)はモデルサイズを情報量の問題として扱う。背景には、合成音声や話者を供給する大規模教師としての[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)がある。
+このbundleは、その違いを一つの地図に置く。入口の[00章](#00-full-ttsmd)では[Irodori-TTS](https://github.com/Aratako/Irodori-TTS) v5を例に、フルTTSがどんな条件encoder、duration predictor、diffusion transformer、codec decoderを持つのかを見る。そのうえで中心になるのは[tiny-voca](https://github.com/n4ze3m/tiny-voca)から[chibi-tts](https://github.com/simulacra-inc/chibi-tts)へ続く明示制御TTSの系譜だ。そこから[mame-tts](https://github.com/shunmoridev/mame-tts)と[kome-tts](https://github.com/satoru-net/kome-tts)が「小さい実用TTS」を別の方向へ押し進め、[Koyori-TTS-Nano](https://github.com/yossy79/Koyori-TTS-Nano)と[Koyori-TTS-Pico](https://github.com/yossy79/Koyori-TTS-Pico)は組込み向けに独立して極端に小さくし、[awa-tts](https://github.com/sizumita/awa-tts)はモデルサイズを情報量の問題として扱う。背景には、合成音声や話者を供給する大規模教師としてのIrodori-TTSがある。
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="12 -6 734 469.35" width="734" height="469" role="img" aria-label="tiny-vocaの実装、Irodori-TTSの合成音声、Haqumeiの読み正解がchibi-ttsに集まり、mame-tts、kome-tts、Koyori、awa-ttsへ分かれる依存関係図">
@@ -74,16 +74,17 @@ description: 小型日本語TTSについて、tiny-voca、chibi-tts、mame-tts�
 
 ## 読み順
 
-1. [パイプラインの基礎](#01-pipelinemd) — 文字列が音素列になり、時間へ広がり、波形になるまでをtiny-vocaで掴む
-2. [chibi系の中心](#02-chibimd) — Haqumei、chibi-yomi、chibi-tts、chibi-runtimeが分業する形を見る
-3. [mameとkome](#03-mame-komemd) — 蒸留、looped CNN、OS辞書への外注で634KBや15.8KBが何を意味するかを見る
-4. [Koyori NanoとPico](#04-koyorimd) — マイコン向けTTSと996バイトKYR4が何を削ったのかを追う
-5. [awa-tts](#05-awamd) — 754バイトを「重みの情報量を絞る問題」として読む
-6. [Irodori-TTS](#06-irodorimd) — 小型TTSの外側にある大規模な教師・資産工場を理解する
-7. [比較とサイズ会計](#07-comparisonmd) — バイト数の中身を音響モデル、言語知識、実行系に分けて比較する
-8. [原典ノート](#08-source-notesmd) — 各一次資料を何まで確認したか、未確定な点を残す
+1. [フルTTSの構造](#00-full-ttsmd) — Irodori v5を例に、大きいTTSが持つ条件encoder、duration、diffusion、codec decoderを見る
+2. [パイプラインの基礎](#01-pipelinemd) — 文字列が音素列になり、時間へ広がり、波形になるまでをtiny-vocaで掴む
+3. [chibi系の中心](#02-chibimd) — Haqumei、chibi-yomi、chibi-tts、chibi-runtimeが分業する形を見る
+4. [mameとkome](#03-mame-komemd) — 蒸留、looped CNN、OS辞書への外注で634KBや15.8KBが何を意味するかを見る
+5. [Koyori NanoとPico](#04-koyorimd) — マイコン向けTTSと996バイトKYR4が何を削ったのかを追う
+6. [awa-tts](#05-awamd) — 754バイトを「重みの情報量を絞る問題」として読む
+7. [Irodori-TTS](#06-irodorimd) — 小型TTSの外側にある大規模な教師・資産工場を理解する
+8. [比較とサイズ会計](#07-comparisonmd) — バイト数の中身を音響モデル、言語知識、実行系に分けて比較する
+9. [原典ノート](#08-source-notesmd) — 各一次資料を何まで確認したか、未確定な点を残す
 
-最初に全体だけ知りたいなら[比較とサイズ会計](#07-comparisonmd)へ進んでもよい。ただし、そこに出てくる「996バイト」や「754バイト」が自然文TTS全体の容量ではない理由は、[パイプラインの基礎](#01-pipelinemd)から順に読む方が分かりやすい。
+最初に全体だけ知りたいなら[比較とサイズ会計](#07-comparisonmd)へ進んでもよい。ただし「何を削ったのか」を追うなら、まず[フルTTSの構造](#00-full-ttsmd)で大きい側を見て、[パイプラインの基礎](#01-pipelinemd)へ進む順が分かりやすい。
 
 ## 先に結論
 
