@@ -1,6 +1,6 @@
 # 調査レポート: 小型日本語TTSの系譜とブラウザAPI風アダプター
 
-2026-12-28 時点の公開情報を調べた。主な対象は [chibi-tts](https://github.com/simulacra-inc/chibi-tts)、[mame-tts](https://github.com/shunmoridev/mame-tts)、[kome-tts](https://github.com/satoru-net/kome-tts) で、参照元・教師モデル・類似派生として [tiny-voca](https://github.com/n4ze3m/tiny-voca)、[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)、[Koyori-TTS Pico](https://github.com/yossy79/Koyori-TTS-Pico) も含めた。数値は各プロジェクトの README・NOTICE に書かれた値で、ここでは再計測していない。実際に手元で確かめたのは、kome-tts の辞書内蔵版が Node.js で音声を生成できること、このリポジトリに作ったアダプターの動作、Koyori-TTS Pico のモデルファイルが996バイトで公開SHA-256と一致すること。
+2026-12-28 時点の公開情報を調べた。主な対象は [chibi-tts](https://github.com/simulacra-inc/chibi-tts)、[mame-tts](https://github.com/shunmoridev/mame-tts)、[kome-tts](https://github.com/satoru-net/kome-tts) で、参照元・教師モデル・類似派生として [tiny-voca](https://github.com/n4ze3m/tiny-voca)、[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)、[Koyori-TTS Pico](https://github.com/yossy79/Koyori-TTS-Pico)、[awa-tts](https://github.com/sizumita/awa-tts) も含めた。数値は各プロジェクトの README・NOTICE に書かれた値で、ここでは再計測していない。実際に手元で確かめたのは、kome-tts の辞書内蔵版が Node.js で音声を生成できること、このリポジトリに作ったアダプターの動作、Koyori-TTS Pico のモデルファイルが996バイトで公開SHA-256と一致すること、awa-tts がネイティブビルドで漢字混じり文から24kHz WAVを生成できること。
 
 ## 結論
 
@@ -9,6 +9,7 @@
 - **chibi-tts の直接の土台は tiny-voca、Irodori-TTS、Haqumei。** tiny-voca からコードとソースフィルタ方式の波形生成の系譜、Irodori-TTS v4.1-Small から教師音声、Haqumei から学習文の読みとアクセントを受けている。
 - **Koyori-TTS Pico は chibi 系の派生ではない。** Koyori-TTS Nano v2.0.3 を教師にした別系統の超小型モデルで、声の源流には Irodori-TTS v5-Small がある。chibi-tts 系が Irodori-TTS v4.1-Small を使うのに対し、Koyori 系は v5-Small を使う。つまり両系統は Irodori-TTS という大規模教師を共有するが、実装・読み・モデル構造は別物。
 - **tiny-voca は実装系譜の根、Irodori-TTS は音声教師の根と考えると整理しやすい。** tiny-voca は Qwen3-TTS が作った英語の合成音声で学習された英語TTSで、chibi-tts はそのコードと波形生成方式を日本語へ移植した側。Irodori-TTS は大規模な日本語TTSで、chibi-tts と Koyori-TTS Nano の双方に合成音声または音声設計を供給している。
+- **awa-tts は chibi/kome にインスパイアされた独立実装で、現時点の公開情報だけでは重みの直接派生とは言えない。** ただし chibi-tts の `ja-l1-1` 音素レイアウトと `devoice-v2` 互換の入力表現を使い、G2P 構築器は `mame-yomi.bin` を入力辞書として読める。音声モデル 2,016B/754B、漢字G2Pモデル 5,619B は、kome-tts や Koyori-TTS Pico と別の方向に極限圧縮を進めた参照例。
 - **kome-tts 本体は OS の読み取得機能を使う設計で、ブラウザ単体向けではない。** ただし `standalone/` の辞書内蔵版は mame-yomi を内蔵し、JavaScript + WebAssembly だけでブラウザと Node.js で動く。ブラウザで使いたい場合はこちらが足場になる。
 - **今回 `tools/kome-speech/` に Web Speech API 風のアダプターを作った。** `speechSynthesis.speak(new SpeechSynthesisUtterance(text))` に近い形で、`speak` / `cancel` / `pause` / `resume` / `getVoices` と utterance の `start` / `end` イベントを使える。
 
@@ -36,6 +37,10 @@ ROHAN4600 / Tatoeba ──台本──> Koyori-TTS Nano
 Open JTalk / pyopenjtalk-plus ──読みとアクセントの教師──> Koyori-TTS Nano の読み推定器
 Koyori-TTS Nano ──内部制御値による蒸留──> Koyori-TTS Pico
 Koyori-TTS Nano ──音色調整用の生成音声──> Koyori-TTS Pico F_Color
+
+chibi-tts ──音素レイアウト ja-l1-1 / devoice-v2──> awa-tts
+mame-tts mame-yomi.bin ──読み候補辞書形式を利用可能（使用実績は未確認）──> awa-tts
+kome-tts / chibi-tts ──設計上のインスピレーション──> awa-tts
 ```
 
 ## 各プロジェクトの位置づけ
@@ -53,6 +58,7 @@ Koyori-TTS Nano ──音色調整用の生成音声──> Koyori-TTS Pico F_Co
 | [kome-tts-esp32](https://github.com/kyoro/kome-tts-esp32) | kome-tts の ESP32-S3/P4 向け非公式 C++ 移植 | kome-tts の派生。最小構成はフラッシュ52KB/RAM59KBとされる | Apache-2.0 |
 | [Koyori-TTS Nano](https://github.com/yossy79/Koyori-TTS-Nano/tree/v2.0.3) | ESP32/PC/ブラウザ向け日本語TTS。A34 は122,599パラメータ | chibi系ではない独立系統。Irodori-TTS v5-Small 由来の合成話者を使う | コードApache-2.0、モデル/音声はKoyori独自条件 |
 | [Koyori-TTS Pico](https://github.com/yossy79/Koyori-TTS-Pico) | 996バイトの音響モデルをQR/URLフラグメントで運ぶブラウザデモ | chibi系ではない独立系統。Nano v2.0.3 を教師にした派生 | コードApache-2.0、モデル/音声はKoyori独自条件 |
+| [awa-tts](https://github.com/sizumita/awa-tts) | 754B/2KB音声モデルと5.5KB漢字G2P。Freestanding C++20 WASM/ネイティブ | chibi/komeにインスパイアされた独立実装。chibiの音素レイアウト互換だが、重み蒸留の公開根拠はない | Apache-2.0（学習音声の出典は未記載） |
 
 mame-tts の README には、Kizuna Intelligence の「MameTTS」とは別プロジェクトだと明記されている。名前だけで同一系統と判断しない方がよい。
 
@@ -126,6 +132,28 @@ Pico のブラウザデモは、かな入力とアクセント記号を受け、
 
 ライセンスも chibi/mame/kome と違う。Koyori Nano/Pico の自作コードは Apache-2.0 だが、モデル重みとQR/リンクに格納された重みには Koyori Model License 2.0、生成音声には Koyori Voice Terms 1.0 が適用される。生成音声を素材集や学習データとして第三者に配布することや、生成音声経由で Koyori の声質を第三者へ再提供することは禁止されている。kome-tts 側のように Apache-2.0 のモデル重みを vendoring する感覚では扱えない。
 
+### awa-tts
+
+awa-tts は 2026-12-28（JST）に初期コミットされた非常に新しい日本語TTS。名称どおり `kome-tts`（米）より小さい「粟」を目指し、音声モデルは upstream が高音質版と呼ぶ `awa-voice-2kb.k2fn` が 2,016B、極小版 `awa-voice-754b.a5v2` が 754B。漢字G2Pモデル `awa-g2p-5kb.ag2u` は 5,619B。したがってAIモデルだけの合計は、754B音声 + 5.5KB G2P で 6,373B、2KB音声 + 5.5KB G2P で 7,635B。手元でも各ファイルのバイト数が公開値どおりであることを確認した。
+
+chibi/mame/kome との関係は、重みの系譜というより入力仕様と設計思想の系譜。
+
+- chibi-tts と同じ `ja-l1-1` の56音素レイアウトを使う
+- chibi-tts の `devoice-v2` と同じ方針の母音無声化を実装している
+- G2P 構築器 `train/build_g2p.py` は漢字読み候補辞書として `mame-yomi.bin` を読める
+- README は kome-tts と chibi-tts へのインスピレーションを明示する
+- 一方で、chibi/mame/kome の重みを直接蒸留した、またはその音声で学習したという公開根拠は見つからなかった
+
+つまり現時点では「chibi 系のインターフェース互換の独立実装」と呼ぶのが正確で、「chibi 系の重み派生」とは言えない。README の chibi-tts リンクは `simulacra-inc/chibi-tts` ではなく存在しない `shunmori/chibi-tts` を指している点にも注意が必要。
+
+音声側は、phoneme ID と pitch accent を入力に、0バイトの調音素性行列・韻律特徴・Mel-DCT基底を数式生成し、小型 ConvNeXt 風 Encoder/Decoder が継続長、F0、有声スペクトル、息/ノイズスペクトルを予測する。2KB版は分離 Encoder/Decoder、5,812パラメータを反飽和5bitの算術符号化で格納する。754B版は物理ホルマント/摩擦音の事前分布を0バイトで作り、低ランク韻律入力と2グループの算術符号化でさらに削る。ボコーダーはビルド時に Tier 3 の 24kHz Real-FFT STFT-OLA、Tier 2 のゼロFFTウェーブテーブル、Tier 1 のレトロAPU風4bit Wave RAM を選べる。
+
+学習スクリプトは PyTorch + NumPy の自己完結型だが、事前学習済みモデルの音声データ出典は公開されていない。`train_voice.py` に出てくる `teacher_fp32` は外部の大規模TTSではなく、学習途中の自分自身の FP32 モデルを量子化後の蒸留教師に使う仕組み。入力キャッシュには音素ID、継続長、F0、有声/ノイズMelスペクトルを要求するが、そのキャッシュをどの音声から作ったかは記載されていない。したがって音源の権利関係は chibi/mame/kome より不透明で、生成音声やモデルを再配布する前に upstream へ確認したい項目。
+
+G2P側も chibi-yomi/mame-yomi のようなニューラルモデルではなく、前方圧縮した読みプール、音訓・熟字訓・助詞/丁寧語のルール、文脈ハッシュ付きの読み分け表、アクセント表を極限圧縮した辞書/規則システムに近い。README は 1,050字版を「未知文 90.65%」、1,200字版を「未知文 92.00%」とし、構築スクリプトの評価出力では held-out 漢字読み一致率と呼ばれる。また standalone 以外に macOS/iOS `CFStringTokenizer`、Windows `IFELanguage`、外部コマンド、hybrid backend を選べる。この「0バイトならOS/外部辞書、standaloneなら小型モデル」という発想は kome-tts と近い。
+
+ブラウザ統合では、npmライブラリではなく freestanding C++20 WASM 2個（`awa_tts.wasm` 38,683B、`awa_g2p.wasm` 16,907B）とモデルファイル、デモページ内の低レベルな linear-memory glue を使う。WASM生合計は54.3KiB、gzipでは23.2KiBとされる。kome-tts standalone のような高水準 `load()/speak()` API はなく、Web Speech API風アダプターに載せるにはデモの glue をライブラリ化する必要がある。
+
 ### ブラウザ利用上の分岐
 
 kome-tts の README は「ブラウザでの利用には chibi-tts や mame-tts が適している」と明示している。これは本体が OS の読み取得 API に依存するため。ただし `standalone/` は別で、読みとアクセントに mame-yomi を使い、JavaScript + WebAssembly SIMD があれば動く。確認済み環境として macOS の Node.js と Chrome が挙げられている。
@@ -196,11 +224,14 @@ $ node examples/node-wav.js 'こんにちは。米の読み上げです。' /tmp
 
 ブラウザでも確認した。リポジトリを `python3 -m http.server` で配信し、Chrome から `/tools/kome-speech/index.js` を dynamic import して `こんにちは。` を再生した。`start` と `end` が順に発火し、終了後は `speaking=false`、`pending=false`、`paused=false`、`AudioContext.state=running`、`getVoices()` は `kome-tts:mio` だった。
 
+awa-tts も upstream `46c23e5` で確認した。Linux ネイティブビルドで `おはようございます。今日もいい天気ですね。` を処理し、G2P出力 `オハヨウゴザイマ'ス_キョーモイイテンキデスネ`、2KB音声モデルで 24kHz/16bit/mono 3.15秒のWAV、754B版で 3.00秒のWAVを得た。ファイルサイズも `awa-voice-2kb.k2fn` 2,016B、`awa-voice-754b.a5v2` 754B、`awa-g2p-5kb.ag2u` 5,619Bで公開値と一致した。自動書き起こしによる簡易確認では、2KB版は入力文どおりに転写され、754B版は聞き取り可能だが `今日もいい天気` 部分が別語に聞き取られた。これは正式な音質評価ではないが、754B版では明瞭性の低下を期待すべきというシグナルではある。
+
 ## 判断メモ
 
 - chibi-tts は精度とブラウザ実績があるが、モデルと読みを合わせると MB 級。mame-tts は約 634KB で単体動作し、ストリーミングもある。kome-tts standalone は音響モデルだけなら 15.8KB と非常に小さいが、WASM ランタイム約460KBと mame-yomi 約213KBを含めると配布物全体では mame-tts より小さいとは限らない。合成はストリーミングではなく文単位/全体合成になる。
 - kome-tts 本体の「OS 辞書を使う」設計は小ささと精度の両立を狙ったもので、ブラウザ向けの standalone 版はその代替として mame-yomi を持つ。したがって「kome-tts はブラウザで動かない」と「kome-tts standalone はブラウザで動く」は矛盾しない。
-- Koyori-TTS Pico の996バイトは kome-tts の15.8KBよりさらに小さいが、読み推定を持たず、利用者が発音どおりのかなとアクセントを与える前提。自然文TTSとして単純比較はできない。ブラウザで漢字混じりの文章を読ませたい用途では kome-tts standalone や mame-tts の方が近い。発音列を制御したい組み込み・演出用途では Pico の設計が強い。
+- Koyori-TTS Pico の996バイトは kome-tts の15.8KBよりさらに小さいが、読み推定を持たず、利用者が発音どおりのかなとアクセントを与える前提。awa-tts の754Bは音声モデルだけなら Pico より小さいが、漢字混じり自然文には別途5,619BのG2Pが必要。つまり「音声モデル単体の最小」は awa、「QR1枚に収まる自己完結な発音列合成器」は Pico、「漢字混じり自然文を小さく読む」方向では awa と kome/mame という整理になる。
+- awa-tts は技術的には最も攻めた圧縮だが、公開から間もなく、事前学習済み音声モデルの学習データ出典や話者条件が未記載。実験・構造参照としては非常に有用だが、そのまま製品へ vendoring する場合はライセンス表記だけでなく音源 provenance を upstream に確認した方がよい。
 - tiny-voca → chibi-tts → mame-tts/kome-tts の系譜は「小さい合成器の実装を改良する流れ」、Irodori-TTS → chibi-tts / Koyori-TTS Nano の系譜は「大きな高品質モデルから合成音声を供給する流れ」に分けられる。Koyori Pico は後者をさらに極端に圧縮した別枝で、chibi 系の直接の競合というより、同じ思想を別実装で突き詰めた参照例と見るのがよい。
 - アダプターは kome-tts の合成 API を置き換えるものではなく、再生制御だけを Web Speech API 風に揃える薄い層にした。読み修正は標準 API にないので `reading` 拡張として残した。
 
@@ -218,3 +249,4 @@ $ node examples/node-wav.js 'こんにちは。米の読み上げです。' /tmp
 | Aratako/Irodori-TTS | `f3c7855` | 2026-12-25T19:24:13+09:00 |
 | yossy79/Koyori-TTS-Nano | `5c923f0` | 2026-12-26T18:08:37+09:00 |
 | yossy79/Koyori-TTS-Pico | `d5342f7` | 2026-12-28T00:37:03+09:00 |
+| sizumita/awa-tts | `46c23e5` | 2026-12-28T10:04:25+09:00 |
