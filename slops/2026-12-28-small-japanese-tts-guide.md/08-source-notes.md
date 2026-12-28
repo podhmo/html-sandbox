@@ -92,7 +92,7 @@
 
 - 資料: [Irodori-TTS architecture](https://github.com/Aratako/Irodori-TTS/blob/f3c7855777276a46fc8114034226fb2288b53424/docs/architecture.md)
 - 確認したこと: v5のcodec latent、32 dims/frame at 25fps、rectified flow、5条件、joint attention、Small config、duration predictor、guidance、MeanFlow、SilentCipher watermark、v4.1からの初期化
-- 本文での使い方: [06章](#06-irodorimd)
+- 本文での使い方: [00章](#00-full-ttsmd)のフルTTS構造例、[06章](#06-irodorimd)の教師・資産工場
 - 注意: chibiが使った教師はv4.1-Smallと明記される。KoyoriのMODEL_CARDはIrodori-TTS由来と教師Large Cを示すが、version名は明記しない。本文では両者を同じ教師版として扱わない
 
 ## 再調査して書き直した点
@@ -106,6 +106,7 @@
 5. Haqumeiの評価値を単純な勝敗ではなく、表記差とデータ分布の注意付きで引用した
 6. Koyoriの教師versionをv5と断定しない。MODEL_CARDに明記がないため、Irodori由来とLarge Cという確認済みの表現へ戻した
 7. awaの符号化prior名をREADMEとcommon.pyの表現差まで確認し、断定しすぎない書き方へ直した
+8. フルTTSを一般名称として定義せず、Irodori v5を具体例にしたbundle内の仮の呼び方として限定した
 
 ## 残っている不確実さ
 
