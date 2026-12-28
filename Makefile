@@ -1,9 +1,9 @@
-# Run each maintained implementation's test suite from the repository root.
+# Run implementation, tool, experiment and worker checks from the repository root.
 
-.PHONY: test test-go test-moonbit test-tools test-workers todo-gc help
+.PHONY: test test-go test-moonbit test-tools test-ts-experiments test-workers todo-gc help
 
-## test: run all Go, MoonBit, tools and production worker checks
-test: test-go test-moonbit test-tools test-workers
+## test: run all Go, MoonBit, tool, ts experiment and production worker checks
+test: test-go test-moonbit test-tools test-ts-experiments test-workers
 
 ## test-go: run the Go suite with embedded content refreshed
 test-go:
@@ -13,14 +13,17 @@ test-go:
 test-moonbit:
 	$(MAKE) -C moonbit test
 
-## test-tools: run the tools' own checks (slops-fmt, slops-nav and todo-gc tests, kome-speech tests, svg-gen lint)
+## test-tools: run the tools' own checks (slops-fmt, slops-nav and todo-gc tests, svg-gen lint)
 test-tools:
 	cd tools/slops-fmt && go test ./...
 	cd tools/slops-nav && go test ./...
 	cd tools/todo-gc && go test ./...
-	cd tools/kome-speech && npm test
 	python3 -m py_compile .agents/skills/url-daily-digest/scripts/url_daily_digest.py
 	$(MAKE) -C tools/svg-gen check
+
+## test-ts-experiments: run checks for experiments under ts/experiments
+test-ts-experiments:
+	cd ts/experiments/kome-speech && npm test
 
 ## test-workers: typecheck and build the production workers
 test-workers:

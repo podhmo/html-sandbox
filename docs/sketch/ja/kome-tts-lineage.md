@@ -11,7 +11,7 @@
 - **tiny-voca は実装系譜の根、Irodori-TTS は音声教師の根と考えると整理しやすい。** tiny-voca は Qwen3-TTS が作った英語の合成音声で学習された英語TTSで、chibi-tts はそのコードと波形生成方式を日本語へ移植した側。Irodori-TTS は大規模な日本語TTSで、chibi-tts と Koyori-TTS Nano の双方に合成音声または音声設計を供給している。
 - **awa-tts は chibi/kome にインスパイアされた独立実装で、現時点の公開情報だけでは重みの直接派生とは言えない。** ただし chibi-tts の `ja-l1-1` 音素レイアウトと `devoice-v2` 互換の入力表現を使い、G2P 構築器は `mame-yomi.bin` を入力辞書として読める。音声モデル 2,016B/754B、漢字G2Pモデル 5,619B は、kome-tts や Koyori-TTS Pico と別の方向に極限圧縮を進めた参照例。
 - **kome-tts 本体は OS の読み取得機能を使う設計で、ブラウザ単体向けではない。** ただし `standalone/` の辞書内蔵版は mame-yomi を内蔵し、JavaScript + WebAssembly だけでブラウザと Node.js で動く。ブラウザで使いたい場合はこちらが足場になる。
-- **今回 `tools/kome-speech/` に Web Speech API 風のアダプターを作った。** `speechSynthesis.speak(new SpeechSynthesisUtterance(text))` に近い形で、`speak` / `cancel` / `pause` / `resume` / `getVoices` と utterance の `start` / `end` イベントを使える。
+- **今回 `ts/experiments/kome-speech/` に Web Speech API 風のアダプターを作った。** `speechSynthesis.speak(new SpeechSynthesisUtterance(text))` に近い形で、`speak` / `cancel` / `pause` / `resume` / `getVoices` と utterance の `start` / `end` イベントを使える。
 
 ## 系譜
 
@@ -171,7 +171,7 @@ kome-tts の README は「ブラウザでの利用には chibi-tts や mame-tts 
 
 ## 作ったアダプター
 
-場所: `tools/kome-speech/`
+場所: `ts/experiments/kome-speech/`
 
 ### 構成
 
@@ -206,7 +206,7 @@ kome-tts の README は「ブラウザでの利用には chibi-tts や mame-tts 
 Node.js v24.20.0 で確認した。
 
 ```console
-$ cd tools/kome-speech
+$ cd ts/experiments/kome-speech
 $ npm test
 ✔ tests 12
 ✔ pass 12
@@ -222,7 +222,7 @@ $ node examples/node-wav.js 'こんにちは。米の読み上げです。' /tmp
 /tmp/kome-speech-example.wav: 3.10 s
 ```
 
-ブラウザでも確認した。リポジトリを `python3 -m http.server` で配信し、Chrome から `/tools/kome-speech/index.js` を dynamic import して `こんにちは。` を再生した。`start` と `end` が順に発火し、終了後は `speaking=false`、`pending=false`、`paused=false`、`AudioContext.state=running`、`getVoices()` は `kome-tts:mio` だった。
+ブラウザでも確認した。リポジトリを `python3 -m http.server` で配信し、Chrome から `/ts/experiments/kome-speech/index.js` を dynamic import して `こんにちは。` を再生した。`start` と `end` が順に発火し、終了後は `speaking=false`、`pending=false`、`paused=false`、`AudioContext.state=running`、`getVoices()` は `kome-tts:mio` だった。
 
 awa-tts も upstream `46c23e5` で確認した。Linux ネイティブビルドで `おはようございます。今日もいい天気ですね。` を処理し、G2P出力 `オハヨウゴザイマ'ス_キョーモイイテンキデスネ`、2KB音声モデルで 24kHz/16bit/mono 3.15秒のWAV、754B版で 3.00秒のWAVを得た。ファイルサイズも `awa-voice-2kb.k2fn` 2,016B、`awa-voice-754b.a5v2` 754B、`awa-g2p-5kb.ag2u` 5,619Bで公開値と一致した。自動書き起こしによる簡易確認では、2KB版は入力文どおりに転写され、754B版は聞き取り可能だが `今日もいい天気` 部分が別語に聞き取られた。これは正式な音質評価ではないが、754B版では明瞭性の低下を期待すべきというシグナルではある。
 

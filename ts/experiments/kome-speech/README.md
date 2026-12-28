@@ -1,7 +1,8 @@
 # kome-speech
 
 A small Web Speech API-like adapter for the standalone JavaScript/WebAssembly edition of
-[kome-tts](https://github.com/satoru-net/kome-tts).
+[kome-tts](https://github.com/satoru-net/kome-tts). This is an experiment under
+`ts/experiments/`, not a maintained tool.
 
 The adapter exposes the parts of the browser `speechSynthesis` shape that are useful for
 simple read-aloud UI: `speak()`, `cancel()`, `pause()`, `resume()`, `getVoices()`,
@@ -17,7 +18,7 @@ be triggered by a user action because browsers apply their normal audio autoplay
 import {
   KomeSpeechSynthesisUtterance,
   loadKomeSpeechSynthesis,
-} from "./tools/kome-speech/index.js";
+} from "./ts/experiments/kome-speech/index.js";
 
 const synthesis = await loadKomeSpeechSynthesis();
 
