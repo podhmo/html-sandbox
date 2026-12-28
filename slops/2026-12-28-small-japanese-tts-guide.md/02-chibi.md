@@ -62,7 +62,7 @@ G2Pはgrapheme-to-phoneme、つまり表記から発音列への変換だ。こ�
 4. F0、有声性、エネルギー、filter parameterを予測する
 5. harmonic/noise sourceを作り、frameごとのfilterで波形にする
 
-つまり[01章](01-pipeline.md)のtiny-voca的な見取り図を、日本語向けにそのまま辿っている。
+つまり[01章](#01-pipelinemd)のtiny-voca的な見取り図を、日本語向けにそのまま辿っている。
 
 ## 学習も大規模教師ありき
 

@@ -32,7 +32,7 @@ OUT=1+NH+NN
 # logF0, 有声側フィルタ(80+16)+音量2, 雑音側フィルタ32+音量4
 ```
 
-つまり出力は、logF0 1次元、有声側フィルタと音量、雑音側フィルタと音量を合わせた135次元だ。波形そのものではなく、[01章](01-pipeline.md)で見たsource-filter制御信号を予測している。
+つまり出力は、logF0 1次元、有声側フィルタと音量、雑音側フィルタと音量を合わせた135次元だ。波形そのものではなく、[01章](#01-pipelinemd)で見たsource-filter制御信号を予測している。
 
 `Stack`ではdepthwise convolution、linear、ReLUを繰り返し使い、dilationは`dl=2**(l%3)`で周期的に変わる。量子化は`Q`というstraight-throughな関数で学習中から意識する。`Student`はembedding、encoder側の`Stack`、decoder側の`Stack`、duration head、output projectionからなる。
 

@@ -121,7 +121,7 @@ front codingは共通接頭辞を再利用する辞書圧縮、Golomb-Rice codin
 
 第1に、awaのREADMEにあるchibi-tts credit linkは`https://github.com/shunmori/chibi-tts`になっているが、2026-12-28時点では正しいupstreamは[simulacra-inc/chibi-tts](https://github.com/simulacra-inc/chibi-tts)に見える。名前の近い別orgや移転履歴の可能性はあるが、リンクだけを根拠に系譜を断定しない方がよい。
 
-第2に、pretrained voice dataの出処や話者条件は、今回読んだ公開資料だけでは十分に分からなかった。合成音声なのか録音なのか、どの教師のどの版なのかを断定しない。少なくとも「754バイトの声」が独立した声優録音から直接作られたとは言えないし、逆にIrodori系から派生したとも確認できない。ここは[原典ノート](08-source-notes.md)にも残す。
+第2に、pretrained voice dataの出処や話者条件は、今回読んだ公開資料だけでは十分に分からなかった。合成音声なのか録音なのか、どの教師のどの版なのかを断定しない。少なくとも「754バイトの声」が独立した声優録音から直接作られたとは言えないし、逆にIrodori系から派生したとも確認できない。ここは[原典ノート](#08-source-notesmd)にも残す。
 
 ## awaの本質
 

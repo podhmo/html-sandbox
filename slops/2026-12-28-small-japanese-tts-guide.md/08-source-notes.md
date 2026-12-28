@@ -10,21 +10,21 @@
 
 - 資料: [tiny-voca docs/model.md](https://github.com/n4ze3m/tiny-voca/blob/f55334983d4fbce523bb51b0bc01e190f3453b40/docs/model.md)
 - 確認したこと: 推論pipeline、4,537,291 inference parameters、waveform head 25,862、hop 256、Qwen3-TTS由来の合成音声、Whisperとwav2vec2による学習データ整形
-- 本文での使い方: [01章](01-pipeline.md)の見取り図
+- 本文での使い方: [01章](#01-pipelinemd)の見取り図
 - 注意: 日本語専用ではない。日本語TTSの直系祖先というより、chibi系が参照した明示制御TTSの型として扱った
 
 ## Haqumei
 
 - 資料: [Haqumei README.ja.md](https://github.com/o24s/haqumei/blob/8ace4614dbe0a4497f23456029d80fabad6f9eaa/README.ja.md)
 - 確認したこと: Rust製G2P、辞書とkanalizerを使う構成、jsut-label PER 0.81%、ROHAN KER 0.71%、依存コンポーネントごとのライセンス差
-- 本文での使い方: [02章](02-chibi.md)の読み正解供給、[07章](07-comparison.md)の権利・辞書の注意
+- 本文での使い方: [02章](#02-chibimd)の読み正解供給、[07章](#07-comparisonmd)の権利・辞書の注意
 - 注意: pyopenjtalkとの精度比較は表記差の影響がある。単純な優劣表として転用しない
 
 ## chibi-yomi
 
 - 資料: [chibi-yomi README](https://github.com/simulacra-inc/chibi-yomi/blob/14a55e047fb4457ca527c20e04637280786b8268/README.md)
 - 確認したこと: 10.3M params / 6.8MB int4、文字encoder、6 slot reading head、mora単位のaccent head、Wikipedia 31M文へHaqumeiラベル、LLM合成文でのfine-tuning
-- 本文での使い方: [02章](02-chibi.md)の言語知識の蒸留
+- 本文での使い方: [02章](#02-chibimd)の言語知識の蒸留
 - 注意: LLM合成文の内容は公開されていない。数字や英単語に強い評価結果は分布設計の影響を受ける可能性がある
 
 ## chibi-tts
@@ -32,14 +32,14 @@
 - 資料: [chibi-tts README](https://github.com/simulacra-inc/chibi-tts/blob/3434ee5d6ce0ce844a524ae7e73387c321b34867/README.md)
 - 資料: [chibi-tts model.py](https://github.com/simulacra-inc/chibi-tts/blob/3434ee5d6ce0ce844a524ae7e73387c321b34867/src/chibi_tts/model.py)
 - 確認したこと: 4.5M params / 3.1MB int4、24kHz、Irodori-TTS v4.1-Smallの教師音声、16,144 clips、Whisper系やASRによるフィルタ、`Attention`、`Block`、`Predictor`、`pulse_train`、`SourceFilter`の構成
-- 本文での使い方: [02章](02-chibi.md)の中心実装、[03章](03-mame-kome.md)の蒸留元
+- 本文での使い方: [02章](#02-chibimd)の中心実装、[03章](#03-mame-komemd)の蒸留元
 - 注意: 今回は音声品質そのものを聴き比べていない。速度や精度は公開資料の値
 
 ## chibi-runtime
 
 - 資料: [chibi-runtime README](https://github.com/simulacra-inc/chibi-runtime/blob/5108208f8384fe90f5bcc4cec58a6d9a9b08fb5d/README.md)
 - 確認したこと: WASM実行、Apple M5 Chrome 1 threadでの速度例、TTS/YOMIのWASM memory
-- 本文での使い方: [02章](02-chibi.md)の「配布サイズと実行メモリは別」の説明
+- 本文での使い方: [02章](#02-chibimd)の「配布サイズと実行メモリは別」の説明
 - 注意: ベンチマークはruntimeとブラウザ条件に強く依存する。他環境への一般化はしない
 
 ## mame-tts
@@ -48,7 +48,7 @@
 - 資料: [mame-tts student.py](https://github.com/shunmoridev/mame-tts/blob/f44c29d238e4d8ee122990a276c34e3d9fbbbfb8/training/chibi-tts-looped-cnn/student.py)
 - 資料: [mame-tts DATA](https://github.com/shunmoridev/mame-tts/blob/f44c29d238e4d8ee122990a276c34e3d9fbbbfb8/docs/DATA.md)
 - 確認したこと: 合計約634KBの内訳、135次元音響出力、looped CNN、4bit量子化、streaming lookahead、TTFA/RTFの記載、mame-yomiの学習データと例外表
-- 本文での使い方: [03章](03-mame-kome.md)
+- 本文での使い方: [03章](#03-mame-komemd)
 - 注意: 読み精度はchibi-yomiより下がる。総合性能ではなく、サイズとのトレードオフとして扱った
 
 ## kome-tts
@@ -56,7 +56,7 @@
 - 資料: [kome-tts README](https://github.com/satoru-net/kome-tts/blob/244108d8cb5993b39b908f722d8a200032b3c92a/README.md)
 - 資料: [kome-tts standalone README](https://github.com/satoru-net/kome-tts/blob/244108d8cb5993b39b908f722d8a200032b3c92a/standalone/README.md)
 - 確認したこと: 音響15.8/30.4/58.9KB、OS読みAPI、補正辞書、weight sharing、3bit/4bit QAT、xz、データ合計とstandalone時のwasmサイズ
-- 本文での使い方: [03章](03-mame-kome.md)、[07章](07-comparison.md)のサイズ会計
+- 本文での使い方: [03章](#03-mame-komemd)、[07章](#07-comparisonmd)のサイズ会計
 - 注意: 15.8KBは自然文TTSシステム全体ではない。ブラウザではOS読みAPIを使えず、web版は別の言語モデルが必要になる
 
 ## Koyori-TTS-Nano
@@ -65,7 +65,7 @@
 - 資料: [Koyori Nano MODEL_CARD](https://github.com/yossy79/Koyori-TTS-Nano/blob/5c923f01cc77edd9ccd8f4e3f8e8b6beb5d91c88/speakers/koyori/MODEL_CARD.md)
 - 資料: [Koyori Nano TECHNICAL](https://github.com/yossy79/Koyori-TTS-Nano/blob/5c923f01cc77edd9ccd8f4e3f8e8b6beb5d91c88/TECHNICAL.md)
 - 確認したこと: 話者koyoriがIrodori-TTS合成話者、A34 122,599 params、ROHAN/Tatoeba、durationや内部表現の蒸留、ESP32-S3/C3での実測値、最大64 phonemes
-- 本文での使い方: [04章](04-koyori.md)
+- 本文での使い方: [04章](#04-koyorimd)
 - 注意: 倍速表記は環境と定義に依存する。ブラウザとマイコンを同じ条件として読まない
 
 ## Koyori-TTS-Pico
@@ -74,7 +74,7 @@
 - 資料: [Koyori Pico MODEL_CARD](https://github.com/yossy79/Koyori-TTS-Pico/blob/d5342f7b6f7b8b6270d78ea66b54a871624495bd/speakers/koyori/MODEL_CARD.md)
 - 資料: [Koyori Pico engine.mjs](https://github.com/yossy79/Koyori-TTS-Pico/blob/d5342f7b6f7b8b6270d78ea66b54a871624495bd/docs/engine.mjs)
 - 確認したこと: 入力が発音カナとaccent marks、768文、hidden 16、同じresidual layer 4回、KYR4 996 bytesの内訳、SHA-256、URL fragment/QR transport、engineのRATE/HOP/FFT
-- 本文での使い方: [04章](04-koyori.md)
+- 本文での使い方: [04章](#04-koyorimd)
 - 注意: 996 bytesは自然文TTS全体ではない。発音列から音響へ変換する部品として読む
 
 ## awa-tts
@@ -83,7 +83,7 @@
 - 資料: [awa-tts train/common.py](https://github.com/sizumita/awa-tts/blob/46c23e53d40ecf5a3873763b7b1b85edf5c353be/train/common.py)
 - 資料: [awa-tts train/build_g2p.py](https://github.com/sizumita/awa-tts/blob/46c23e53d40ecf5a3873763b7b1b85edf5c353be/train/build_g2p.py)
 - 確認したこと: K2FN 2,016 bytes、A5V2 754 bytes、G2P 5,619 bytes、engine 54.3KB raw、articulatory matrix、analytic spectral prior、Spike-and-Laplace arithmetic coding、zero-FFT vocoder tier、G2P圧縮
-- 本文での使い方: [05章](05-awa.md)
+- 本文での使い方: [05章](#05-awamd)
 - 注意1: READMEのchibi credit linkは`https://github.com/shunmori/chibi-tts`になっているが、今回確認したupstreamは[simulacra-inc/chibi-tts](https://github.com/simulacra-inc/chibi-tts)。リンク先だけから依存関係を断定しなかった
 - 注意2: pretrained voice dataの出処、話者条件、教師モデルの版は公開資料だけでは十分に確認できなかった。本文でも声の来歴を断定していない
 - 注意3: READMEはK2FNをspike-and-slab、A5V2をSpike-and-Laplaceと書き分ける一方、共通コードにはSpike-and-Laplace CDFがある。分布名の厳密な対応は断定せず、zero-heavy priorでentropyを削る構造だけを本文に残した
@@ -92,7 +92,7 @@
 
 - 資料: [Irodori-TTS architecture](https://github.com/Aratako/Irodori-TTS/blob/f3c7855777276a46fc8114034226fb2288b53424/docs/architecture.md)
 - 確認したこと: v5のcodec latent、32 dims/frame at 25fps、rectified flow、5条件、joint attention、Small config、duration predictor、guidance、MeanFlow、SilentCipher watermark、v4.1からの初期化
-- 本文での使い方: [06章](06-irodori.md)
+- 本文での使い方: [06章](#06-irodorimd)
 - 注意: chibiが使った教師はv4.1-Smallと明記される。KoyoriのMODEL_CARDはIrodori-TTS由来と教師Large Cを示すが、version名は明記しない。本文では両者を同じ教師版として扱わない
 
 ## 再調査して書き直した点
