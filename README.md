@@ -41,6 +41,7 @@ make test
 ```
 
 This runs `make -C go test`, `make -C moonbit test` (including the JS
-parser and Node integration tests), the tools checks, and the production
-worker typecheck/build. Run `make test-go`, `make test-moonbit`,
-`make test-tools`, or `make test-workers` to select one area.
+parser and Node integration tests), the tools checks, the ts experiment checks,
+and the production worker typecheck/build. Run `make test-go`,
+`make test-moonbit`, `make test-tools`, `make test-ts-experiments`, or
+`make test-workers` to select one area.
