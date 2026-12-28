@@ -11,8 +11,18 @@ simple read-aloud UI: `speak()`, `cancel()`, `pause()`, `resume()`, `getVoices()
 
 ## Use in a browser
 
-Serve this directory from HTTP and import it as an ES module. Creating speech still has to
-be triggered by a user action because browsers apply their normal audio autoplay policy.
+Serve this directory from HTTP and open `examples/browser.html` for a small runner that can
+switch between kome-tts and mame-tts. For example, from the repository root:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open `/ts/experiments/kome-speech/examples/browser.html` on that server. Creating speech
+still has to be triggered by a user action because browsers apply their normal audio autoplay
+policy. The page calls `BrowserAudioPlayer.unlock()` from its click handler for this reason.
+
+The adapter can also be imported as an ES module:
 
 ```js
 import {
@@ -38,6 +48,25 @@ but is not used because this kome-tts interface does not expose a pitch option. 
 
 As an extension, `utterance.reading` can carry an explicit kome-tts reading string. This is
 useful for correcting names and unusual kanji readings.
+
+## mame-tts
+
+`loadMameSpeechSynthesis()` exposes the vendored mame-tts engine through the same Web Speech
+API-like adapter. It has four voices: `yamato`, `mio`, `heart`, and `michael`.
+
+```js
+import {
+  KomeSpeechSynthesisUtterance,
+  loadMameSpeechSynthesis,
+} from "./ts/experiments/kome-speech/index.js";
+
+const synthesis = await loadMameSpeechSynthesis();
+const utterance = new KomeSpeechSynthesisUtterance("こんにちは。今日はいい天気ですね。");
+utterance.voice = synthesis.getVoices().find(voice => voice.voiceURI === "mame-tts:mio");
+synthesis.speak(utterance);
+```
+
+The underlying speaker is exported as `loadMameTTS`, and its WAV encoder as `encodeMameWav`.
 
 ## Use in Node.js
 
@@ -80,6 +109,7 @@ npm test
 ## Vendored engine
 
 `vendor/kome-tts/` contains the standalone kome-tts runtime and data copied from
-satoru-net/kome-tts at commit `244108d` (2026-12-27). That project is Apache-2.0; its
-`LICENSE`, `NOTICE`, and the IPA dictionary license are kept in the vendor directory. The
-adapter itself does not modify the vendored engine files.
+satoru-net/kome-tts at commit `244108d` (2026-12-27). `vendor/mame-tts/` contains the
+runtime and models copied from shunmoridev/mame-tts at commit `f44c29d` (2026-12-27). Both
+projects are Apache-2.0; their license and notice files are kept in the vendor directories.
+The adapter itself does not modify the vendored engine files.

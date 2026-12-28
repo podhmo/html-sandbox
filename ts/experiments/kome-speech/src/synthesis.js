@@ -102,7 +102,7 @@ export class KomeSpeechSynthesis extends EventTarget {
       const volume = clamp(numberOr(utterance.volume, 1), 0, 1);
       const synthesized = utterance.reading !== undefined && typeof this.engine.say === "function"
         ? this.engine.say(utterance.text, { speed, reading: utterance.reading })
-        : this.engine.speak(utterance.text, { speed });
+        : this.engine.speak(utterance.text, { speed, voice: utterance.voice });
       const pcm = synthesized?.pcm ?? synthesized;
       if (!(pcm instanceof Float32Array)) throw new TypeError("engine returned no Float32Array audio");
 

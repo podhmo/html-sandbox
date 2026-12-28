@@ -5,6 +5,12 @@ export class BrowserAudioPlayer {
     this.context = null;
   }
 
+  unlock() {
+    if (!this.AudioContextClass) return undefined;
+    this.context ??= new this.AudioContextClass();
+    return this.context.resume();
+  }
+
   play(pcm, { sampleRate, volume = 1 }) {
     if (pcm.length === 0) {
       let cancelled = false;
