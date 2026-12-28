@@ -12,7 +12,7 @@
 
 Irodori-TTS v5は、音声波形を直接生成するのではなく、DACVAE audio codecのcontinuous latentを生成する。latentは32 dimensions/frame、25 fps。最後に別のcodec decoderが音声へ戻す。
 
-ここでlatentというのは、音声を低レートな連続ベクトル列へ圧縮した表現だ。1秒24,000サンプルを直接扱う代わりに、1秒25フレーム程度の意味のある音声表現を生成する。生成器は細かい位相や波形を全部自分で作らず、codec側が音声へ戻す役割を持つ。
+ここでlatentというのは、音声を低レートな連続ベクトル列へ圧縮した表現だ。v5の通常decoderは48kHz waveformへ戻すが、生成器が直接扱うのは1秒25フレームのlatent列だ。生成器は細かい位相や波形を全部自分で作らず、codec側が音声へ戻す役割を持つ。
 
 この分割は、小型TTSのsource-filterとは違う。source-filterは音声の物理に近い制御信号を使い、Irodori v5はcodec latentという学習済み表現を使う。どちらも「生波形を直接全部生成しない」点では似ているが、抽象化の置き場が違う。
 
@@ -57,6 +57,33 @@ architecture文書に出るSmall configは、duration predictorを含めて1,186
 | duration predictor | 26.5M |
 
 ここでいうSmallは、模型として小さいという意味ではない。Irodori内部のサイズ階層でSmallというだけだ。chibiやKoyoriの数MB以下とは4桁近く違う。
+
+## 学習データはinternal collectionで、出所は公開されていない
+
+大きさはパラメータ数だけではない。[Irodori-TTS v5 Technical Report](https://arxiv.org/html/2612.20156)によれば、本体のrectified flow transformerの学習データは、処理とフィルタ後の計測で日本語音声約96,000時間、英語音声約27,000時間のinternal collectionだ。1 clipは最大60秒だ。
+
+公開されているのは加工パイプラインの形だ。
+
+- 音声をclipへ分割する
+- FireRedVAD系のaudio event detectionで、音楽や歌声が重なっている区間を除く
+- 一部のデータではMel-Band RoFormerで背景音を除く
+- diarizationで話者ラベルを付け、同じ話者の別clipをvoice cloningの参照に使う
+
+この記述からは、長い生音声らしき材料を分割し、雑音や重なりを処理し、話者単位へ整理したことが分かる。ただし、それが公開動画、ライセンス許諾済みのcorpus、依頼録音、自作収録のどれなのかは書かれていない。したがって「YouTube由来」「Emilia由来」などとは断定できない。
+
+注釈も自動化されている。fine-tuned Qwen3-Omniがclipとtranscriptを受け取り、Voice caption、Style caption、tag入りtranscriptを書き、音声とtranscriptの不一致、背景音、複数話者などの問題も報告する。その報告を使ってcollection全体をfilterした。captionはさらにQwen3.6-35B-A3Bとgemma-4-26B-A4B-itで日本語・英語の複数variantへ言い換えられた、と[model card](https://huggingface.co/Aratako/Irodori-TTS-v5-Small)にはある。一方、元のtranscriptを誰がどう作ったかは公開情報だけでは分からない。
+
+学習の使い分けもある。rectified flowのstable phaseではcollection全体を見るが、decay phase以降は日本語約50,000時間、英語約1,000時間の高品質subsetを使う。Duration PredictorとMeanFlow蒸留もこのsubset側だ。さらにcodec側のDACVAE fine-tuningは別段階で、日本語音声約19,000時間、他言語音声約1,000時間、ごく少量の音楽・環境音を使う。このcodec用データと本体用123,000時間がどの程度重なるかも明示されていない。
+
+ここで重要なのは、データセット名、話者同意、収集元、原音声のlicenseが公開されていないことだ。[issue #58](https://github.com/Aratako/Irodori-TTS/issues/58)では第三者がv4.1-Smallについてデータ構成、話者同意、生成音声のCC BY-SA利用可否を質問しているが、2026-12-28時点ではopenで、作者による出所の回答は見つからなかった。
+
+同じ作者が関わる[T5Gemma-TTS](https://arxiv.org/html/2604.01760)はEmiliaとLibriHeavyを中心に学習したと明記されている。しかしIrodori v5の技術レポートはそう書いていない。混同してはいけない。公開情報上、Irodori v5は「provenanceが詳細に開示されていない内部音声コレクション」で学習されたモデルとして扱うのが正確だ。
+
+なお、評価に使うJoyo Kanji Yomi Benchmark、JSUT、JVSは学習データに含めていないとmodel cardと技術レポートに明示されている。つまり公開情報で分かるのは「何が入っていないか」と「加工・注釈の方法」であって、「何から集めたか」ではない。
+
+ここで注意したいのは、chibiが使ったのはv5ではなくv4.1-Smallだという点だ。v5の123,000時間という数字を、そのままv4.1の学習データ量とみなしてはいけない。[v4.1-Small model card](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small)も学習データの具体的なソース名を示さず、v4.1ではduration predictorだけが差し替えられている。したがってchibiへ入った教師音声についても、公開情報だけでは原音声データの出所まで辿れない。
+
+これは小型TTSにも効いてくる。chibiやKoyoriがIrodori由来の合成音声や内部制御値を使う場合、直接の教師は合成音声でも、そのさらに上游にはこの内部collectionがある。MITという重みのlicense表示と、学習に使われた音声の同意や権利処理は別の問題なので、小型化しても来歴の不明さは消えない。
 
 ## duration predictorは別にある
 
