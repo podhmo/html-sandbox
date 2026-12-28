@@ -95,7 +95,7 @@ komeのOS辞書外注、mame-yomiの例外表と規則、awaの圧縮G2Pは、�
 - 辞書はモデルと別のライセンスを持つことが多い
 - 量子化や蒸留をしても、元資産の条件が自動的に消えるわけではない
 
-[Haqumei](https://github.com/o24s/haqumei)はcoreと依存辞書群で条件が分かれる。[Koyori-TTS-Nano](https://github.com/yossy79/Koyori-TTS-Nano)は話者`koyori`がIrodori-TTS由来の合成話者だと明示し、自作コード、モデル、生成音声の条件を分ける。READMEでは生成音声を動画やゲームなど完成作品へ使える一方、再利用用の音声素材の配布や、生成音声を介した声質の再提供を禁じる条項が示されている。[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)はSilentCipher watermarkを推論finishへ入れる。[mame-tts](https://github.com/shunmoridev/mame-tts)はchibi-ttsの非公式派生で、作者らと無関係であることをREADME冒頭で明示する。[awa-tts](https://github.com/sizumita/awa-tts)については、今回読んだ公開資料ではpretrained voiceの来歴が十分に分からなかった。
+[Haqumei](https://github.com/o24s/haqumei)はcoreと依存辞書群で条件が分かれる。[Koyori-TTS-Nano](https://github.com/yossy79/Koyori-TTS-Nano)は話者`koyori`がIrodori-TTS由来の合成話者だと明示し、自作コード、モデル、生成音声の条件を分ける。READMEでは生成音声を動画やゲームなど完成作品へ使える一方、再利用用の音声素材の配布や、生成音声を介した声質の再提供を禁じる条項が示されている。[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)はSilentCipher watermarkを推論finishへ入れるが、v5の学習音声自体はinternal collectionで、具体的な出所や話者同意は公開されていない（[06章](#06-irodorimd)）。[mame-tts](https://github.com/shunmoridev/mame-tts)はchibi-ttsの非公式派生で、作者らと無関係であることをREADME冒頭で明示する。[awa-tts](https://github.com/sizumita/awa-tts)については、今回読んだ公開資料ではpretrained voiceの来歴が十分に分からなかった。
 
 したがって、利用時は各リポジトリの最新LICENSEとMODEL_CARDを確認する。特にKoyori系はApache-2.0なのは自作コードで、重みや生成音声にはKoyori Model License 2.0とKoyori Voice Terms 1.0が適用される。この記事は2026-12-28時点の公開資料の読解であって、法的助言ではない。
 

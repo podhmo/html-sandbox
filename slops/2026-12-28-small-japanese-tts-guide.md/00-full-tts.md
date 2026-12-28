@@ -129,7 +129,7 @@ v5はこれを毎回ゼロから作るわけでもない。公開されたv4.1�
 
 Irodori v5はPCM waveformそのものを直接生成しない。DACVAE audio codecのcontinuous latentを生成し、最後にcodec decoderがwaveformへ戻す。latentは1 frameあたり32 dimensions、25 frames per secondだ。
 
-1秒の生波形が24,000 samplesだとすると、25 framesはかなり粗い。もちろん1 frameは1 sampleではなく32次元のベクトルなので情報は残っているが、波形そのものよりはるかに低レートで、音声らしさが圧縮された表現になっている。生成器は細かい位相や波形の凹凸を全部自分で作らず、codecが音声化を引き受ける。
+v5の通常decoderは48kHz waveformへ戻す。1秒の生波形が48,000 samplesだとすると、25 framesはかなり粗い。もちろん1 frameは1 sampleではなく32次元のベクトルなので情報は残っているが、波形そのものよりはるかに低レートで、音声らしさが圧縮された表現になっている。生成器は細かい位相や波形の凹凸を全部自分で作らず、codecが音声化を引き受ける。
 
 これは小型系のsource-filterと対比すると分かりやすい。
 
@@ -193,6 +193,12 @@ Irodori v5の推論はplan、prepare、generate、finishに分かれる。
 長文はtoken limitやframe limitを超えると分割され、300msのpauseで接続される。continuationでは先行音声の最後1秒も一緒にdecodeして継ぎ目を滑らかにし、返却時にはその1秒を削る。
 
 つまりフルTTSの実用性は、中心の生成モデルだけでなく、長文分割、音声接続、watermark、条件dropout、guidance cacheなどのruntime設計で成り立っている。小型TTSを比較するときも、モデルファイルだけでなく実行系を見る必要があるのはこのためだ。
+
+## 学習データ側にも大きな構造がある
+
+フルTTSの構造は推論時の部品だけではない。学習データの加工と注釈も性能の一部だ。[Irodori-TTS v5 Technical Report](https://arxiv.org/html/2612.20156)では、本体の学習データは処理・フィルタ後で日本語音声約96,000時間、英語音声約27,000時間のinternal collectionとされる。clip化、音楽や歌声が重なる区間の除去、背景音除去、話者分離、caption/tagの自動注釈を経て使われる。
+
+ただし出所は公開されていない。データセット名、収集元、話者同意、原音声のlicenseは2026-12-28時点の公開情報では確認できない。この点は小型TTSにも波及する。Irodoriの合成音声を教師に使う側は、直接見ているのが合成音声でも、その上游に出所不明の内部collectionを持つ。詳細は[06章](#06-irodorimd)で扱う。
 
 ## フルTTSと小型明示制御TTSの対比
 

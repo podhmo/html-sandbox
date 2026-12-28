@@ -91,9 +91,15 @@
 ## Irodori-TTS
 
 - 資料: [Irodori-TTS architecture](https://github.com/Aratako/Irodori-TTS/blob/f3c7855777276a46fc8114034226fb2288b53424/docs/architecture.md)
-- 確認したこと: v5のcodec latent、32 dims/frame at 25fps、rectified flow、5条件、joint attention、Small config、duration predictor、guidance、MeanFlow、SilentCipher watermark、v4.1からの初期化
-- 本文での使い方: [00章](#00-full-ttsmd)のフルTTS構造例、[06章](#06-irodorimd)の教師・資産工場
-- 注意: chibiが使った教師はv4.1-Smallと明記される。KoyoriのMODEL_CARDはIrodori-TTS由来と教師Large Cを示すが、version名は明記しない。本文では両者を同じ教師版として扱わない
+- 資料: [Irodori-TTS v5 Technical Report](https://arxiv.org/html/2612.20156)
+- 資料: [Irodori-TTS-v5-Small model card](https://huggingface.co/Aratako/Irodori-TTS-v5-Small)
+- 資料: [Irodori-TTS-v4.1-Small model card](https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small)
+- 資料: [Irodori-TTS issue #58](https://github.com/Aratako/Irodori-TTS/issues/58)
+- 確認したこと: v5のcodec latent、32 dims/frame at 25fps、rectified flow、5条件、joint attention、Small config、duration predictor、guidance、MeanFlow、SilentCipher watermark、v4.1からの初期化。あわせて、本体学習データが日本語約96,000時間・英語約27,000時間のinternal collection、clip化・音楽/歌声除去・背景音除去・diarization、Qwen3-Omni系annotator、caption再言い換え、後半の高品質subset、codec用約20,000時間、評価セットの除外を確認した
+- 本文での使い方: [00章](#00-full-ttsmd)のフルTTS構造例、[06章](#06-irodorimd)の教師・資産工場と学習データprovenance
+- 注意1: chibiが使った教師はv4.1-Smallと明記される。KoyoriのMODEL_CARDはIrodori-TTS由来と教師Large Cを示すが、version名は明記しない。本文では両者を同じ教師版として扱わない
+- 注意2: 本体学習データの具体的なソース名、収集元、話者同意、原音声license、transcript作成方法は公開されていない。issue #58はv4.1-Smallについて同種の疑問を尋ねるもので、2026-12-28時点でopenであり、作者による出所回答は見つからなかった。したがってEmiliaやLibriHeavy由来とは書かない。それらは同じ作者が関わるT5Gemma-TTSで明記されるデータソースであり、Irodori v5のものではない
+- 注意3: codec用約20,000時間と本体用123,000時間の重なりは公開情報だけでは分からない
 
 ## 再調査して書き直した点
 
@@ -107,6 +113,8 @@
 6. Koyoriの教師versionをv5と断定しない。MODEL_CARDに明記がないため、Irodori由来とLarge Cという確認済みの表現へ戻した
 7. awaの符号化prior名をREADMEとcommon.pyの表現差まで確認し、断定しすぎない書き方へ直した
 8. フルTTSを一般名称として定義せず、Irodori v5を具体例にしたbundle内の仮の呼び方として限定した
+9. Irodori v5のdecoder sample rateを24kHzと読み違えず、技術レポートとmodel cardの48kHz表記へ揃えた。fast decoder側の24kHz出力とは分けて扱う
+10. Irodoriの学習データを公開corpus名へ推測で結ばず、internal collectionとprovenance未公開という確認済みの範囲へ留めた。あわせて、v5の123,000時間をchibiが使ったv4.1-Smallの学習量へ転用しないことを明記した
 
 ## 残っている不確実さ
 
@@ -114,6 +122,8 @@
 - 音声品質、自然さ、話者類似度は耳で評価していない
 - ベンチマーク環境が違うため、速度の大小関係を厳密には比較していない
 - awaのpretrained voice来歴は未確認
+- Irodori v5の内部collectionについて、ソース名、収集方法、話者同意、原音声license、transcript作成方法は未公開
+- Irodoriのcodec用学習データと本体用学習データの重なりは未確認
 - Haqumeiや辞書の利用条件は、実際に配布・商用利用するときに最新のLICENSEを確認する必要がある
 
 この章の未確定事項は、欠陥というより次に調べる場所でもある。特に「モデルファイルが小さいとき、本当に必要な知識はどこへ移ったのか」は、今後の小型TTSを読む共通の問いになるだろう。
