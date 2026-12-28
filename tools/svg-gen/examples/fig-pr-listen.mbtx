@@ -1,0 +1,21 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+fn main {
+  let c = @svg.Canvas()
+  c.text(20.0, 22.0, "時間 →")
+  c.text(20.0, 60.0, "PR")
+  c.line((100.0,55.0),(260.0,55.0),dash=Some("4 4"))
+  c.line((260.0,55.0),(530.0,55.0),width=4.0)
+  c.text(160.0,44.0,"OPEN")
+  c.text(260.0,44.0,"MERGED")
+  c.text(20.0,112.0,"listen")
+  c.line((350.0,107.0),(530.0,107.0),width=4.0)
+  c.text(350.0,132.0,"接続後の通知は 0 件")
+  for x in [125.0, 386.0] {
+    c.line((x,55.0),(x,88.0))
+    ignore(c.circle(x,55.0,4.0,fill="currentColor"))
+    c.text(x,101.0,"gh pr view",anchor=@svg.Middle,size=12.0)
+  }
+  println(c.render(label=Some("初回の照会と接続の間にマージ。接続直後の照会で検出できる。")))
+}
