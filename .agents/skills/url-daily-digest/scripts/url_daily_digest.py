@@ -802,8 +802,6 @@ def should_use_blood_browser(result: dict[str, Any], url: str) -> bool:
     if not blood_browser_enabled() or result.get("extraction") == "blood_browser":
         return False
     kind = host_kind(result.get("final_url") or url)
-    if kind == "x":
-        return True
     if kind in {"github", "youtube"}:
         return False
     return extraction_is_thin(result)

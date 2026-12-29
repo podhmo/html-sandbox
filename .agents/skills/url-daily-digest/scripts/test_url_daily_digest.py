@@ -95,7 +95,9 @@ class ExtractionHelpersTest(unittest.TestCase):
         youtube = dict(thin, final_url="https://www.youtube.com/watch?v=abc")
         self.assertFalse(digest.should_use_blood_browser(youtube, youtube["final_url"]))
         xpost = dict(sufficient, final_url="https://x.com/jack/status/20")
-        self.assertTrue(digest.should_use_blood_browser(xpost, xpost["final_url"]))
+        self.assertFalse(digest.should_use_blood_browser(xpost, xpost["final_url"]))
+        thin_xpost = dict(thin, final_url="https://x.com/jack/status/20")
+        self.assertTrue(digest.should_use_blood_browser(thin_xpost, thin_xpost["final_url"]))
 
     def test_markdown_links_are_extracted_without_fetching(self):
         links = digest.markdown_links("see [spec](https://example.com/spec) and [bad](ftp://example.com/x)", "https://example.com/base")
