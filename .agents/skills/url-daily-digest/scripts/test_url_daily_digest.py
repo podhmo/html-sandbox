@@ -110,6 +110,10 @@ class ExtractionHelpersTest(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, {"PATH": "/bin", "HOME": "/tmp/home", "CLOUDFLARE_API_TOKEN": "secret"}, clear=True):
             self.assertEqual(digest.blood_browser_env(), {"PATH": "/bin", "HOME": "/tmp/home"})
 
+    def test_blood_browser_env_keeps_nonsecret_npm_registry_config(self):
+        with unittest.mock.patch.dict(os.environ, {"npm_config_registry": "https://npm.example.test/", "npm_config__authToken": "secret"}, clear=True):
+            self.assertEqual(digest.blood_browser_env(), {"npm_config_registry": "https://npm.example.test/"})
+
 
 
 if __name__ == "__main__":

@@ -751,7 +751,18 @@ def blood_browser_timeout_ms() -> int:
 
 def blood_browser_env() -> dict[str, str]:
     allowed = {"PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "TEMP", "TMP"}
-    return {key: value for key in allowed if (value := os.environ.get(key)) is not None}
+    env = {key: value for key in allowed if (value := os.environ.get(key)) is not None}
+    allowed_npm_config = {
+        "npm_config_registry",
+        "npm_config_cache",
+        "npm_config_cafile",
+        "npm_config_strict_ssl",
+        "npm_config_noproxy",
+    }
+    for key, value in os.environ.items():
+        if key.lower() in allowed_npm_config:
+            env[key] = value
+    return env
 
 
 def fetch_blood_browser_text(url: str) -> dict[str, str]:
