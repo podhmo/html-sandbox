@@ -1185,6 +1185,8 @@ def dedupe_key(item: dict[str, Any]) -> str:
     url = fetch.get("final_url") or item.get("input_url") or ""
     if not url:
         return ""
+    if host_kind(url) == "x":
+        url = canonical_x_url(url)
     return canonical_url(url)
 
 
