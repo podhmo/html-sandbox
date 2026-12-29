@@ -9,9 +9,10 @@ Blood Browserは、今回の実際のURL集合ではかなりよく動いた。�
 導入判断としては、いきなり `r.jina.ai` を置き換えるのではなく、次のハイブリッドがよい。
 
 1. 通常のWeb記事とGitHubは、まず既存の直接fetchで十分かを見る。今回のURL集合ではX/YouTubeを除く57件中54件が既存基準では十分だった
-2. 既存fetchが薄いもの、XなどJS必須のものだけBlood Browserへ送る
-3. YouTubeはhost別adapterを優先する。GitHubも画面抽出が不安ならGitHub APIを優先する
-4. 失敗時だけ `r.jina.ai` や高互換なブラウザ基盤へfallbackする
+2. Xはhostが分かる時点でBlood Browserへ送ってよい。YouTubeはtranscript adapterへ送る
+3. t.coなどの短縮URLはinput hostでは判断せず、直接fetchのredirect解決後の `final_url` でhostを見る。直接fetch自体が第一段の抽出も兼ねるので、専用resolverを増やさなくてもよい
+4. 既存fetchが薄いものだけBlood Browserへ送る
+5. それでも失敗した少数だけ、最終手段としてCloudflare Browser Runの `/markdown` endpointへfallbackする
 
 trafilaturaはcoverageを大きく増やすものではなく、既存fetchの粗い本文抽出をきれいにする改善候補という位置づけである。
 
@@ -196,6 +197,21 @@ GitHub repoのREADME抽出は概ね良好だった。`github.com/owner/repo` な
 
 一方で、GitHubや静的な通常Webへ無差別にBlood Browserを使うと、既存fetchより悪化する場合もある。第一段は既存fetchのままでよく、Blood Browserは `len(text) < 500` の場合やX専用に回すのが今回のデータに合う。
 
+### Blood Browserと既存fetchの使い分け
+
+使い分けの判定には、input URLではなくredirect解決後の `final_url` を使う。特にt.coのような短縮URLは、入力hostだけでは行き先がXなのかGitHubなのか通常記事なのか分からない。ただし専用の短縮URL resolverを前工程へ追加しなくても、既存direct fetchがredirectをたどり、抽出結果に `final_url` を返している。直接fetchは今回115件で4.22秒だったので、第一段の抽出を兼ねるなら十分に安い。Blood Browser側もredirect先へ進むが、CLIのMarkdown出力だけでは最終URLが分からないため、routing判断は既存fetch側の `final_url` に寄せるほうがよい。
+
+| 対象 | 第一段 | Blood Browserを使う条件 | 今回の根拠 |
+| --- | --- | --- | --- |
+| 静的な通常Web記事、blog、公式発表 | 既存direct fetch | `len(text) < 500` のときだけ | 43件中40件が既存fetchで十分。不足3件中2件はBlood Browserが救済 |
+| GitHub repo、issue、PR | 既存direct fetchまたはGitHub API | 原則使わない | 12件中12件が既存fetchで十分。`rustxng` はBlood Browserのほうが悪く、PR画面は過剰抽出 |
+| Xの投稿、X Article、Grok | hostがXと分かるならBlood Browser | 最初から使ってよい | 既存fetchは55件中0件、Blood Browserは55件中55件で構造付きMarkdown |
+| YouTube | transcript adapter | 使わない | 既存fetchもBlood Browserもtranscriptを取れない |
+| t.coなどの短縮URL | 既存direct fetchでredirect解決と抽出を兼ねる | `final_url` のhostと文字数を見て判断 | 今回の2件は既存fetchで十分。入力hostだけではX/YouTube/GitHubへ振り分けられない |
+| anti-bot verification | 失敗として記録 | 試してもよいが保証なし | `cginterest.com` は既存fetchもBlood Browserもverificationページだけだった |
+
+つまり、ルーティングの基本は「分かるhostだけ最初から専用路線へ寄せ、不明または短縮URLは安いdirect fetchで `final_url` を確定しながら抽出する」である。Blood Browserは全面置換ではなく、Xと薄かった通常Webへの第2段である。
+
 注意として、ここでの「十分」は既存実装の運用閾値であって、編集的な抽出品質を全件人手で採点した意味ではない。既存fetchは本文以外のnav/footerも拾い、16,000文字へ達しているものが18件あった。coverageは高いが、LLMへ入れる前文脈のcleanさを改善したいなら、次節のtrafilaturaのような本文抽出器を既存fetchの後段へ入れる意味はある。
 
 ## 直接fetch + trafilaturaとの比較
@@ -233,35 +249,42 @@ Blood Browserだけが1,000文字以上になったもの:
 | `yt-dlp` / transcript API | YouTube | Blood Browserでは不足。必須の別adapter |
 | GitHub API | repo、issue、PR | READMEやPR差分を画面 scrape するより安定 |
 | X専用の後処理またはAPI | X投稿、X Article | Blood Browserで本文は取れる。UI除去と reply 扱いを決める必要がある |
-| Cloudflare Browser Run `/crawl` | 最終手段としてのhosted headless Chrome crawl | 未検証。async jobなので同期fallbackへそのままは置けないが、運用先がCloudflareなら候補 |
+| Cloudflare Browser Run `/markdown` | 最終手段のhosted headless Chrome Markdown化 | 未検証。単一URLの同期fallback候補としては `/crawl` より素直 |
 
-## 余談: Cloudflare Browser Runのcrawl endpoint
+## 最終手段: Cloudflare Browser Runのmarkdown endpoint
 
-最終手段の候補として、Cloudflare Browser Runの [`/crawl` endpoint](https://developers.cloudflare.com/browser-run/quick-actions/crawl-endpoint/) がある。これはCloudflare側のheadless Chromeで開始URLをrenderし、リンクもたどってHTML、Markdown、JSONで返すREST APIである。`Browser Run - Edit` 権限のAPI tokenが必要で、jobは非同期である。POSTでjob idを受け取り、statusをpollするかQueues event subscriptionを使い、完了後にGETで結果を取る形になる。
+単一URLの最終fallbackとしては、site crawl用の `/crawl` より、Cloudflare Browser Runの [`/markdown` endpoint](https://developers.cloudflare.com/browser-run/quick-actions/markdown-endpoint/) を使うのがよい。これはCloudflare側のheadless browserでURLを開き、結果をMarkdownで返すQuick Actionである。`url` または `html` のどちらかをPOSTするだけでよく、crawlのようなasync job管理はいらない。
 
-url-daily-digestの文脈で注意したい点は次のとおり。
+使い方の要点:
 
-- 単ページfallbackというよりsite crawl用のAPIである。1ページだけ欲しい場合でも、少なくとも `limit: 1` を指定しないと余計なページまでcrawlする
-- `formats: ["markdown"]` を指定できる。`render: true` が既定でJSを実行し、`render: false` ならJSを実行しない速いHTML fetchになる
-- crawl jobの最大実行時間は7日、結果は完了後14日間だけ残る
-- 結果取得のpush化にはCloudflare Queues event subscriptionを使えるが、それを採用するとdigest用Queueとは別にBrowser Runのevent運用が増える
-- Cloudflareがrobots.txtやContent Signalsを考慮するので、抜け道として無限に取れるものではない
+- REST APIから使う場合は `Browser Run - Edit` 権限のAPI tokenが必要。Cloudflare Workers内からならWorkers bindings経由で `env.BROWSER.quickAction("markdown", ...)` を呼べ、API tokenなしで使える
+- JavaScript-heavyなページでは `gotoOptions.waitUntil` を `networkidle0` または `networkidle2` にする。対象ページの構造が分かっているなら `waitForSelector` のほうが速い
+- `rejectRequestPattern` でCSSなど不要なrequestを落とせる。`authenticate` や `cookies` などのパラメータもある
+- userAgentは変えられるが、Cloudflareのdocsにあるとおりbot protectionを迂回するものではない。Browser Run由来のrequestはbotとして識別される
+- 出力は `result` に入るMarkdownなので、後段のdigest pipelineへそのまま渡しやすい
 
-単一URLのMarkdown化だけなら、crawlより同じBrowser Runの [`/markdown` endpoint](https://developers.cloudflare.com/browser-run/quick-actions/markdown-endpoint/) のほうが素直である。`/crawl` は「どうしても自前browser運用を持ちたくないが、Cloudflareのheadless Chromeへ丸ごと逃がしたい」ときの最終手段として覚えておく程度でよい。今回の実験ではAPI tokenの用意と課金面を確認していないので、未検証である。
+`/crawl` endpointもHTML、Markdown、JSONを返せるが、開始URLからリンクをたどるsite crawl用で、job idを受け取ってstatusをpollするasync APIである。digestの単一URL fallbackには過剰なので、今回は採用候補から外す。複数ページの横断取得が必要になったときだけ検討すればよい。
+
+したがって最終手段は `Cloudflare Browser Run /markdown` とする。今回の実験ではAPI tokenの用意と課金面を確認していないので、実際の成功率とlatencyは未検証である。
 
 ## url-daily-digestへの入れ方
 
 現在のscriptは、直接fetchで薄い場合に `r.jina.ai` へfallbackしている。この構造を大きく変えず、間にBlood Browserを挟むのが自然である。
 
 ```text
-URL
- ├─ host別adapterを先に見る
+input URL
+ ├─ 入力hostが明確なものは先に振り分ける
  │   ├─ YouTube → yt-dlp/transcript
- │   └─ GitHub → GitHub API
- ├─ 通常URL → 既存direct fetch（必要ならtrafilaturaでclean化）
- ├─ 空/薄い/JS必要/X → Blood Browser markdown --main-only
+ │   ├─ GitHub → GitHub APIまたは既存direct fetch
+ │   └─ X → Blood Browser markdown --main-only
+ ├─ 通常URL/短縮URL → 既存direct fetch
+ │   ├─ redirect解決後の final_url を記録する
+ │   ├─ 十分なら必要に応じてtrafilaturaでclean化して終了
+ │   └─ final_urlがX/YouTube/GitHubなら専用路線へ再振り分け
+ ├─ 空/薄い/JS必要 → Blood Browser markdown --main-only
  ├─ host別後処理 → Xのlogin UI除去など
- └─ それでも失敗 → r.jina.ai / Cloudflare Browser Run / headless Chrome
+ ├─ それでも失敗 → r.jina.ai
+ └─ 最終手段 → Cloudflare Browser Run /markdown
 ```
 
 Blood BrowserのHTTP service modeを使えば、将来的にworker poolへ載せやすい。ただし今回の実験ではservice modeは試していない。Queue連携も試していない。次に検証するなら、digest skill内で既存direct fetch、trafilatura、Blood Browserを切り替えられるようにし、実際のbatch JSONに入る文字数とsummary品質を比べるのがよい。
