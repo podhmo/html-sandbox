@@ -359,10 +359,12 @@ def canonical_x_url(url: str) -> str:
         return url
     path = parsed.path
     match = re.match(r"^/([^/]+)/status(?:es)?/(\d+)", path)
-    if not match:
-        return url
-    path = f"/{match.group(1)}/status/{match.group(2)}"
-    return urllib.parse.urlunsplit(("https", "x.com", path, "", ""))
+    if match:
+        path = f"/{match.group(1)}/status/{match.group(2)}"
+        return urllib.parse.urlunsplit(("https", "x.com", path, "", ""))
+    if re.match(r"^/(?:i/articles|[^/]+/articles)/\d+", path):
+        return urllib.parse.urlunsplit(("https", "x.com", path, "", ""))
+    return url
 
 
 def base_fetch_result(url: str, error: str = "") -> dict[str, Any]:

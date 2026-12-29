@@ -23,6 +23,13 @@ class ExtractionHelpersTest(unittest.TestCase):
         self.assertEqual(digest.dedupe_key(shortened), digest.dedupe_key(direct))
 
 
+    def test_canonical_x_url_removes_article_tracking_query(self):
+        self.assertEqual(
+            digest.canonical_x_url("https://x.com/i/articles/123456?s=20&t=abc"),
+            "https://x.com/i/articles/123456",
+        )
+
+
     def test_host_kind_routing(self):
         self.assertEqual(digest.host_kind("https://x.com/jack/status/20"), "x")
         self.assertEqual(digest.host_kind("https://youtu.be/dQw4w9WgXcQ"), "youtube")
