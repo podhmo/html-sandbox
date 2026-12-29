@@ -279,3 +279,68 @@ test "collections isolate identical slugs and retain bundle links" {
     Some("/slops/same/article.md"),
   )
 }
+
+///|
+fn repeated(s : String, n : Int32) -> String {
+  let sb = StringBuilder()
+  for _ in 0..<n {
+    sb.write_string(s)
+  }
+  sb.to_string()
+}
+
+///|
+test "post list labels" {
+  let long = repeated("x", 5000)
+  let posts = load_posts([
+    (
+      "2026-10-14-x.md",
+      "---\naudience: developers,niche\nnext: 2026-10-01-old.md\n---\n# x\n\n\{long}",
+    ),
+    ("2026-10-01-old.md", "# old"),
+  ])
+  assert_eq(posts[0].list_labels(), [
+    "開発者向け", "狭め", "中くらい", "続きもの",
+  ])
+}
+
+///|
+test "post list labels of a bundle" {
+  let posts = load_posts([
+    ("2026-10-14-x.md/README.md", "---\naudience: general\n---\n# x\n\nshort"),
+    ("2026-10-14-x.md/01.md", "# chapter"),
+    ("2026-10-14-x.md/icon.svg", "<svg/>"),
+  ])
+  assert_eq(posts[0].list_labels(), ["広め", "短い", "bundle 3"])
+}
+
+///|
+test "prose chars skip code fences" {
+  let posts = load_posts([
+    (
+      "2026-10-14-x.md", "# x\n\nprose\n\n```svg\n<svg>not prose</svg>\n```\n\n```\ncode\n```",
+    ),
+  ])
+  // The heading and paragraph count; both fenced blocks do not.
+  assert_eq(posts[0].prose_chars(), 6)
+}
+
+///|
+test "slops list labels render as tags" {
+  let ai = load_posts(
+    [
+      ("2026-10-18-prev.md", "# Prev"),
+      (
+        "2026-10-19-ai.md", "---\naudience: developers,niche\nnext: 2026-10-18-prev.md\n---\n# AI\n\nbody",
+      ),
+    ],
+    collection=Slops,
+  )
+  let s = Site(base_url="https://example.com", posts=ai, docs=[])
+  let body = s.render("/slops/").body.text()
+  assert_true(
+    body.contains(
+      "<time datetime=\"2026-10-19\">2026-10-19</time> <span class=\"post-label\">開発者向け</span> <span class=\"post-label\">狭め</span> <span class=\"post-label\">短い</span> <span class=\"post-label\">続きもの</span>",
+    ),
+  )
+}

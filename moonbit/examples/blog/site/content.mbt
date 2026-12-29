@@ -71,6 +71,7 @@ pub struct Post {
   date : String // YYYY-MM-DD
   title : String // front matter "title", or the first "#" heading
   description : String // front matter "description", or the first paragraph
+  audience : Array[String] // front matter "audience", fixed positive markers
   prev : String? // front matter "prev", as written
   next : String? // front matter "next", as written
   mut prev_nav : NavItem? // "prev" resolved by Site::Site
@@ -98,7 +99,7 @@ fn Post::link_base(self : Post) -> String {
 /// front_matter_keys are the keys a post or document may set; others are
 /// reported as typos.
 let front_matter_keys : ReadOnlyArray[String] = [
-  "title", "description", "prev", "next",
+  "title", "description", "audience", "prev", "next",
 ]
 
 ///|
@@ -264,6 +265,7 @@ fn load_post_bundle(
     date,
     title,
     description,
+    audience: parse_audience(face.source, meta.get("audience").unwrap_or("")),
     prev: meta.get("prev"),
     next: meta.get("next"),
     prev_nav: None,
@@ -358,6 +360,7 @@ pub fn load_posts(
       date,
       title,
       description,
+      audience: parse_audience(name, meta.get("audience").unwrap_or("")),
       prev: meta.get("prev"),
       next: meta.get("next"),
       prev_nav: None,

@@ -154,11 +154,23 @@ fn Site::post_list(
     if p.collection != collection {
       continue
     }
+    let info = [@picoel.date(p.date)]
+    if collection == Slops {
+      for label in p.list_labels() {
+        info.push(@picoel.text(" "))
+        info.push(
+          @el.el(@el.span, [
+            @el.Attr(@el.class, "post-label"),
+            @picoel.text(label),
+          ]),
+        )
+      }
+    }
     body.push(
       @picoel.article([
         @picoel.hgroup([
           @picoel.h2([@picoel.a(p.page_path(), linked_title(p.title))]),
-          @picoel.p([@picoel.date(p.date)]),
+          @picoel.p(info),
         ]),
       ]),
     )

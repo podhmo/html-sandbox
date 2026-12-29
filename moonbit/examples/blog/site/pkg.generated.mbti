@@ -81,6 +81,7 @@ pub struct Post {
   date : String
   title : String
   description : String
+  audience : Array[String]
   prev : String?
   next : String?
   mut prev_nav : NavItem?
