@@ -746,6 +746,11 @@ def blood_browser_timeout_ms() -> int:
         return 15000
 
 
+def blood_browser_env() -> dict[str, str]:
+    allowed = {"PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "TEMP", "TMP"}
+    return {key: value for key in allowed if (value := os.environ.get(key)) is not None}
+
+
 def fetch_blood_browser_text(url: str) -> dict[str, str]:
     timeout_ms = blood_browser_timeout_ms()
     command = blood_browser_command() + [
@@ -766,6 +771,7 @@ def fetch_blood_browser_text(url: str) -> dict[str, str]:
             capture_output=True,
             text=True,
             timeout=(timeout_ms / 1000) + 10,
+            env=blood_browser_env(),
         )
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "text": ""}

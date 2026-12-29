@@ -1,4 +1,6 @@
+import os
 import unittest
+import unittest.mock
 
 import url_daily_digest as digest
 
@@ -80,6 +82,11 @@ class ExtractionHelpersTest(unittest.TestCase):
     def test_markdown_links_are_extracted_without_fetching(self):
         links = digest.markdown_links("see [spec](https://example.com/spec) and [bad](ftp://example.com/x)", "https://example.com/base")
         self.assertEqual(links, [{"url": "https://example.com/spec", "text": "spec"}])
+
+
+    def test_blood_browser_env_does_not_inherit_api_tokens(self):
+        with unittest.mock.patch.dict(os.environ, {"PATH": "/bin", "HOME": "/tmp/home", "CLOUDFLARE_API_TOKEN": "secret"}, clear=True):
+            self.assertEqual(digest.blood_browser_env(), {"PATH": "/bin", "HOME": "/tmp/home"})
 
 
 
