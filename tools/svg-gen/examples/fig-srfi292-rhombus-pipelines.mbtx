@@ -1,0 +1,52 @@
+---
+import {
+  "podhmo/svg-gen" @svg,
+}
+---
+
+// Two syntax pipelines compared in the SRFI 292 article.
+// Lame is a thin line-oriented facade over Scheme S-expressions.
+// Rhombus first reads shrubbery groups, then parses them through
+// expansion and enforestation. Color distinguishes the two languages;
+// lane position is the non-color fallback.
+
+fn main {
+  let c = @svg.Canvas()
+  let lame = c.color(0)
+  let rhombus = c.color(1)
+  let shared = c.color(2)
+
+  c.text(20.0, 20.0, "Lame (SRFI 292)", size=13.0, underline=@svg.Yes)
+  c.text(20.0, 156.0, "Rhombus", size=13.0, underline=@svg.Yes)
+
+  let l_source = c.box(20.0, 40.0, @svg.Fixed(94.0), 54.0, label=Some("surface\ntext"), size=10.5, color=lame, width=1.8)
+  let l_lines = c.box(150.0, 40.0, @svg.Fixed(122.0), 54.0, label=Some("lines +\nexplicit end"), size=10.5, color=lame, width=1.8)
+  let l_sexp = c.box(308.0, 40.0, @svg.Fixed(122.0), 54.0, label=Some("Scheme\nS-expressions"), size=10.5, color=shared, width=1.8)
+  let l_eval = c.box(466.0, 40.0, @svg.Fixed(112.0), 54.0, label=Some("Scheme\nmacro/eval"), size=10.5, color=shared, width=1.8)
+
+  c.connect(l_source, @svg.E, l_lines, @svg.W, label=Some("read"), color=lame, width=2.0)
+  c.connect(l_lines, @svg.E, l_sexp, @svg.W, label=Some("façade"), color=lame, width=2.0)
+  c.connect(l_sexp, @svg.E, l_eval, @svg.W, color=shared, width=2.0)
+
+  c.text(20.0, 116.0, "newline は意味を持つが、indentation は意味を持たない", size=10.5)
+
+  let r_source = c.box(20.0, 176.0, @svg.Fixed(94.0), 54.0, label=Some("surface\ntext"), size=10.5, color=rhombus, width=1.8)
+  let r_shrub = c.box(150.0, 176.0, @svg.Fixed(122.0), 54.0, label=Some("shrubbery\ngroups"), size=10.5, color=rhombus, width=1.8)
+  let r_parse = c.box(308.0, 176.0, @svg.Fixed(122.0), 54.0, label=Some("expansion +\nenforestation"), size=10.5, color=rhombus, width=1.8)
+  let r_core = c.box(466.0, 176.0, @svg.Fixed(112.0), 54.0, label=Some("parsed\nRhombus"), size=10.5, color=rhombus, width=1.8)
+
+  c.connect(r_source, @svg.E, r_shrub, @svg.W, label=Some("read"), color=rhombus, width=2.0)
+  c.connect(r_shrub, @svg.E, r_parse, @svg.W, label=Some("parse"), color=rhombus, width=2.0)
+  c.connect(r_parse, @svg.E, r_core, @svg.W, color=rhombus, width=2.0)
+
+  c.text(20.0, 252.0, "line・indentation・:・| が grouping を作り、operator precedence は後段", size=10.5)
+  c.text(20.0, 286.0, "太い実線が read/parse の流れ。色は言語の区別だけで、意味の強弱ではない", size=10.0, opacity=Some(0.75))
+
+  println(
+    c.render(
+      label=Some(
+        "SRFI 292のLameは行と明示的endをScheme S式へ写す薄い表層で、Rhombusはshrubbery notationを読んでからexpansionとenforestationで構文解析する比較図",
+      ),
+    ),
+  )
+}
