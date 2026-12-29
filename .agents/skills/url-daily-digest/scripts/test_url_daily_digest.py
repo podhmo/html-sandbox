@@ -12,6 +12,11 @@ class ExtractionHelpersTest(unittest.TestCase):
             "https://x.com/jack/status/20",
         )
 
+    def test_canonical_x_url_preserves_search_query(self):
+        url = "https://x.com/search?q=url-digest&src=typed_query"
+        self.assertEqual(digest.canonical_x_url(url), url)
+
+
     def test_host_kind_routing(self):
         self.assertEqual(digest.host_kind("https://x.com/jack/status/20"), "x")
         self.assertEqual(digest.host_kind("https://youtu.be/dQw4w9WgXcQ"), "youtube")
