@@ -19,6 +19,7 @@ test-tools:
 	cd tools/slops-nav && go test ./...
 	cd tools/todo-gc && go test ./...
 	python3 -m py_compile .agents/skills/url-daily-digest/scripts/url_daily_digest.py
+	python3 -m unittest discover -s .agents/skills/url-daily-digest/scripts -p "test_*.py"
 	$(MAKE) -C tools/svg-gen check
 
 ## test-ts-experiments: run checks for experiments under ts/experiments
