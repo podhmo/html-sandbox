@@ -48,7 +48,10 @@ Optional environment inputs:
   default 4 and capped at 8. Lower it when Blood Browser memory use matters.
 - `URL_DIGEST_YOUTUBE_LANGS` is a comma-separated caption language preference
   list, default `ja,en`. YouTube pages use caption tracks exposed by the
-  watch page when available.
+  watch page when available. Caption-download failures such as HTTP 429 are
+  non-fatal diagnostics: continue the fallback chain and the rest of the
+  batch, keep the error out of digest summaries, and aggregate it in the
+  final run message instead.
 - `URL_DIGEST_TRAFILATURA=1` enables optional cleanup of direct HTML
   extraction through `trafilatura` when that Python package is already
   installed. It is not required and is off by default.
