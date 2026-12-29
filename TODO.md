@@ -119,7 +119,7 @@
     bbox を扱い、shape/edge の上下左右へ baseline を意識して label を置けるようにする。
   - [x] **basic chart builder を作る**: column/bar（grouped/stacked/diverging）、
     area/band、pie/donut slice をデータから組めるようにする。
-- [ ] **slops 一覧にタグ風のメタデータを表示する**: 第一段階では description と `form` を出さず、
+- [x] **slops 一覧にタグ風のメタデータを表示する**: 第一段階では description と `form` を出さず、
   `audience`、分量、bundle、続きものをタグ風に並べる。`audience` を front matter に入れられるようにし、
   Go と MoonBit の両方で同じ表示にする。設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md) の
   「追記: 第一段階の表示方針」を参照。
