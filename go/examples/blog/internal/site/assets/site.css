@@ -18,6 +18,12 @@ body > header nav {
   column-gap: 1rem;
 }
 
+/* Fragment links put the target at the top edge of the viewport, under
+   the sticky header. Keep every anchor target below it. */
+article [id] {
+  scroll-margin-top: 4rem;
+}
+
 /* pico pads both with a full block spacing, so their gaps add up. Set the
    padding itself: overriding the variable would also shrink the article
    cards inside main. */

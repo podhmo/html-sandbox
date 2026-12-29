@@ -257,6 +257,9 @@ func TestSiteCSS(t *testing.T) {
 	if ct := res.Header.Get("Content-Type"); ct != "text/css; charset=utf-8" {
 		t.Errorf("Content-Type %q", ct)
 	}
+	if !strings.Contains(body, "scroll-margin-top") {
+		t.Errorf("site.css does not keep fragment targets below the sticky header")
+	}
 }
 
 func TestPostMarkdown(t *testing.T) {
