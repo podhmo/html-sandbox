@@ -97,18 +97,21 @@ explicitly. Do not replace the system gh or write the binary into the repo.
 
    Extraction is routed rather than purely direct-fetch based:
 
-   - X/Twitter URLs are canonicalized to remove tracking query parameters,
-     then extracted through Blood Browser `markdown --main-only`.
+   - Every URL starts with the existing direct fetch. X/Twitter status and
+     article URLs are canonicalized first only to remove tracking query
+     parameters; this canonicalization is not extraction routing.
    - YouTube URLs use transcript caption tracks exposed by the watch page
      when available; Blood Browser is not useful for transcripts.
-   - GitHub and normal web pages start with the existing direct fetch. The
-     redirect-resolved `final_url`, not the input host, decides later host
+   - The redirect-resolved `final_url`, not the input host, decides later host
      routing, so shortened URLs such as `t.co` do not need a separate
-     resolver.
-   - Non-GitHub pages whose direct extraction fails or is thinner than 500
-     characters fall back to Blood Browser. GitHub is excluded because the
-     experiment showed that browser extraction can regress repository pages
-     and overextract PR UI.
+     resolver. Each extraction stage carries the current `final_url` and text
+     forward, so a failed fallback does not discard the previous result.
+   - Only non-GitHub pages whose direct extraction fails or is thinner than
+     500 characters fall back to Blood Browser `markdown --main-only`. X posts
+     normally take this path because direct extraction is empty, but a direct
+     result with sufficient text is not sent onward merely because the host is
+     X. GitHub is excluded because the experiment showed that browser
+     extraction can regress repository pages and overextract PR UI.
    - If the result is still thin, the existing r.jina.ai reader fallback runs
      next. Cloudflare Browser Run `/markdown` is the final fallback only when
      explicitly enabled.
