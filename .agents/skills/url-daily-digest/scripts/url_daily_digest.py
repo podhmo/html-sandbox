@@ -8,12 +8,14 @@ fresh repository checkout without installing dependencies.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import html
 import ipaddress
 import json
 import os
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -22,6 +24,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import xml.etree.ElementTree
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
@@ -34,6 +37,7 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 url-daily-digest/0.1"
 )
 MAX_FETCH_BYTES = 1024 * 1024
+MAX_YOUTUBE_HTML_BYTES = 2 * 1024 * 1024
 MAX_TEXT_CHARS = 16000
 MAX_LINK_CANDIDATES = 100
 MAX_FOLLOWUP_DEPTH = 2
@@ -319,12 +323,323 @@ def is_html_document(content_type: str, text_html: str) -> bool:
     return prefix.startswith(("<!doctype html", "<html", "<head", "<meta"))
 
 
+def env_flag(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.lower() not in {"0", "false", "no", "off"}
+
+
+def url_host(url: str) -> str:
+    try:
+        return (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def host_kind(url: str) -> str:
+    host = url_host(url)
+    if host in {"x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"}:
+        return "x"
+    if host == "youtu.be" or host == "youtube.com" or host.endswith(".youtube.com"):
+        return "youtube"
+    if host == "github.com" or host.endswith(".github.com"):
+        return "github"
+    return "web"
+
+
+def canonical_x_url(url: str) -> str:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return url
+    if host_kind(url) != "x":
+        return url
+    path = parsed.path
+    match = re.match(r"^/([^/]+)/status(?:es)?/(\d+)", path)
+    if match:
+        path = f"/{match.group(1)}/status/{match.group(2)}"
+    return urllib.parse.urlunsplit(("https", "x.com", path, "", ""))
+
+
+def base_fetch_result(url: str, error: str = "") -> dict[str, Any]:
+    return {
+        "ok": False,
+        "error": error,
+        "status": None,
+        "final_url": url,
+        "content_type": "",
+        "charset": "",
+        "extraction": "direct",
+        "reader_url": "",
+        "reader_error": "",
+        "blood_browser_url": "",
+        "blood_browser_error": "",
+        "browser_run_error": "",
+        "title": "",
+        "description": "",
+        "text": "",
+        "links": [],
+        "truncated": False,
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def merge_links(*link_groups: list[dict[str, str]]) -> list[dict[str, str]]:
+    merged: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for group in link_groups:
+        for link in group:
+            url = str(link.get("url") or "")
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            merged.append({"url": url, "text": str(link.get("text") or "")[:160]})
+            if len(merged) >= MAX_LINK_CANDIDATES:
+                return merged
+    return merged
+
+
+def markdown_links(text: str, base_url: str) -> list[dict[str, str]]:
+    links: list[dict[str, str]] = []
+    pattern = re.compile(r"(?<!!)\[([^\]]+)\]\((https?://[^\s)]+)\)")
+    for match in pattern.finditer(text):
+        try:
+            absolute = urllib.parse.urljoin(base_url, match.group(2))
+            parsed = urllib.parse.urlsplit(absolute)
+        except ValueError:
+            continue
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            continue
+        label = PageExtractor.normalize(match.group(1)).replace("\n", " ")[:160]
+        links.append({"url": absolute, "text": label})
+        if len(links) >= MAX_LINK_CANDIDATES:
+            break
+    return links
+
+
+def strip_markdown(text: str) -> str:
+    text = re.sub(r"!?\[([^\]]+)\]\((https?://[^\s)]+)\)", r"\1", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    return re.sub(r"[*_`]+", "", text).strip()
+
+
+def markdown_title(text: str) -> str:
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        heading = re.match(r"^#{1,6}\s+(.+?)\s*#*$", stripped)
+        candidate = heading.group(1) if heading else stripped
+        candidate = strip_markdown(candidate)
+        if candidate and candidate.lower() not in {"post", "article", "grok conversation"}:
+            return candidate[:160]
+    return ""
+
+
+def x_noise_heading(text: str) -> bool:
+    normalized = strip_markdown(text).lower().strip().strip(":")
+    return normalized in {"log in or sign up for x", "relevant people", "what's happening", "what’s happening"}
+
+
+def x_content_heading(text: str) -> str:
+    normalized = strip_markdown(text).lower().strip().strip(":")
+    if normalized in {"post", "article", "grok conversation"}:
+        return normalized
+    return ""
+
+
+def x_internal_link_only(line: str) -> tuple[bool, bool]:
+    pattern = re.compile(r"!?\[[^\]]*\]\((https?://[^\s)]+)\)")
+    urls = [match.group(1) for match in pattern.finditer(line)]
+    if not urls:
+        return False, False
+    remainder = pattern.sub("", line).strip()
+    if remainder.strip("[]()"):
+        return False, False
+    internal_hosts = {"x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com", "pbs.twimg.com"}
+    internal = all(url_host(url) in internal_hosts for url in urls)
+    def is_status_link(url: str) -> bool:
+        try:
+            return "/status/" in urllib.parse.urlsplit(url).path
+        except ValueError:
+            return False
+
+    status_link = any(is_status_link(url) for url in urls)
+    return internal, status_link
+
+
+def clean_x_markdown(markdown: str) -> str:
+    lines = markdown.splitlines()
+    content_start = 0
+    content_kind = ""
+    for index, line in enumerate(lines):
+        heading = re.match(r"^#{1,6}\s+(.+?)\s*#*$", line.strip())
+        if not heading:
+            continue
+        kind = x_content_heading(heading.group(1))
+        if kind:
+            content_start = index + 1
+            content_kind = kind
+            break
+
+    end = len(lines)
+    for index in range(content_start, len(lines)):
+        heading = re.match(r"^#{1,6}\s+(.+?)\s*#*$", lines[index].strip())
+        if heading and x_noise_heading(heading.group(1)):
+            end = index
+            break
+    section = lines[content_start:end]
+
+    if content_kind == "post":
+        bullet_indexes = [index for index, line in enumerate(section) if re.match(r"^[-*]\s+", line)]
+        if bullet_indexes:
+            first = bullet_indexes[0]
+            second = bullet_indexes[1] if len(bullet_indexes) > 1 else len(section)
+            section = section[first:second]
+
+    filtered: list[str] = []
+    seen_status_link = False
+    for line in section:
+        content = re.sub(r"^[-*]\s+", "", line.strip()).strip()
+        if not content:
+            continue
+        internal_only, status_link = x_internal_link_only(content)
+        if status_link:
+            seen_status_link = True
+        if internal_only:
+            continue
+        if seen_status_link and re.fullmatch(r"\d[\d.,]*\s*(?:[KMBkmb]|万|億)?", content):
+            continue
+        if x_noise_heading(content):
+            continue
+        filtered.append(content)
+    return PageExtractor.normalize("\n".join(filtered))
+
+
+def x_title_from_text(url: str, text: str) -> str:
+    first = ""
+    for line in text.splitlines():
+        first = strip_markdown(line)
+        if first:
+            break
+    if not first:
+        return ""
+    try:
+        path = urllib.parse.urlsplit(url).path
+    except ValueError:
+        path = ""
+    match = re.match(r"^/([^/]+)/status/", path)
+    prefix = f"@{match.group(1)}: " if match and match.group(1) != "i" else ""
+    return (prefix + first)[:160]
+
+
+def trafilatura_enabled() -> bool:
+    return env_flag("URL_DIGEST_TRAFILATURA", False)
+
+
+def extract_trafilatura_text(text_html: str, url: str) -> tuple[str, str]:
+    if not trafilatura_enabled():
+        return "", ""
+    try:
+        import trafilatura  # type: ignore[import-not-found]
+    except Exception as error:
+        return "", f"trafilatura is not installed: {type(error).__name__}"
+    try:
+        extracted = trafilatura.extract(
+            text_html,
+            url=url,
+            output_format="markdown",
+            include_links=True,
+            include_images=False,
+            favor_recall=False,
+        )
+    except Exception as error:
+        return "", f"{type(error).__name__}: {error}"
+    if not extracted or len(extracted) < 200:
+        return "", ""
+    return PageExtractor.normalize(extracted)[:MAX_TEXT_CHARS], ""
+
+
+def caption_tracks_from_html(text_html: str) -> list[dict[str, Any]]:
+    marker = '"captionTracks"'
+    marker_index = text_html.find(marker)
+    if marker_index < 0:
+        return []
+    start = text_html.find("[", marker_index + len(marker))
+    if start < 0:
+        return []
+    try:
+        tracks, _end = json.JSONDecoder().raw_decode(text_html[start:])
+    except (json.JSONDecodeError, ValueError):
+        return []
+    return tracks if isinstance(tracks, list) else []
+
+
+def select_caption_track(tracks: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if not tracks:
+        return None
+    languages = [part.strip().lower() for part in os.environ.get("URL_DIGEST_YOUTUBE_LANGS", "ja,en").split(",") if part.strip()]
+
+    def score(track: dict[str, Any]) -> tuple[int, int, int]:
+        language = str(track.get("languageCode") or "").lower()
+        try:
+            language_rank = languages.index(language)
+        except ValueError:
+            try:
+                language_rank = next(index for index, wanted in enumerate(languages) if language.startswith(wanted + "-"))
+            except StopIteration:
+                language_rank = len(languages)
+        automatic = 1 if track.get("kind") == "asr" else 0
+        return language_rank, automatic, tracks.index(track)
+
+    return min(tracks, key=score)
+
+
+def timed_text_to_text(raw: bytes) -> str:
+    root = xml.etree.ElementTree.fromstring(raw)
+    lines: list[str] = []
+    for element in root.iter():
+        if not element.tag.endswith("text"):
+            continue
+        value = re.sub(r"\s+", " ", "".join(element.itertext())).strip()
+        if value and (not lines or value != lines[-1]):
+            lines.append(value)
+    return "\n".join(lines)
+
+
+def extract_youtube_transcript(text_html: str) -> dict[str, str]:
+    track = select_caption_track(caption_tracks_from_html(text_html))
+    if not track or not track.get("baseUrl"):
+        return {"error": "caption tracks were not found", "text": "", "language": "", "kind": ""}
+    caption_url = str(track["baseUrl"])
+    try:
+        validate_public_url(caption_url)
+        request = urllib.request.Request(caption_url, headers={"user-agent": USER_AGENT})
+        with public_url_opener().open(request, timeout=20) as response:
+            raw = response.read(MAX_FETCH_BYTES + 1)
+        text = timed_text_to_text(raw[:MAX_FETCH_BYTES])
+    except Exception as error:
+        return {"error": f"{type(error).__name__}: {error}", "text": "", "language": "", "kind": ""}
+    if not text:
+        return {"error": "caption track was empty", "text": "", "language": "", "kind": ""}
+    return {
+        "error": "",
+        "text": PageExtractor.normalize(text)[:MAX_TEXT_CHARS],
+        "language": str(track.get("languageCode") or ""),
+        "kind": str(track.get("kind") or "manual"),
+    }
+
+
 def reader_enabled() -> bool:
-    return os.environ.get("URL_DIGEST_READER", "1") not in {"0", "false", "False", "no"}
+    return env_flag("URL_DIGEST_READER", True)
 
 
 def reader_target_url(url: str) -> str:
-    parsed = urllib.parse.urlsplit(url)
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return ""
     if parsed.username is not None or parsed.password is not None or parsed.query:
         return ""
     hostport = parsed.netloc.rsplit("@", 1)[-1]
@@ -365,34 +680,179 @@ def fetch_reader_text(url: str) -> dict[str, str]:
     }
 
 
+def extraction_is_thin(result: dict[str, Any]) -> bool:
+    text = result.get("text") or ""
+    extraction = result.get("extraction")
+    kind = host_kind(result.get("final_url") or "")
+    if extraction == "youtube_transcript" and text:
+        return False
+    if extraction == "blood_browser" and kind == "x" and text:
+        return False
+    return not result.get("ok") or len(text) < 500
+
+
 def should_use_reader(result: dict[str, Any]) -> bool:
     if not reader_enabled():
         return False
     if result.get("extraction") == "jina_reader":
         return False
-    text = result.get("text") or ""
-    return not result.get("ok") or len(text) < 500
+    return extraction_is_thin(result)
+
+
+def mark_fallback_success(result: dict[str, Any], extraction: str, text: str, base_url: str) -> None:
+    if result.get("error"):
+        result["direct_error"] = result.get("error")
+    result["extraction"] = extraction
+    result["ok"] = True
+    result["error"] = ""
+    result["text"] = text[:MAX_TEXT_CHARS]
+    result["truncated"] = bool(result.get("truncated")) or len(text) >= MAX_TEXT_CHARS
+    if not result.get("title"):
+        result["title"] = markdown_title(text)
+    if not result.get("description"):
+        result["description"] = "\n".join((text.splitlines() or [""])[:2])[:500]
+    result["links"] = merge_links(markdown_links(text, base_url), result.get("links") or [])
 
 
 def apply_reader_fallback(result: dict[str, Any], url: str, allow_reader: bool = True) -> dict[str, Any]:
-    if allow_reader and should_use_reader(result):
-        target_url = reader_target_url(result.get("final_url") or url)
-        if not target_url:
-            result["reader_error"] = "reader fallback skipped for URL credentials or query string"
-            return result
-        reader = fetch_reader_text(target_url)
-        result["reader_url"] = reader.get("reader_url", "")
-        result["reader_error"] = reader.get("error", "")
-        if reader.get("text"):
-            result["extraction"] = "jina_reader"
-            result["title"] = reader.get("title") or result["title"]
-            result["description"] = result["description"] or "\n".join((reader["text"].splitlines() or [""])[:2])[:500]
-            result["text"] = reader["text"]
-            result["truncated"] = len(reader["text"]) >= MAX_TEXT_CHARS
+    if not allow_reader or result.get("url_policy_error") or not should_use_reader(result):
+        return result
+    target_url = reader_target_url(result.get("final_url") or url)
+    if not target_url:
+        result["reader_error"] = "reader fallback skipped for URL credentials or query string"
+        return result
+    reader = fetch_reader_text(target_url)
+    result["reader_url"] = reader.get("reader_url", "")
+    result["reader_error"] = reader.get("error", "")
+    if reader.get("text"):
+        mark_fallback_success(result, "jina_reader", reader["text"], target_url)
+        result["title"] = reader.get("title") or result["title"]
     return result
 
 
-def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
+def blood_browser_enabled() -> bool:
+    return env_flag("URL_DIGEST_BLOOD_BROWSER", True)
+
+
+def blood_browser_command() -> list[str]:
+    default = "npx -y @context-dot-dev/blood-browser@0.1.12"
+    return shlex.split(os.environ.get("URL_DIGEST_BLOOD_BROWSER_CMD", default))
+
+
+def blood_browser_timeout_ms() -> int:
+    try:
+        return max(1000, int(os.environ.get("URL_DIGEST_BLOOD_BROWSER_TIMEOUT_MS", "15000")))
+    except ValueError:
+        return 15000
+
+
+def fetch_blood_browser_text(url: str) -> dict[str, str]:
+    timeout_ms = blood_browser_timeout_ms()
+    command = blood_browser_command() + [
+        "markdown",
+        "--main-only",
+        "--no-images",
+        "--timeout-ms",
+        str(timeout_ms),
+        "--concurrency",
+        "1",
+        url,
+    ]
+    try:
+        validate_public_url(url)
+        completed = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=(timeout_ms / 1000) + 10,
+        )
+    except Exception as error:
+        return {"error": f"{type(error).__name__}: {error}", "text": ""}
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip().replace("\n", " ")[:500]
+        return {"error": f"blood-browser exited {completed.returncode}: {detail}", "text": ""}
+    text = PageExtractor.normalize(completed.stdout)[:MAX_TEXT_CHARS]
+    if not text:
+        return {"error": "blood-browser returned empty markdown", "text": ""}
+    return {"error": "", "text": text}
+
+
+def should_use_blood_browser(result: dict[str, Any], url: str) -> bool:
+    if not blood_browser_enabled() or result.get("extraction") == "blood_browser":
+        return False
+    kind = host_kind(result.get("final_url") or url)
+    if kind == "x":
+        return True
+    if kind in {"github", "youtube"}:
+        return False
+    return extraction_is_thin(result)
+
+
+def apply_blood_browser_fallback(result: dict[str, Any], url: str) -> dict[str, Any]:
+    if result.get("url_policy_error") or not should_use_blood_browser(result, url):
+        return result
+    target_url = result.get("final_url") or url
+    if host_kind(target_url) == "x":
+        target_url = canonical_x_url(target_url)
+    result["blood_browser_url"] = target_url
+    extracted = fetch_blood_browser_text(target_url)
+    result["blood_browser_error"] = extracted.get("error", "")
+    text = extracted.get("text") or ""
+    if not text:
+        return result
+    if host_kind(target_url) == "x":
+        text = clean_x_markdown(text)
+        if not text:
+            result["blood_browser_error"] = "blood-browser X markdown had no isolated post text"
+            return result
+    mark_fallback_success(result, "blood_browser", text, target_url)
+    if host_kind(target_url) == "x":
+        x_title = x_title_from_text(target_url, text)
+        if x_title and (not result.get("title") or result.get("title") in {"X", "x.com"}):
+            result["title"] = x_title
+    return result
+
+
+def browser_run_enabled() -> bool:
+    return env_flag("URL_DIGEST_BROWSER_RUN", False)
+
+
+def fetch_browser_run_text(url: str) -> dict[str, str]:
+    target_url = reader_target_url(url)
+    if not target_url:
+        return {"error": "Browser Run fallback skipped for URL credentials or query string", "text": ""}
+    try:
+        validate_public_url(target_url)
+        result = cloudflare_api(
+            "browser-run/markdown",
+            method="POST",
+            body={
+                "url": target_url,
+                "gotoOptions": {"waitUntil": "networkidle2"},
+                "rejectRequestPattern": [r"\.css(?:\?|$)"],
+            },
+        )
+    except Exception as error:
+        return {"error": f"{type(error).__name__}: {error}", "text": ""}
+    if not isinstance(result, str) or not result.strip():
+        return {"error": "Browser Run returned empty markdown", "text": ""}
+    return {"error": "", "text": PageExtractor.normalize(result)[:MAX_TEXT_CHARS]}
+
+
+def apply_browser_run_fallback(result: dict[str, Any], url: str) -> dict[str, Any]:
+    if not browser_run_enabled() or result.get("url_policy_error") or not extraction_is_thin(result):
+        return result
+    target_url = result.get("final_url") or url
+    extracted = fetch_browser_run_text(target_url)
+    result["browser_run_error"] = extracted.get("error", "")
+    text = extracted.get("text") or ""
+    if text:
+        mark_fallback_success(result, "cloudflare_browser_run", text, target_url)
+    return result
+
+
+def fetch_direct_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
         headers={
@@ -407,32 +867,18 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         except urllib.error.HTTPError as error:
             response = error
         with response:
-            raw = response.read(MAX_FETCH_BYTES + 1)
             status = getattr(response, "status", response.getcode())
             final_url = response.geturl()
             validate_public_url(final_url)
+            max_bytes = MAX_YOUTUBE_HTML_BYTES if host_kind(url) == "youtube" or host_kind(final_url) == "youtube" else MAX_FETCH_BYTES
+            raw = response.read(max_bytes + 1)
             content_type = response.headers.get("content-type", "")
     except Exception as error:
-        result = {
-            "ok": False,
-            "error": f"{type(error).__name__}: {error}",
-            "status": None,
-            "final_url": url,
-            "content_type": "",
-            "charset": "",
-            "extraction": "direct",
-            "reader_url": "",
-            "reader_error": "",
-            "title": "",
-            "description": "",
-            "text": "",
-            "links": [],
-            "truncated": False,
-            "fetched_at": datetime.now(timezone.utc).isoformat(),
-        }
-        return apply_reader_fallback(result, url, allow_reader=not isinstance(error, URLPolicyError))
+        result = base_fetch_result(url, f"{type(error).__name__}: {error}")
+        result["url_policy_error"] = isinstance(error, URLPolicyError)
+        return result
 
-    text_html, charset = decode_html(raw[:MAX_FETCH_BYTES], content_type)
+    text_html, charset = decode_html(raw[:max_bytes], content_type)
     extractor = PageExtractor()
     try:
         extractor.feed(text_html)
@@ -453,7 +899,7 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         except ValueError:
             pass
         else:
-            return fetch_page(refresh_target, _refresh_depth + 1)
+            return fetch_direct_page(refresh_target, _refresh_depth + 1)
 
     refresh_limit_reached = bool(
         200 <= int(status or 0) < 300
@@ -463,24 +909,65 @@ def fetch_page(url: str, _refresh_depth: int = 0) -> dict[str, Any]:
         and _refresh_depth >= 2
     )
     is_success = 200 <= int(status or 0) < 300 and not refresh_limit_reached
-    result = {
-        "ok": is_success,
-        "error": "" if is_success else ("meta refresh limit reached" if refresh_limit_reached else f"HTTP {status}"),
-        "status": status,
-        "final_url": final_url,
-        "content_type": content_type,
-        "charset": charset,
-        "title": extractor.title,
-        "description": extractor.meta_description,
-        "text": extractor.text,
-        "links": extractor.links(final_url),
-        "extraction": "direct",
-        "reader_url": "",
-        "reader_error": "",
-        "truncated": len(raw) > MAX_FETCH_BYTES or len(extractor.text) >= MAX_TEXT_CHARS,
-        "fetched_at": datetime.now(timezone.utc).isoformat(),
-    }
-    return apply_reader_fallback(result, url)
+    result = base_fetch_result(final_url, "" if is_success else ("meta refresh limit reached" if refresh_limit_reached else f"HTTP {status}"))
+    result.update(
+        {
+            "ok": is_success,
+            "status": status,
+            "content_type": content_type,
+            "charset": charset,
+            "title": extractor.title,
+            "description": extractor.meta_description,
+            "text": extractor.text,
+            "links": extractor.links(final_url),
+            "truncated": len(raw) > max_bytes or len(extractor.text) >= MAX_TEXT_CHARS,
+        }
+    )
+
+    if is_html and is_success and host_kind(final_url) == "youtube":
+        transcript = extract_youtube_transcript(text_html)
+        result["youtube_transcript_language"] = transcript.get("language", "")
+        result["youtube_transcript_kind"] = transcript.get("kind", "")
+        result["youtube_transcript_error"] = transcript.get("error", "")
+        if transcript.get("text"):
+            result["extraction"] = "youtube_transcript"
+            result["text"] = transcript["text"]
+            result["truncated"] = bool(result["truncated"]) or len(transcript["text"]) >= MAX_TEXT_CHARS
+    elif is_html and is_success and trafilatura_enabled():
+        extracted, error = extract_trafilatura_text(text_html, final_url)
+        if error:
+            result["trafilatura_error"] = error
+        if extracted:
+            result["extraction"] = "direct+trafilatura"
+            result["text"] = extracted
+            result["links"] = merge_links(markdown_links(extracted, final_url), result["links"])
+            result["truncated"] = bool(result["truncated"]) or len(extracted) >= MAX_TEXT_CHARS
+    return result
+
+
+def fetch_page(url: str) -> dict[str, Any]:
+    fetch_url = canonical_x_url(url) if host_kind(url) == "x" else url
+    result = fetch_direct_page(fetch_url)
+    apply_blood_browser_fallback(result, fetch_url)
+    apply_reader_fallback(result, fetch_url, allow_reader=not result.get("url_policy_error"))
+    apply_browser_run_fallback(result, fetch_url)
+    result.pop("url_policy_error", None)
+    return result
+
+
+def fetch_concurrency() -> int:
+    try:
+        return min(8, max(1, int(os.environ.get("URL_DIGEST_FETCH_CONCURRENCY", "4"))))
+    except ValueError:
+        return 4
+
+
+def fetch_page_safely(url: str) -> dict[str, Any]:
+    try:
+        return fetch_page(url)
+    except Exception as error:
+        result = base_fetch_result(url, f"{type(error).__name__}: {error}")
+        return result
 
 
 def jst_date_string() -> str:
@@ -562,8 +1049,16 @@ def pull(args: argparse.Namespace) -> None:
             "fetch": None,
         }
         if valid:
-            item["fetch"] = fetch_page(input_url)
+            item["fetch"] = None
         items.append(item)
+
+    fetch_jobs = [(index, item["input_url"]) for index, item in enumerate(items) if item.get("valid")]
+    if fetch_jobs:
+        workers = min(len(fetch_jobs), fetch_concurrency())
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+            fetched = executor.map(fetch_page_safely, [str(item[1]) for item in fetch_jobs])
+            for (index, _url), result in zip(fetch_jobs, fetched):
+                items[index]["fetch"] = result
 
     out = Path(args.out) if args.out else default_batch_path()
     batch = {
@@ -573,6 +1068,13 @@ def pull(args: argparse.Namespace) -> None:
         "queue_id": queue_id,
         "queue_name": args.queue_name,
         "visibility_timeout_ms": args.visibility_timeout_ms,
+        "extraction_options": {
+            "fetch_concurrency": fetch_concurrency(),
+            "blood_browser": blood_browser_enabled(),
+            "reader": reader_enabled(),
+            "browser_run": browser_run_enabled(),
+            "trafilatura": trafilatura_enabled(),
+        },
         "items": items,
     }
     write_json_private(out, batch)
@@ -1043,6 +1545,8 @@ ul.points { padding-left: 1.3rem; }
             ]
             if fetch.get("content_type"):
                 meta.append(f"content-type: {fetch.get('content_type')}")
+            if fetch.get("extraction"):
+                meta.append(f"extraction: {fetch.get('extraction')}")
             parts.append(f"<div class=\"meta\">{' / '.join(html.escape(str(x)) for x in meta)}</div>")
             if final_url and final_url != input_url:
                 parts.append(f"<div class=\"meta\">final URL: {link_or_text(final_url)}</div>")

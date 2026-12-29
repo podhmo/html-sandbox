@@ -1,0 +1,87 @@
+import unittest
+
+import url_daily_digest as digest
+
+
+class ExtractionHelpersTest(unittest.TestCase):
+    def test_canonical_x_url_removes_tracking_query(self):
+        self.assertEqual(
+            digest.canonical_x_url("https://twitter.com/jack/status/20?s=20&t=abc#replies"),
+            "https://x.com/jack/status/20",
+        )
+
+    def test_host_kind_routing(self):
+        self.assertEqual(digest.host_kind("https://x.com/jack/status/20"), "x")
+        self.assertEqual(digest.host_kind("https://youtu.be/dQw4w9WgXcQ"), "youtube")
+        self.assertEqual(digest.host_kind("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "youtube")
+        self.assertEqual(digest.host_kind("https://github.com/podhmo/html-sandbox"), "github")
+        self.assertEqual(digest.host_kind("https://example.com/"), "web")
+
+    def test_clean_x_markdown_keeps_only_first_post_text(self):
+        markdown = """[X](https://x.com/)
+
+## Post
+
+- [jack](https://x.com/jack)
+
+  [@jack](https://x.com/jack)
+
+  just setting up my twttr
+
+  [8:50 PM · Mar 21, 2006](https://x.com/jack/status/20)
+
+  19K
+
+  133K
+
+- [someone](https://x.com/someone)
+
+  reply text
+
+## Log in or sign up for X
+
+[Continue with phone](https://x.com/i/jf/onboarding/web?mode=signup)
+"""
+        self.assertEqual(digest.clean_x_markdown(markdown), "just setting up my twttr")
+
+    def test_short_successful_specialized_extraction_is_not_thin(self):
+        result = {
+            "ok": True,
+            "extraction": "blood_browser",
+            "final_url": "https://x.com/jack/status/20",
+            "text": "just setting up my twttr",
+        }
+        self.assertFalse(digest.extraction_is_thin(result))
+        result["extraction"] = "direct"
+        self.assertTrue(digest.extraction_is_thin(result))
+
+    def test_caption_track_json_is_decoded(self):
+        html_text = 'before "captionTracks":[{"baseUrl":"https://www.youtube.com/api/timedtext?v=abc\\u0026lang=en","languageCode":"en","kind":"asr"}] after'
+        tracks = digest.caption_tracks_from_html(html_text)
+        self.assertEqual(len(tracks), 1)
+        self.assertIn("&lang=en", tracks[0]["baseUrl"])
+
+    def test_timed_text_to_text_normalizes_caption_lines(self):
+        root = digest.timed_text_to_text(b'<transcript><text start="0">Never gonna give you up</text><text start="1">Never gonna let you down</text></transcript>')
+        self.assertEqual(root, "Never gonna give you up\nNever gonna let you down")
+
+    def test_blood_browser_routing(self):
+        thin = {"ok": True, "extraction": "direct", "final_url": "https://example.com/", "text": "short"}
+        self.assertTrue(digest.should_use_blood_browser(thin, thin["final_url"]))
+        sufficient = dict(thin, text="x" * 500)
+        self.assertFalse(digest.should_use_blood_browser(sufficient, sufficient["final_url"]))
+        github = dict(thin, final_url="https://github.com/podhmo/html-sandbox")
+        self.assertFalse(digest.should_use_blood_browser(github, github["final_url"]))
+        youtube = dict(thin, final_url="https://www.youtube.com/watch?v=abc")
+        self.assertFalse(digest.should_use_blood_browser(youtube, youtube["final_url"]))
+        xpost = dict(sufficient, final_url="https://x.com/jack/status/20")
+        self.assertTrue(digest.should_use_blood_browser(xpost, xpost["final_url"]))
+
+    def test_markdown_links_are_extracted_without_fetching(self):
+        links = digest.markdown_links("see [spec](https://example.com/spec) and [bad](ftp://example.com/x)", "https://example.com/base")
+        self.assertEqual(links, [{"url": "https://example.com/spec", "text": "spec"}])
+
+
+
+if __name__ == "__main__":
+    unittest.main()
