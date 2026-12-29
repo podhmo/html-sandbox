@@ -84,7 +84,7 @@ mailing listでは、少なくとも2つの修正予告が出ている。
 - 単独atomを値として返す現行規則をやめ、leading periodがない限り行を適用として読む方向
 - blockを開く行末colonに空白を要求し、`foo:`のようなsymbolとの衝突を避ける方向
 
-[作者の返信](https://srfi-email.schemers.org/srfi-292/msg/45951884/)では、named letの扱いとdottedな複数値bindingも未解決とされている。したがってこの記事のコード例はあくまでdraft #1の文法であって、最終仕様の予告編ではない。
+[作者の返信](https://srfi-email.schemers.org/srfi-292/msg/45951884/)では、named letの扱いとdottedな複数値bindingも未解決とされている。したがってこの記事のコード例は、確定済みの正式文法ではなく、draft #1へ公開議論の修正方向を重ねた予告形である。
 
 ### 3. `let`行の正確な畳み込み
 

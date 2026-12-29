@@ -11,7 +11,7 @@ description: SRFI 292 Lameのdraftを読み、Rationaleが比較対象に挙げ�
 
 一方、比較対象のRhombusも行とブロックの言語だが、こちらは[shrubbery notation](https://docs.racket-lang.org/shrubbery/index.html)が行・インデント・`:`・縦棒を構造として読む。そのうえでRhombus本体がmacro expansionとenforestationを進める。つまり、見た目が少し似ている部分があっても、構文の責務の置き方はかなり違う。
 
-SRFI 292本文はsample implementationを「forthcoming」としているが、2026-12-29時点では作者の[WIP実装リポジトリ](https://codeberg.org/aartaka/lame)と[mailing list](https://srfi-email.schemers.org/srfi-292/)が既に公開されている。以下ではdraft #1を基準にしつつ、公表済みの修正方向も区別して書く。
+SRFI 292本文はsample implementationを「forthcoming」としているが、2026-12-29時点では作者の[WIP実装リポジトリ](https://codeberg.org/aartaka/lame)と[mailing list](https://srfi-email.schemers.org/srfi-292/)が既に公開されている。以下では制度上の土台をdraft #1に置きつつ、Lameのコード例はmailing listとWIP実装が示す次版予告形に揃え、draft #1との差をその都度明示する。
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -3 578 301" width="578" height="301" role="img" aria-label="SRFI 292のLameは行と明示的endをScheme S式へ写す薄い表層で、Rhombusはshrubbery notationを読んでからexpansionとenforestationで構文解析する比較図">
@@ -67,7 +67,7 @@ SRFI 292本文はsample implementationを「forthcoming」としているが、2
 - LameはScheme S式への薄いfaçadeで、任意のマクロを特殊構文なしに包むことを優先する。
 - Rhombusはshrubbery notationを中間表現に持つ言語で、infixの解決やmacro expansionは後段のparseに住む。
 - 両者はどちらも行指向だが、Lameは制約付きeditorでの編集しやすさ、Rhombusは視覚的構造と言語拡張の統合を優先する。
-- 2026-12-29時点でSRFI 292はdraftで、本文には「sample implementation will be forthcoming」とある。ただし作者のWIP実装とmailing listでの修正予告は既にあり、変換例は完成実装の出力ではなくdraft #1と公開議論からの読み取りとして扱う。
+- 2026-12-29時点でSRFI 292はdraftで、本文には「sample implementation will be forthcoming」とある。ただし作者のWIP実装とmailing listでの修正予告は既にあり、変換例は完成実装の出力ではなく、次版予告形をdraft #1と公開議論から手でSchemeへ読み替えたものとして扱う。
 
 ## 30秒の対照表
 
@@ -75,7 +75,7 @@ SRFI 292本文はsample implementationを「forthcoming」としているが、2
 | --- | --- | --- |
 | 行の意味 | 1行が1つの式かブロック境界 | 同じ字下げの行がgroupになる |
 | インデント | 意味を持たない | 意味を持つ |
-| ブロック開始 | 行末の`:`または`then` | `:`、または縦棒のalternative |
+| ブロック開始 | 行末の`:`または`then`。記事の例は次版予告の空白つき` :` | `:`、または縦棒のalternative |
 | ブロック終了 | `end`、行末`.`、全部閉じる`!` | 字下げが戻る。一行化には`;`やguillemetもある |
 | 手続き呼出し | `display "Hello!"`のように空白区切り | `display("Hello!")`のような通常の関数呼出し形 |
 | infix | 提案しない。prefixとinline colonを使う | 言語側がinfix operatorとprecedenceを持つ |

@@ -34,10 +34,10 @@ fun cell(n):
 Lameの例はこうだった。
 
 ```
-define (factorial n):
-  if zero? n:
-   1
-  but:
+define (factorial n) :
+  if zero? n :
+   . 1
+  but :
    let n-1 - n 1
    * n : factorial n-1 !
 ```
@@ -51,7 +51,7 @@ fun factorial(n):
   | n * factorial(n - 1)
 ```
 
-このLame例はdraft #1の表記である。次のdraftで予告された方向に従うなら、リテラルの`1`は`. 1`、block colonは`n) :`のような空白つきへ変わる可能性がある。ここでは公開済みの正式テキストに合わせる。
+このLame例も、前章に合わせて次版予告形で書いている。だからリテラルは`. 1`で、block colonは空白つきの`n) :`だ。公開済みdraft #1の表記ではなく、今後変わりうる点なので、比較の主眼はあくまで構造の違いに置く。
 
 このRhombus例は、[Rhombus Guideのconditionals](https://docs.racket-lang.org/rhombus-guide/conditional.html)にある`if`構文から組み立てたものだ。ガイドでは`if`がtest expressionの後に2つのalternativeを取り、最初がthen、次がelseと説明されている。
 
@@ -59,7 +59,7 @@ fun factorial(n):
 
 | 部分 | Lame | Rhombus |
 | --- | --- | --- |
-| 関数定義 | `define (factorial n):` | `fun factorial(n):` |
+| 関数定義 | `define (factorial n) :` | `fun factorial(n):` |
 | 条件 | `zero? n`がprefix適用 | `n == 0`がinfix |
 | then/else | `but`でelse側を開始 | 縦棒の2つのalternative |
 | 再帰の掛け算 | `* n : factorial n-1` | `n * factorial(n - 1)` |
@@ -96,7 +96,7 @@ Lameの`if-but`チェーンは、少なくともWIP実装の方向ではScheme `
 Lameの`let`行は、ブロック末尾まで効く名前付けだった。
 
 ```
-define (use-key key):
+define (use-key key) :
   let trimmed string-trim key char-whitespace?
   let len string-length trimmed
   display len
