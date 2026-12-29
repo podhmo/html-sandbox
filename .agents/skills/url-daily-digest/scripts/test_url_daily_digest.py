@@ -113,7 +113,11 @@ class ExtractionHelpersTest(unittest.TestCase):
             self.assertEqual(digest.blood_browser_env(), {"PATH": "/bin", "HOME": "/tmp/home"})
 
     def test_blood_browser_env_keeps_nonsecret_npm_registry_config(self):
-        with unittest.mock.patch.dict(os.environ, {"npm_config_registry": "https://npm.example.test/", "npm_config__authToken": "secret"}, clear=True):
+        with unittest.mock.patch.dict(
+            os.environ,
+            {"npm_config_registry": "https://npm.example.test/", "npm_config__authToken": "secret", "npm_config_strict_ssl": "false"},
+            clear=True,
+        ):
             self.assertEqual(digest.blood_browser_env(), {"npm_config_registry": "https://npm.example.test/"})
 
 

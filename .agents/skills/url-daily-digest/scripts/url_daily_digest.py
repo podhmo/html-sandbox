@@ -756,7 +756,6 @@ def blood_browser_env() -> dict[str, str]:
         "npm_config_registry",
         "npm_config_cache",
         "npm_config_cafile",
-        "npm_config_strict_ssl",
         "npm_config_noproxy",
     }
     for key, value in os.environ.items():
