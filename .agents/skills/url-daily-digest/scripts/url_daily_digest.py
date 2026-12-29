@@ -41,6 +41,8 @@ MAX_YOUTUBE_HTML_BYTES = 2 * 1024 * 1024
 MAX_TEXT_CHARS = 16000
 MAX_LINK_CANDIDATES = 100
 MAX_FOLLOWUP_DEPTH = 2
+MARKDOWN_LINK_RE = re.compile(r"(?<!!)\[([^\]]+)\]\((https?://[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)\)")
+MARKDOWN_OR_IMAGE_LINK_RE = re.compile(r"!?\[([^\]]+)\]\((https?://[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)\)")
 JST = timezone(timedelta(hours=9))
 
 
@@ -403,8 +405,7 @@ def merge_links(*link_groups: list[dict[str, str]]) -> list[dict[str, str]]:
 
 def markdown_links(text: str, base_url: str) -> list[dict[str, str]]:
     links: list[dict[str, str]] = []
-    pattern = re.compile(r"(?<!!)\[([^\]]+)\]\((https?://[^\s)]+)\)")
-    for match in pattern.finditer(text):
+    for match in MARKDOWN_LINK_RE.finditer(text):
         try:
             absolute = urllib.parse.urljoin(base_url, match.group(2))
             parsed = urllib.parse.urlsplit(absolute)
@@ -420,7 +421,7 @@ def markdown_links(text: str, base_url: str) -> list[dict[str, str]]:
 
 
 def strip_markdown(text: str) -> str:
-    text = re.sub(r"!?\[([^\]]+)\]\((https?://[^\s)]+)\)", r"\1", text)
+    text = MARKDOWN_OR_IMAGE_LINK_RE.sub(r"\1", text)
     text = re.sub(r"<[^>]+>", "", text)
     return re.sub(r"[*_`]+", "", text).strip()
 
@@ -451,11 +452,10 @@ def x_content_heading(text: str) -> str:
 
 
 def x_internal_link_only(line: str) -> tuple[bool, bool]:
-    pattern = re.compile(r"!?\[[^\]]*\]\((https?://[^\s)]+)\)")
-    urls = [match.group(1) for match in pattern.finditer(line)]
+    urls = [match.group(2) for match in MARKDOWN_OR_IMAGE_LINK_RE.finditer(line)]
     if not urls:
         return False, False
-    remainder = pattern.sub("", line).strip()
+    remainder = MARKDOWN_OR_IMAGE_LINK_RE.sub("", line).strip()
     if remainder.strip("[]()"):
         return False, False
     internal_hosts = {"x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com", "pbs.twimg.com"}

@@ -94,6 +94,10 @@ class ExtractionHelpersTest(unittest.TestCase):
         links = digest.markdown_links("see [spec](https://example.com/spec) and [bad](ftp://example.com/x)", "https://example.com/base")
         self.assertEqual(links, [{"url": "https://example.com/spec", "text": "spec"}])
 
+    def test_markdown_links_keep_balanced_parentheses_in_url(self):
+        links = digest.markdown_links("[spec](https://example.com/article_(2026))", "https://example.com/base")
+        self.assertEqual(links[0]["url"], "https://example.com/article_(2026)")
+
 
     def test_blood_browser_env_does_not_inherit_api_tokens(self):
         with unittest.mock.patch.dict(os.environ, {"PATH": "/bin", "HOME": "/tmp/home", "CLOUDFLARE_API_TOKEN": "secret"}, clear=True):
