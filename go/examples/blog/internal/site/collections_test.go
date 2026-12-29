@@ -97,3 +97,22 @@ func TestEmbeddedHumanBundle(t *testing.T) {
 		t.Error("moved AI article is missing")
 	}
 }
+
+func TestSlopsListLabels(t *testing.T) {
+	ai, err := LoadSlops(fstest.MapFS{
+		"2026-10-18-prev.md": file("# Prev"),
+		"2026-10-19-ai.md":   file("---\naudience: developers,niche\nnext: 2026-10-18-prev.md\n---\n# AI\n\nbody"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := NewServer("https://example.com", ai, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(t, h, "/slops/")
+	want := `<time datetime="2026-10-19">2026-10-19</time> <span class="post-label">開発者向け</span> <span class="post-label">狭め</span> <span class="post-label">短い</span> <span class="post-label">続きもの</span>`
+	if !strings.Contains(body, want) {
+		t.Errorf("body does not contain %q", want)
+	}
+}

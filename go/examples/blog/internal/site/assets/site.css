@@ -99,6 +99,20 @@ article > hgroup h2 {
   --pico-font-size: 1.25rem;
 }
 
+/* The small metadata labels of a slops list card. They wrap one at a
+   time; white-space keeps each label itself on one line. */
+article .post-label {
+  display: inline-block;
+  margin-inline-start: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border: var(--pico-border-width) solid var(--pico-muted-border-color);
+  border-radius: 999px;
+  color: var(--pico-muted-color);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 /* An image in a post — an inline ```svg block or an .svg member shown with
    <img> — keeps its aspect ratio and stays inside the column. They are
    blocks so that they do not hang on the text baseline. */

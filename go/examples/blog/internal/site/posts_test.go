@@ -84,6 +84,9 @@ func TestLoadPostsErrors(t *testing.T) {
 		{"no title", fstest.MapFS{"2026-10-14-x.md": file("## only h2")}, "no title"},
 		{"bad front matter", fstest.MapFS{"2026-10-14-x.md": file("---\ntitle: x\n")}, "2026-10-14-x.md: tinyfrontmatter: no closing"},
 		{"unknown front matter key", fstest.MapFS{"2026-10-14-x.md": file("---\ntitel: x\n---\n# x")}, `unknown front matter key "titel"`},
+		{"unknown audience", fstest.MapFS{"2026-10-14-x.md": file("---\naudience: team\n---\n# x")}, `unknown audience "team"`},
+		{"empty audience", fstest.MapFS{"2026-10-14-x.md": file("---\naudience: self,\n---\n# x")}, "audience has an empty value"},
+		{"duplicate audience", fstest.MapFS{"2026-10-14-x.md": file("---\naudience: self,self\n---\n# x")}, `duplicate audience "self"`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -117,5 +120,77 @@ func TestLoadPostsFrontMatter(t *testing.T) {
 				t.Errorf("got (%q, %q), want (%q, %q)", p.Title, p.Description, c.title, c.desc)
 			}
 		})
+	}
+}
+
+func TestLoadPostsAudience(t *testing.T) {
+	posts, err := LoadPosts(fstest.MapFS{
+		"2026-10-14-x.md": file("---\naudience: self, developers,niche\n---\n# x"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(posts[0].Audience, ","); got != "self,developers,niche" {
+		t.Errorf("audience %q", got)
+	}
+}
+
+func TestLengthLabel(t *testing.T) {
+	for chars, want := range map[int]string{
+		0:     "短い",
+		3999:  "短い",
+		4000:  "中くらい",
+		11999: "中くらい",
+		12000: "長い",
+	} {
+		if got := lengthLabel(chars); got != want {
+			t.Errorf("lengthLabel(%d) = %q, want %q", chars, got, want)
+		}
+	}
+}
+
+func TestPostListLabels(t *testing.T) {
+	posts, err := LoadPosts(fstest.MapFS{
+		"2026-10-14-x.md":   file("---\naudience: developers,niche\nnext: 2026-10-01-old.md\n---\n# x\n\n" + strings.Repeat("x", 5000)),
+		"2026-10-01-old.md": file("# old"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var x Post
+	for _, p := range posts {
+		if p.Slug == "x" {
+			x = p
+		}
+	}
+	if got, want := strings.Join(postListLabels(x), ","), "開発者向け,狭め,中くらい,続きもの"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestPostListLabelsBundle(t *testing.T) {
+	posts, err := LoadPosts(fstest.MapFS{
+		"2026-10-14-x.md/README.md": file("---\naudience: general\n---\n# x\n\nshort"),
+		"2026-10-14-x.md/01.md":     file("# chapter"),
+		"2026-10-14-x.md/icon.svg":  file("<svg/>"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(postListLabels(posts[0]), ","), "広め,短い,bundle 3"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestPostProseCharsSkipCodeFences(t *testing.T) {
+	posts, err := LoadPosts(fstest.MapFS{
+		"2026-10-14-x.md": file("# x\n\nprose\n\n```svg\n<svg>not prose</svg>\n```\n\n```\ncode\n```"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The heading and paragraph count; both fenced blocks do not.
+	if got, want := postProseChars(posts[0]), len("x")+len("prose"); got != want {
+		t.Errorf("got %d, want %d", got, want)
 	}
 }
