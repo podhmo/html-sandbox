@@ -119,6 +119,16 @@
     bbox を扱い、shape/edge の上下左右へ baseline を意識して label を置けるようにする。
   - [x] **basic chart builder を作る**: column/bar（grouped/stacked/diverging）、
     area/band、pie/donut slice をデータから組めるようにする。
+- [ ] **slops 一覧にタグ風のメタデータを表示する**: 第一段階では description と `form` を出さず、
+  `audience`、分量、bundle、続きものをタグ風に並べる。`audience` を front matter に入れられるようにし、
+  Go と MoonBit の両方で同じ表示にする。設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md) の
+  「追記: 第一段階の表示方針」を参照。
+- [ ] **write-slops に audience メタデータの指針を追加する**: 新しい slops を書くときに
+  `audience` の固定語彙（`self`、`developers`、`niche`、`general`）をどう選ぶか、未指定のままにしてよい条件を
+  スキルへ足す。`form` は第一段階では使わない。設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md)。
+- [ ] **既存の slops 記事に audience メタデータを付ける**: 一覧表示と loader の対応が入ったあと、
+  直近の記事と代表例から `audience` を付ける。全件 backfill は必須にせず、付けながら語彙の使いやすさを確かめる。
+  設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md)。
 
 ### Future work
 
