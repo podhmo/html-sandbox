@@ -80,52 +80,52 @@ fn main () -> Unit = {
 図にすると、この例は「端はGo、中央はGom」という形になる。
 
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 12 964 257" width="964" height="257" role="img" aria-label="the go test output summarizer: Go owns stdin/stdout at the edges, while Gom parses lines into the closed TestEvent sum and folds events into a Report">
-<path d="M160 48 L160 255" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.3"/>
-<path d="M815 48 L815 255" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.3"/>
-<text x="22" y="38" font-size="12" fill="currentColor" opacity="0.72">Go edge</text>
-<text x="360" y="38" font-size="12" fill="currentColor" opacity="0.72">Gom core</text>
-<text x="846" y="38" font-size="12" fill="currentColor" opacity="0.72">Go edge</text>
-<rect x="24" y="108" width="112" height="62" rx="8" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
-<text x="80" y="131.85" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">stdin</text>
-<text x="80" y="146.15" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">bufio.Scanner</text>
-<rect x="190" y="108" width="118" height="62" rx="8" fill="none" stroke="#E69F00" stroke-width="1.5"/>
-<text x="249" y="132.175" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">parse_line</text>
-<text x="249" y="145.825" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">String -&gt; TestEvent</text>
-<path d="M139 139 L187 139" fill="none" stroke="#3B82C4" stroke-width="1.5"/><path d="M178 143.05 L187 139 L178 134.95" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
-<text x="143" y="128" font-size="10" fill="currentColor" opacity="0.65">line</text>
-<rect x="342" y="62" width="300" height="166" rx="8" fill="#E69F00" fill-opacity="0.06" stroke="#E69F00" stroke-width="1.4"/>
-<text x="352" y="82" font-size="12" fill="currentColor">TestEvent (closed sum)</text>
-<path d="M352 86.4 L497.19999999999993 86.4" fill="none" stroke="currentColor" stroke-width="2"/>
-<rect x="352" y="94" width="136" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
-<text x="420" y="111" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestFailed  name</text>
-<rect x="500" y="94" width="136" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
-<text x="568" y="111" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestPassed  name</text>
-<rect x="352" y="136" width="136" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
-<text x="420" y="153" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestSkipped  name</text>
-<rect x="500" y="136" width="136" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
-<text x="568" y="153" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestStarted  name</text>
-<rect x="352" y="178" width="136" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
-<text x="420" y="188.825" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">PackageFinished</text>
-<text x="420" y="201.175" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">name ok elapsed</text>
-<rect x="500" y="178" width="136" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
-<text x="568" y="195" font-size="9.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">Noise  line</text>
-<path d="M310.9543506764538 139.52135600172716 L339.0456493235462 144.47864399827284" fill="none" stroke="#E69F00" stroke-width="1.5"/><path d="M329.4787666918531 146.9029494063041 L339.0456493235462 144.47864399827284 L330.8864278965164 138.92620257987878" fill="none" stroke="#E69F00" stroke-width="1.5"/>
-<text x="314" y="128" font-size="10" fill="currentColor" opacity="0.65">exactly one</text>
-<rect x="682" y="78" width="108" height="48" rx="8" fill="none" stroke="#00A876" stroke-width="1.5"/>
-<text x="736" y="95.175" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">observe</text>
-<text x="736" y="108.825" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">match event</text>
-<rect x="682" y="164" width="108" height="54" rx="8" fill="none" stroke="#00A876" stroke-width="1.5"/>
-<text x="736" y="184.175" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">Report</text>
-<text x="736" y="197.825" font-size="10.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">pure record</text>
-<path d="M644.0433118274318 142.80343978551076 L679.9566881725682 104.19656021448925" fill="none" stroke="#E69F00" stroke-width="1.5"/><path d="M676.7921089798331 113.54471182499002 L679.9566881725682 104.19656021448925 L670.861396400712 108.02776989092398" fill="none" stroke="#E69F00" stroke-width="1.5"/>
-<text x="650" y="122" font-size="10" fill="currentColor" opacity="0.65">TestEvent</text>
-<path d="M736 129 L736 161" fill="none" stroke="#00A876" stroke-width="1.5"/><path d="M731.95 152 L736 161 L740.05 152" fill="none" stroke="#00A876" stroke-width="1.5"/>
-<rect x="846" y="108" width="112" height="62" rx="8" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
-<text x="902" y="131.85" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">fmt.Println</text>
-<text x="902" y="146.15" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">stdout</text>
-<path d="M793 191 L818 191 L818 139 L843 139" fill="none" stroke="#3B82C4" stroke-width="1.5"/><path d="M834 143.05 L843 139 L834 134.95" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
-<text x="824" y="205" font-size="10" fill="currentColor" opacity="0.65">render</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 9 416 645" width="416" height="645" role="img" aria-label="the go test output summarizer: Go owns stdin/stdout at the edges, while Gom parses lines into the closed TestEvent sum and folds events into a Report">
+<path d="M22 116 L410 116" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.3"/>
+<path d="M22 548 L410 548" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.3"/>
+<text x="24" y="36" font-size="13" fill="currentColor" opacity="0.72">Go edge</text>
+<text x="24" y="142" font-size="13" fill="currentColor" opacity="0.72">Gom core</text>
+<text x="24" y="574" font-size="13" fill="currentColor" opacity="0.72">Go edge</text>
+<rect x="126" y="50" width="178" height="52" rx="8" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
+<text x="215" y="68.2" font-size="12" text-anchor="middle" dominant-baseline="central" fill="currentColor">stdin</text>
+<text x="215" y="83.8" font-size="12" text-anchor="middle" dominant-baseline="central" fill="currentColor">bufio.Scanner</text>
+<rect x="126" y="154" width="178" height="56" rx="8" fill="none" stroke="#E69F00" stroke-width="1.5"/>
+<text x="215" y="174.85" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">parse_line</text>
+<text x="215" y="189.15" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor">String -&gt; TestEvent</text>
+<path d="M215 105 L215 151" fill="none" stroke="#3B82C4" stroke-width="1.5"/><path d="M210.95 142 L215 151 L219.05 142" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
+<text x="224" y="130" font-size="11" fill="currentColor" opacity="0.65">line</text>
+<rect x="36" y="226" width="358" height="174" rx="8" fill="#E69F00" fill-opacity="0.06" stroke="#E69F00" stroke-width="1.4"/>
+<text x="48" y="248" font-size="12.5" fill="currentColor">TestEvent (closed sum)</text>
+<path d="M48 252.5 L199.25000000000003 252.5" fill="none" stroke="currentColor" stroke-width="2"/>
+<rect x="48" y="260" width="158" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
+<text x="127" y="277" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestFailed  name</text>
+<rect x="220" y="260" width="158" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
+<text x="299" y="277" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestPassed  name</text>
+<rect x="48" y="302" width="158" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
+<text x="127" y="319" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestSkipped  name</text>
+<rect x="220" y="302" width="158" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
+<text x="299" y="319" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">TestStarted  name</text>
+<rect x="48" y="344" width="158" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
+<text x="127" y="354.5" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">PackageFinished</text>
+<text x="127" y="367.5" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">name ok elapsed</text>
+<rect x="220" y="344" width="158" height="34" rx="4" fill="none" stroke="#E69F00" stroke-width="1"/>
+<text x="299" y="361" font-size="10" text-anchor="middle" dominant-baseline="central" fill="currentColor">Noise  line</text>
+<path d="M215 213 L215 223" fill="none" stroke="#E69F00" stroke-width="1.5"/><path d="M210.95 214 L215 223 L219.05 214" fill="none" stroke="#E69F00" stroke-width="1.5"/>
+<text x="224" y="220" font-size="11" fill="currentColor" opacity="0.65">exactly one</text>
+<rect x="142" y="424" width="146" height="50" rx="8" fill="none" stroke="#00A876" stroke-width="1.5"/>
+<text x="215" y="441.525" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">observe</text>
+<text x="215" y="456.475" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">match event</text>
+<rect x="142" y="492" width="146" height="50" rx="8" fill="none" stroke="#00A876" stroke-width="1.5"/>
+<text x="215" y="509.525" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">Report</text>
+<text x="215" y="524.475" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="currentColor">pure record</text>
+<path d="M215 403 L215 421" fill="none" stroke="#E69F00" stroke-width="1.5"/><path d="M210.95 412 L215 421 L219.05 412" fill="none" stroke="#E69F00" stroke-width="1.5"/>
+<text x="224" y="412" font-size="11" fill="currentColor" opacity="0.65">TestEvent</text>
+<path d="M215 477 L215 489" fill="none" stroke="#00A876" stroke-width="1.5"/><path d="M210.95 480 L215 489 L219.05 480" fill="none" stroke="#00A876" stroke-width="1.5"/>
+<rect x="126" y="588" width="178" height="52" rx="8" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
+<text x="215" y="606.2" font-size="12" text-anchor="middle" dominant-baseline="central" fill="currentColor">fmt.Println</text>
+<text x="215" y="621.8" font-size="12" text-anchor="middle" dominant-baseline="central" fill="currentColor">stdout</text>
+<path d="M215 545 L215 585" fill="none" stroke="#3B82C4" stroke-width="1.5"/><path d="M210.95 576 L215 585 L219.05 576" fill="none" stroke="#3B82C4" stroke-width="1.5"/>
+<text x="224" y="566" font-size="11" fill="currentColor" opacity="0.65">render</text>
 </svg>
 ```
 

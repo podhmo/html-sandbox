@@ -6,58 +6,60 @@ import { "podhmo/svg-gen" @svg }
 // example. Go owns input/output at the edges; Gom owns classification
 // and accumulation in the center. TestEvent is drawn as one closed
 // panel of mutually exclusive variants, not as a seventh implicit case.
+// The vertical layout keeps the figure readable when the blog scales it
+// down on a narrow viewport.
 
 fn main {
   let c = @svg.Canvas(margin=14.0)
 
-  // Zone separators: the vertical position of the boundary is part of
-  // the claim, so fail loudly if the columns drift across it.
-  c.line((160.0, 48.0), (160.0, 255.0), dash=Some("3 5"), opacity=Some(0.30), width=1.0)
-  c.line((815.0, 48.0), (815.0, 255.0), dash=Some("3 5"), opacity=Some(0.30), width=1.0)
-  c.text(22.0, 38.0, "Go edge", size=12.0, opacity=Some(0.72))
-  c.text(360.0, 38.0, "Gom core", size=12.0, opacity=Some(0.72))
-  c.text(846.0, 38.0, "Go edge", size=12.0, opacity=Some(0.72))
+  // Horizontal zone boundaries. The vertical ordering itself carries
+  // the claim: input edge, decision core, output edge.
+  c.line((22.0, 116.0), (410.0, 116.0), dash=Some("3 5"), opacity=Some(0.30), width=1.0)
+  c.line((22.0, 548.0), (410.0, 548.0), dash=Some("3 5"), opacity=Some(0.30), width=1.0)
+  c.text(24.0, 36.0, "Go edge", size=13.0, opacity=Some(0.72))
+  c.text(24.0, 142.0, "Gom core", size=13.0, opacity=Some(0.72))
+  c.text(24.0, 574.0, "Go edge", size=13.0, opacity=Some(0.72))
 
   let input = c.box(
-    24.0,
-    108.0,
-    @svg.Fixed(112.0),
-    62.0,
+    126.0,
+    50.0,
+    @svg.Fixed(178.0),
+    52.0,
     label=Some("stdin\nbufio.Scanner"),
-    size=11.0,
+    size=12.0,
     color=c.color(0),
   )
   let parse = c.box(
-    190.0,
-    108.0,
-    @svg.Fixed(118.0),
-    62.0,
+    126.0,
+    154.0,
+    @svg.Fixed(178.0),
+    56.0,
     label=Some("parse_line\nString -> TestEvent"),
-    size=10.5,
+    size=11.0,
     color=c.color(1),
   )
-  c.arrow(c.anchor(input, @svg.E), c.anchor(parse, @svg.W), color=c.color(0))
-  c.text(143.0, 128.0, "line", size=10.0, opacity=Some(0.65))
+  c.arrow(c.anchor(input, @svg.S), c.anchor(parse, @svg.N), color=c.color(0))
+  c.text(224.0, 130.0, "line", size=11.0, opacity=Some(0.65))
 
   // The sum type panel: six tiles fill the closed set. There is no
   // "other implementation detail" cell outside the panel.
   let panel = c.rect(
-    342.0,
-    62.0,
-    300.0,
-    166.0,
+    36.0,
+    226.0,
+    358.0,
+    174.0,
     rx=8.0,
     color=c.color(1),
     fill=c.color(1),
     fill_opacity=Some(0.06),
     width=1.4,
   )
-  c.text(352.0, 82.0, "TestEvent (closed sum)", size=12.0, underline=@svg.Yes)
-  let tile_w = 136.0
+  c.text(48.0, 248.0, "TestEvent (closed sum)", size=12.5, underline=@svg.Yes)
+  let tile_w = 158.0
   let tile_h = 34.0
-  let left = 352.0
-  let top = 94.0
-  let gap_x = 12.0
+  let left = 48.0
+  let top = 260.0
+  let gap_x = 14.0
   let gap_y = 8.0
   let names = [
     "TestFailed  name",
@@ -76,57 +78,57 @@ fn main {
       @svg.Fixed(tile_w),
       tile_h,
       label=Some(name),
-      size=9.5,
+      size=10.0,
       rx=4.0,
       color=c.color(1),
       width=1.0,
     ))
   }
 
-  c.arrow(c.anchor(parse, @svg.E), c.anchor(panel, @svg.W), color=c.color(1))
-  c.text(314.0, 128.0, "exactly one", size=10.0, opacity=Some(0.65))
+  c.arrow(c.anchor(parse, @svg.S), c.anchor(panel, @svg.N), color=c.color(1))
+  c.text(224.0, 220.0, "exactly one", size=11.0, opacity=Some(0.65))
 
   let observe = c.box(
-    682.0,
-    78.0,
-    @svg.Fixed(108.0),
-    48.0,
+    142.0,
+    424.0,
+    @svg.Fixed(146.0),
+    50.0,
     label=Some("observe\nmatch event"),
-    size=10.5,
+    size=11.5,
     color=c.color(2),
   )
   let report = c.box(
-    682.0,
-    164.0,
-    @svg.Fixed(108.0),
-    54.0,
+    142.0,
+    492.0,
+    @svg.Fixed(146.0),
+    50.0,
     label=Some("Report\npure record"),
-    size=10.5,
+    size=11.5,
     color=c.color(2),
   )
-  c.arrow(c.anchor(panel, @svg.E), c.anchor(observe, @svg.W), color=c.color(1))
-  c.text(650.0, 122.0, "TestEvent", size=10.0, opacity=Some(0.65))
+  c.arrow(c.anchor(panel, @svg.S), c.anchor(observe, @svg.N), color=c.color(1))
+  c.text(224.0, 412.0, "TestEvent", size=11.0, opacity=Some(0.65))
   c.arrow(c.anchor(observe, @svg.S), c.anchor(report, @svg.N), color=c.color(2))
 
   let output = c.box(
-    846.0,
-    108.0,
-    @svg.Fixed(112.0),
-    62.0,
+    126.0,
+    588.0,
+    @svg.Fixed(178.0),
+    52.0,
     label=Some("fmt.Println\nstdout"),
-    size=11.0,
+    size=12.0,
     color=c.color(0),
   )
-  c.arrow(c.anchor(report, @svg.E), c.anchor(output, @svg.W), via=[(818.0, 191.0), (818.0, 139.0)], color=c.color(0))
-  c.text(824.0, 205.0, "render", size=10.0, opacity=Some(0.65))
+  c.arrow(c.anchor(report, @svg.S), c.anchor(output, @svg.N), color=c.color(0))
+  c.text(224.0, 566.0, "render", size=11.0, opacity=Some(0.65))
 
-  if !(input.x + input.w < 160.0) {
+  if !(input.y + input.h < 116.0) {
     abort("input edge crossed into the core zone")
   }
-  if !(panel.x > 160.0 && report.x + report.w < 815.0) {
+  if !(parse.y > 116.0 && report.y + report.h < 548.0) {
     abort("core shapes crossed a zone boundary")
   }
-  if !(output.x > 815.0) {
+  if !(output.y > 548.0) {
     abort("output edge crossed into the core zone")
   }
 
