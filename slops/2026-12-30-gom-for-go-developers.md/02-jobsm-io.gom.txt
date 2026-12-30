@@ -1,0 +1,28 @@
+// Parsing stdin lines into events: the Go boundary side of jobsm.
+package main
+
+import go "io"
+import go "os"
+import go "strings"
+
+fn read_stdin_lines () -> Result (List String) String = {
+  let r = io.ReadAll os.Stdin
+  match r {
+    Ok bytes -> Ok (Go.Slice.to_list (strings.Split (Go.conv bytes : String) "\n"))
+    Err e -> Err (e.Error ())
+  }
+}
+
+// One line is one event: "start", "succeed", "retry",
+// "crash <reason>", "abort <reason>".
+fn parse_event (line: String) -> Result Event String = {
+  let cut = strings.Cut line " "
+  match cut {
+    ("start", "", false) -> Ok Start
+    ("succeed", "", false) -> Ok Succeed
+    ("retry", "", false) -> Ok Retry
+    ("crash", reason, true) -> Ok (Crash reason)
+    ("abort", reason, true) -> Ok (Abort reason)
+    _ -> Err "unknown event: ${line}"
+  }
+}
