@@ -1,0 +1,121 @@
+package main
+
+import go "bufio"
+import go "fmt"
+import go "os"
+import go "strings"
+
+type TestEvent =
+  | TestFailed (name: String)
+  | TestPassed (name: String)
+  | TestSkipped (name: String)
+  | TestStarted (name: String)
+  | PackageFinished (name: String) (ok: Bool) (elapsed: String)
+  | Noise (line: String)
+
+type Report = {
+  failed_tests: List String,
+  passed_tests: Int,
+  skipped_tests: Int,
+  started_tests: Int,
+  failed_packages: List String,
+  ok_packages: Int,
+  noise_lines: Int,
+}
+
+let empty_report = {
+  failed_tests = [],
+  passed_tests = 0,
+  skipped_tests = 0,
+  started_tests = 0,
+  failed_packages = [],
+  ok_packages = 0,
+  noise_lines = 0,
+}
+
+fn parse_test_marker (prefix: String) (line: String) -> Option String = if strings.HasPrefix (
+  line,
+  prefix,
+) { strings.TrimPrefix (line, prefix) |> strings.Fields |> List.head } else { None }
+
+fn parse_line (line: String) -> TestEvent = {
+  let marker_line = strings.TrimSpace line
+  match parse_test_marker "=== RUN" marker_line {
+    Some name -> TestStarted name
+    None -> match parse_test_marker "--- FAIL: " marker_line {
+      Some name -> TestFailed name
+      None -> match parse_test_marker "--- PASS: " marker_line {
+        Some name -> TestPassed name
+        None -> match parse_test_marker "--- SKIP: " marker_line {
+          Some name -> TestSkipped name
+          None -> parse_package_line marker_line
+        }
+      }
+    }
+  }
+}
+
+fn parse_package_line (line: String) -> TestEvent = {
+  let fields = strings.Fields line
+  match fields {
+    ["ok", name, elapsed] -> PackageFinished name true elapsed
+    ["FAIL", name, elapsed] -> PackageFinished name false elapsed
+    _ -> Noise line
+  }
+}
+
+fn observe (report: Report) (event: TestEvent) -> Report = match event {
+  TestFailed name -> { report with failed_tests = [name, ..report.failed_tests] }
+  TestPassed _ -> { report with passed_tests = report.passed_tests + 1 }
+  TestSkipped _ -> { report with skipped_tests = report.skipped_tests + 1 }
+  TestStarted _ -> { report with started_tests = report.started_tests + 1 }
+  PackageFinished name false _ -> { report with failed_packages = [name, ..report.failed_packages] }
+  PackageFinished _ true _ -> { report with ok_packages = report.ok_packages + 1 }
+  Noise _ -> { report with noise_lines = report.noise_lines + 1 }
+}
+
+fn scan_events (scanner: Ptr bufio.Scanner) (report: Report) -> Result Report GoError = if scanner.Scan () {
+  scan_events scanner (observe report (parse_line (scanner.Text ())))
+} else {
+  match scanner.Err () {
+    Ok () -> Ok report
+    Err err -> Err err
+  }
+}
+
+fn print_lines (label: String) (xs: List String) -> Unit = {
+  if List.is_empty xs { () } else {
+    ignore fmt.Println label
+    for x in List.rev xs { ignore fmt.Println "  ${x}" }
+    ()
+  }
+}
+
+fn main () -> Unit = {
+  let scanner = bufio.NewScanner os.Stdin
+  match scan_events scanner empty_report {
+    Ok report -> {
+      ignore fmt.Println "failed tests: ${List.length report.failed_tests}"
+      ignore fmt.Println "passed tests: ${report.passed_tests}"
+      ignore fmt.Println "skipped tests: ${report.skipped_tests}"
+      ignore fmt.Println "started tests: ${report.started_tests}"
+      ignore fmt.Println "failed packages: ${List.length report.failed_packages}"
+      ignore fmt.Println "ok packages: ${report.ok_packages}"
+      ignore fmt.Println "other lines: ${report.noise_lines}"
+      print_lines "failed tests:" report.failed_tests
+      print_lines "failed packages:" report.failed_packages
+      ()
+    }
+    Err err -> { ignore fmt.Fprintln (os.Stderr, "scan failed: ${err}"); os.Exit 1 }
+  }
+}
+
+test "parse nested failure marker" {
+  assert_eq (parse_line "    --- FAIL: TestParse/nested (0.00s)") (TestFailed "TestParse/nested")
+}
+
+test "parse package result" {
+  (assert_eq
+    (parse_line "ok      example.com/app/parse     0.004s")
+    (PackageFinished "example.com/app/parse" true "0.004s"))
+}

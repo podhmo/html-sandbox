@@ -1,0 +1,53 @@
+func scanEvents(scanner *bufio.Scanner, report1 report) result.Result[report, error] {
+//line main.gom:77
+	for {
+//line main.gom:77
+		tmp59 := scanner.Scan()
+//line main.gom:77
+		if tmp59 {
+//line main.gom:78
+			tmp60 := scanner.Text()
+//line main.gom:78
+			tmp61 := parseLine(tmp60)
+//line main.gom:78
+			tmp62 := observe(report1, tmp61)
+//line main.gom:78
+			report1 = tmp62
+//line main.gom:78
+			continue
+//line main.gom:77
+		} else {
+//line main.gom:80
+			var tmp55 result.Result[struct{}, error]
+//line main.gom:80
+			err := scanner.Err()
+//line main.gom:80
+			tmp55 = result.FromErr(err)
+//line main.gom:81
+			switch tmp55.Tag() {
+//line main.gom:81
+			case result.ResultTagOk:
+//line main.gom:81
+				return result.Ok[report, error](report1)
+//line main.gom:81
+			case result.ResultTagErr:
+//line main.gom:81
+				tmp57 := tmp55.Error
+//line main.gom:81
+				tmp58 := tmp57
+//line main.gom:82
+				return result.Err[report, error](tmp58)
+//line main.gom:82
+			default:
+//line main.gom:80
+				panic(rt.InvalidVariant("Result", tmp55))
+//line main.gom:81
+			}
+//line main.gom:77
+		}
+//line main.gom:77
+	}
+//line main.gom:77
+}
+
+//line main.gom:86
