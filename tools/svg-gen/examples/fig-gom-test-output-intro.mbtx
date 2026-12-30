@@ -1,0 +1,138 @@
+---
+import { "podhmo/svg-gen" @svg }
+---
+
+// fig-gom-test-output-intro.mbtx -- the shape of the article's
+// example. Go owns input/output at the edges; Gom owns classification
+// and accumulation in the center. TestEvent is drawn as one closed
+// panel of mutually exclusive variants, not as a seventh implicit case.
+// The vertical layout keeps the figure readable when the blog scales it
+// down on a narrow viewport.
+
+fn main {
+  let c = @svg.Canvas(margin=14.0)
+
+  // Horizontal zone boundaries. The vertical ordering itself carries
+  // the claim: input edge, decision core, output edge.
+  c.line((22.0, 116.0), (410.0, 116.0), dash=Some("3 5"), opacity=Some(0.30), width=1.0)
+  c.line((22.0, 548.0), (410.0, 548.0), dash=Some("3 5"), opacity=Some(0.30), width=1.0)
+  c.text(24.0, 36.0, "Go edge", size=13.0, opacity=Some(0.72))
+  c.text(24.0, 142.0, "Gom core", size=13.0, opacity=Some(0.72))
+  c.text(24.0, 574.0, "Go edge", size=13.0, opacity=Some(0.72))
+
+  let input = c.box(
+    126.0,
+    50.0,
+    @svg.Fixed(178.0),
+    52.0,
+    label=Some("stdin\nbufio.Scanner"),
+    size=12.0,
+    color=c.color(0),
+  )
+  let parse = c.box(
+    126.0,
+    154.0,
+    @svg.Fixed(178.0),
+    56.0,
+    label=Some("parse_line\nString -> TestEvent"),
+    size=11.0,
+    color=c.color(1),
+  )
+  c.arrow(c.anchor(input, @svg.S), c.anchor(parse, @svg.N), color=c.color(0))
+  c.text(224.0, 130.0, "line", size=11.0, opacity=Some(0.65))
+
+  // The sum type panel: six tiles fill the closed set. There is no
+  // "other implementation detail" cell outside the panel.
+  let panel = c.rect(
+    36.0,
+    226.0,
+    358.0,
+    174.0,
+    rx=8.0,
+    color=c.color(1),
+    fill=c.color(1),
+    fill_opacity=Some(0.06),
+    width=1.4,
+  )
+  c.text(48.0, 248.0, "TestEvent (closed sum)", size=12.5, underline=@svg.Yes)
+  let tile_w = 158.0
+  let tile_h = 34.0
+  let left = 48.0
+  let top = 260.0
+  let gap_x = 14.0
+  let gap_y = 8.0
+  let names = [
+    "TestFailed  name",
+    "TestPassed  name",
+    "TestSkipped  name",
+    "TestStarted  name",
+    "PackageFinished\nname ok elapsed",
+    "Noise  line",
+  ]
+  for i, name in names {
+    let col = i % 2
+    let row = i / 2
+    ignore(c.box(
+      left + col.to_double() * (tile_w + gap_x),
+      top + row.to_double() * (tile_h + gap_y),
+      @svg.Fixed(tile_w),
+      tile_h,
+      label=Some(name),
+      size=10.0,
+      rx=4.0,
+      color=c.color(1),
+      width=1.0,
+    ))
+  }
+
+  c.arrow(c.anchor(parse, @svg.S), c.anchor(panel, @svg.N), color=c.color(1))
+  c.text(224.0, 220.0, "exactly one", size=11.0, opacity=Some(0.65))
+
+  let observe = c.box(
+    142.0,
+    424.0,
+    @svg.Fixed(146.0),
+    50.0,
+    label=Some("observe\nmatch event"),
+    size=11.5,
+    color=c.color(2),
+  )
+  let report = c.box(
+    142.0,
+    492.0,
+    @svg.Fixed(146.0),
+    50.0,
+    label=Some("Report\npure record"),
+    size=11.5,
+    color=c.color(2),
+  )
+  c.arrow(c.anchor(panel, @svg.S), c.anchor(observe, @svg.N), color=c.color(1))
+  c.text(224.0, 412.0, "TestEvent", size=11.0, opacity=Some(0.65))
+  c.arrow(c.anchor(observe, @svg.S), c.anchor(report, @svg.N), color=c.color(2))
+
+  let output = c.box(
+    126.0,
+    588.0,
+    @svg.Fixed(178.0),
+    52.0,
+    label=Some("fmt.Println\nstdout"),
+    size=12.0,
+    color=c.color(0),
+  )
+  c.arrow(c.anchor(report, @svg.S), c.anchor(output, @svg.N), color=c.color(0))
+  c.text(224.0, 566.0, "render", size=11.0, opacity=Some(0.65))
+
+  if !(input.y + input.h < 116.0) {
+    abort("input edge crossed into the core zone")
+  }
+  if !(parse.y > 116.0 && report.y + report.h < 548.0) {
+    abort("core shapes crossed a zone boundary")
+  }
+  if !(output.y > 548.0) {
+    abort("output edge crossed into the core zone")
+  }
+
+  println(
+    c.render(label=Some("the go test output summarizer: Go owns stdin/stdout at the edges, while Gom parses lines into the closed TestEvent sum and folds events into a Report")),
+  )
+}
