@@ -79,6 +79,92 @@ fn parse_port (s: String) -> Result Int String =
 
 Go の関数は直接呼べるが、境界では nil や error が Gom 側の `Option` / `Result` の意味に翻訳される。コマンドはほかに `gom check`（型とパターンの検査のみ）、`gom test`、`gom fmt`、`gom explain`（エラーコードの説明）、`gom inspect`（位置を指定した型の参照）などがある。診断はデフォルトで JSON Lines、`-format text` で人間向け表示になる。
 
+## 実際に作ってみた: portcheck
+
+題材として、コマンドライン引数をポート番号として分類する小さな CLI `portcheck` をこの記事のために実際に書いて動かした。「パース・検証・エラーの場合分けが本体」の最小構成で、失敗の形はセンチネル値ではなく閉じた直和型になっている。
+
+```gom
+// portcheck: classify each command-line argument as a port number.
+package main
+
+import go "fmt"
+import go "os"
+import go "strconv"
+
+type Verdict =
+  | Valid Int
+  | NotNumber String
+  | OutOfRange Int
+
+fn classify (s: String) -> Verdict = match strconv.Atoi s {
+  Ok n -> if n > 0 && n < 65536 { Valid n } else { OutOfRange n }
+  Err _ -> NotNumber s
+}
+
+type Counts = { valid: Int, not_number: Int, out_of_range: Int }
+
+fn tally (c: Counts) (v: Verdict) -> Counts = match v {
+  Valid _ -> { c with valid = c.valid + 1 }
+  NotNumber _ -> { c with not_number = c.not_number + 1 }
+  OutOfRange _ -> { c with out_of_range = c.out_of_range + 1 }
+}
+
+fn describe (s: String) (v: Verdict) -> String = match v {
+  Valid n -> "${s}: ok, port ${n}"
+  NotNumber _ -> "${s}: not a number"
+  OutOfRange n -> "${s}: ${n} is out of range"
+}
+
+fn report (args: List String) (c: Counts) -> Counts = match args {
+  [] -> c
+  [s, ..rest] -> {
+    let v = classify s
+    ignore fmt.Println (describe s v)
+    report rest (tally c v)
+  }
+}
+
+// Element 0 of `os.Args` is the executable name.
+fn program_args () -> List String = match Go.Slice.to_list os.Args {
+  [] -> []
+  [_, ..args] -> args
+}
+
+fn main () -> Unit = {
+  let counts = report (program_args ()) { valid = 0, not_number = 0, out_of_range = 0 }
+  ignore fmt.Println "valid ${counts.valid}, not-a-number ${counts.not_number}, out-of-range ${counts.out_of_range}"
+  ()
+}
+```
+
+見どころは3つ。`strconv.Atoi` の `(int, error)` が `match` では `Ok` / `Err` のパターンとして現れること。`Verdict` が「有効・数値でない・範囲外」の閉じた集合で、`-1` や `0` といったセンチネルが紛れ込む余地がないこと。レコードの更新 `{ c with valid = c.valid + 1 }` は変更ではなく新しい値を作るので、集計ロジックに可変状態が出てこないこと。
+
+`gom run main.gom -- 8080 abc 70000 443` の実際の出力:
+
+```
+8080: ok, port 8080
+abc: not a number
+70000: 70000 is out of range
+443: ok, port 443
+valid 2, not-a-number 1, out-of-range 1
+```
+
+### 網羅チェックの効果を試す
+
+ここで `Verdict` に `| Empty` という変種を足して、`classify` で空文字列を `Empty` に分類するように変えてみる。`tally` と `describe` は直さないまま `gom check` を通すと、実際にこういう診断が出た:
+
+```
+error[E0301]: non-exhaustive match on `Verdict`
+   --> main.gom:23:47
+    |
+23  | fn tally (c: Counts) (v: Verdict) -> Counts = match v {
+    |                                               ^^^^^^^^^
+...
+    |  patterns not covered:
+```
+
+Go で tag つき構造体や列挙もどきに状態を足したとき「全部の `switch` を思い出す」のは人間の仕事だった。ここではコンパイラが、判断を更新すべき場所を指名してくる。これが why.md の「網羅的な `match` が抜けている分岐箇所を報告する」の具体的な姿で、状態遷移を扱うコンポーネントで効いてくる性質。
+
 ## ちょうど良いサイズの課題は何か
 
 最初の題材としてちょうど良いのは、why.md の採用パスが示すような「判断が密で、閉じた状態集合を持ち、入出力が小さい」コンポーネント。具体的な目安は:
@@ -102,4 +188,4 @@ Go の関数は直接呼べるが、境界では nil や error が Gom 側の `O
 
 ## この記事の出処と注意
 
-この記事は AI が書いた。内容は [podhmo/gom](https://github.com/podhmo/gom) の README・docs/why.md・チュートリアルのコードを読んでまとめたもので、筆者自身が Gom で実用開発をした経験に基づく記述ではない。コード例はリポジトリ内のチュートリアル由来で、そのままの形か縮約した形で引用している。v0.2.0 時点の情報で、開発中の言語なので最新の仕様はリポジトリ側を確認してほしい。
+この記事は AI が書いた。内容は [podhmo/gom](https://github.com/podhmo/gom) の README・docs/why.md・チュートリアルのコードを読んでまとめたもので、筆者自身が Gom で実用開発をした経験に基づく記述ではない。portcheck のコードと実行出力、E0301 の診断は、この記事のために main ブランチ（v0.2.0 以降の開発版）からビルドしたツールチェーンで実際に書いて動かした結果の転記。それ以外のコード例はリポジトリ内のチュートリアル由来で、そのままの形か縮約した形で引用している。v0.2.0 時点の情報で、開発中の言語なので最新の仕様はリポジトリ側を確認してほしい。
