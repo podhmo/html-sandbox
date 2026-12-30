@@ -1,0 +1,67 @@
+// jobsm: a tiny job state machine. Events advance the state;
+// illegal transitions are explicit errors, not silent no-ops.
+package main
+
+import go "fmt"
+import go "os"
+
+type State =
+  | Pending
+  | Running (attempt: Int)
+  | Done
+  | Failed (reason: String) (attempts: Int)
+
+type Event =
+  | Start
+  | Succeed
+  | Crash String
+  | Retry
+  | Abort String
+
+fn transition (s: State) (e: Event) -> Result State String = match (s, e) {
+  (Pending, Start) -> Ok (Running 1)
+  (Running n, Crash reason) -> if n >= 3 { Ok (Failed reason n) } else { Ok (Running (n + 1)) }
+  (Running _, Succeed) -> Ok Done
+  (Running n, Abort reason) -> Ok (Failed reason n)
+  (_, _) -> Err "illegal transition"
+}
+
+fn keep_non_blank (xs: List String) -> List String = match xs {
+  [] -> []
+  [x, ..rest] -> if x != "" { [x, ..keep_non_blank rest] } else { keep_non_blank rest }
+}
+
+fn parse_all (xs: List String) -> Result (List Event) String = match xs {
+  [] -> Ok []
+  [x, ..rest] -> {
+    let e = try parse_event x
+    let es = try parse_all rest
+    Ok [e, ..es]
+  }
+}
+
+fn run_script (s: State) (es: List Event) -> State = match es {
+  [] -> s
+  [e, ..rest] -> match transition s e {
+    Ok next -> {
+      ignore fmt.Println "state: ${next}"
+      run_script next rest
+    }
+    Err msg -> {
+      ignore fmt.Println "stopped: ${msg}"
+      s
+    }
+  }
+}
+
+fn main () -> Unit = match read_stdin_lines () {
+  Err msg -> ignore fmt.Fprintln (os.Stderr, "jobsm: ${msg}")
+  Ok lines -> match parse_all (keep_non_blank lines) {
+    Err msg -> ignore fmt.Fprintln (os.Stderr, "jobsm: ${msg}")
+    Ok es -> {
+      let final = run_script Pending es
+      ignore fmt.Println "final: ${final}"
+      ()
+    }
+  }
+}

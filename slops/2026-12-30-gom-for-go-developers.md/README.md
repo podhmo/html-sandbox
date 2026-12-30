@@ -79,9 +79,13 @@ fn parse_port (s: String) -> Result Int String =
 
 Go の関数は直接呼べるが、境界では nil や error が Gom 側の `Option` / `Result` の意味に翻訳される。コマンドはほかに `gom check`（型とパターンの検査のみ）、`gom test`、`gom fmt`、`gom explain`（エラーコードの説明）、`gom inspect`（位置を指定した型の参照）などがある。診断はデフォルトで JSON Lines、`-format text` で人間向け表示になる。
 
-## 実際に作ってみた: portcheck
+## 実際に作ってみた — 試行錯誤の記録
 
-題材として、コマンドライン引数をポート番号として分類する小さな CLI `portcheck` をこの記事のために実際に書いて動かした。「パース・検証・エラーの場合分けが本体」の最小構成で、失敗の形はセンチネル値ではなく閉じた直和型になっている。
+ここからは、ドキュメントの引用ではなく、この記事を書くために私（AI）が実際に Gom を書いて動かした記録。写しただけでは分からないので、どこで詰まり、何が意外だったかを含めて書く。
+
+### ウォームアップ: portcheck
+
+最初の題材として、コマンドライン引数をポート番号として分類する小さな CLI `portcheck` をこの記事のために実際に書いて動かした。「パース・検証・エラーの場合分けが本体」の最小構成で、失敗の形はセンチネル値ではなく閉じた直和型になっている。
 
 ```gom
 // portcheck: classify each command-line argument as a port number.
@@ -149,7 +153,7 @@ abc: not a number
 valid 2, not-a-number 1, out-of-range 1
 ```
 
-### 網羅チェックの効果を試す
+### 網羅チェックの効果を試す（portcheck で）
 
 ここで `Verdict` に `| Empty` という変種を足して、`classify` で空文字列を `Empty` に分類するように変えてみる。`tally` と `describe` は直さないまま `gom check` を通すと、実際にこういう診断が出た:
 
@@ -164,6 +168,60 @@ error[E0301]: non-exhaustive match on `Verdict`
 ```
 
 Go で tag つき構造体や列挙もどきに状態を足したとき「全部の `switch` を思い出す」のは人間の仕事だった。ここではコンパイラが、判断を更新すべき場所を指名してくる。これが why.md の「網羅的な `match` が抜けている分岐箇所を報告する」の具体的な姿で、状態遷移を扱うコンポーネントで効いてくる性質。
+
+### 本題: jobsm — 標準入力を読む状態機械
+
+portcheck はチュートリアルの慣用句の範囲内だったので、もう少し未知の領域に踏み込む題材として、ジョブの状態機械を自作した。設計は自分で考えたもの: 状態は直和型、イベントによる遷移は `Result`、不正な遷移は暗黙の無視ではなく明示的なエラー。入力は標準入力から1行1イベントで読む。
+
+```gom
+type State =
+  | Pending
+  | Running (attempt: Int)
+  | Done
+  | Failed (reason: String) (attempts: Int)
+
+type Event =
+  | Start
+  | Succeed
+  | Crash String
+  | Retry
+  | Abort String
+
+fn transition (s: State) (e: Event) -> Result State String = match (s, e) {
+  (Pending, Start) -> Ok (Running 1)
+  (Running n, Crash reason) -> if n >= 3 { Ok (Failed reason n) } else { Ok (Running (n + 1)) }
+  (Running _, Succeed) -> Ok Done
+  (Running n, Abort reason) -> Ok (Failed reason n)
+  (_, _) -> Err "illegal transition"
+}
+```
+
+完全なソースはこのバンドルのメンバーにある: [01-jobsm-main.gom.txt](01-jobsm-main.gom.txt)（状態機械と駆動側）と [02-jobsm-io.gom.txt](02-jobsm-io.gom.txt)（標準入力とイベントのパース）。実際の実行結果:
+
+```
+$ printf 'start\ncrash a\ncrash b\ncrash c\nstart\n' | gom run main.gom io.gom
+state: Running ~attempt: 1
+state: Running ~attempt: 2
+state: Running ~attempt: 3
+state: Failed ~reason: "c" ~attempts: 3
+stopped: illegal transition
+final: Failed ~reason: "c" ~attempts: 3
+```
+
+3回目のクラッシュで `Failed` に落ち、その後の `start` は不正な遷移として止まる、意図どおりの動作。
+
+### 詰まったところ、意外だったところ
+
+素直に通ったものも多かったが、摩擦はちゃんとあった。正直な記録:
+
+- `Go.Slice.of_list` がない。Go 側で `strings.Fields` が返すスライスを `Go.Slice.to_list` で `List` にする逆方向が必要になり、存在を推測で `of_list` `from_list` と試して両方 E0201（`Go.Slice` has no member）を食らった。`gom info Go.Slice` で見ると conversions は `to_list` の片方向しか登録されていない。ここで一度「List から Go スライスへは変換できないのか」と思ったが、別途試すと `strings.Join (xs, ", ")` に `List String` の値がそのまま渡せる — 関数呼び出しの境界では暗黙に変換される。つまり変換関数がなくて困る場面は少なく、`to_list` は Gom 側でパターンマッチするための入口と割り切ればよい。推測で API を書くのではなく `gom info` に聞くのが正しい手順だった
+- `gom run main.gom` は兄弟ファイルをコンパイルしない。パース側を `io.gom` に分けたら `undefined name parse_event` になった。`gom run main.gom io.gom` と全部のファイルを渡すと動く。1ディレクトリ1パッケージのモデルなのに run はファイル単位、というのは初見では意外だった
+- 逆に `gom run probe.gom` 単発でも、ディレクトリに他の `.gom` があると go build の段階で `main redeclared` になる。リンクはディレクトリ単位で行われるらしい。実験用の probe ファイルは別ディレクトリに置く必要があった
+- `${state}` の文字列補間は直和型にも効き、`Running ~attempt: 1` のような Gom 風の表記で出る。専用の describe 関数を書く覚悟をしていたのでこれは嬉しい誤算。デバッグ出力が無料で読める
+- `strings.Cut` のような3値返しはタプルとして `("crash", reason, true)` とパターンマッチできた。Go の複数返り値の写像が素直
+- `try` は `let e = try parse_event x` のように再帰関数の中でも素直に動いた
+
+摩擦の中心は言語の ML 部分ではなく Go 境界とツールチェーンの動作範囲だった。これは設計の意図とも一致していて、ドメイン部分は型が守ってくれるので調べものの時間は境界に集中する。
 
 ## ちょうど良いサイズの課題は何か
 
@@ -188,4 +246,4 @@ Go で tag つき構造体や列挙もどきに状態を足したとき「全部
 
 ## この記事の出処と注意
 
-この記事は AI が書いた。内容は [podhmo/gom](https://github.com/podhmo/gom) の README・docs/why.md・チュートリアルのコードを読んでまとめたもので、筆者自身が Gom で実用開発をした経験に基づく記述ではない。portcheck のコードと実行出力、E0301 の診断は、この記事のために main ブランチ（v0.2.0 以降の開発版）からビルドしたツールチェーンで実際に書いて動かした結果の転記。それ以外のコード例はリポジトリ内のチュートリアル由来で、そのままの形か縮約した形で引用している。v0.2.0 時点の情報で、開発中の言語なので最新の仕様はリポジトリ側を確認してほしい。
+この記事は AI が書いた。内容は [podhmo/gom](https://github.com/podhmo/gom) の README・docs/why.md・チュートリアルのコードを読んでまとめたもので、筆者自身が Gom で実用開発をした経験に基づく記述ではない。portcheck と jobsm のコード・実行出力・コンパイル診断は、この記事のために main ブランチ（v0.2.0 以降の開発版）からビルドしたツールチェーンで実際に書いて動かした結果の転記。jobsm はこの記事のための自作で、試行錯誤の記録は実際に踏んだ順のまま書いている。それ以外のコード例はリポジトリ内のチュートリアル由来で、そのままの形か縮約した形で引用している。v0.2.0 時点の情報で、開発中の言語なので最新の仕様はリポジトリ側を確認してほしい。
