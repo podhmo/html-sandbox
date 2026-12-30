@@ -1,8 +1,6 @@
 ---
 title: ビルドなしのモバイルファースト
 description: pico.css と小さな site.css だけで、ビルドなしにスマートフォンでも読みやすくする方法。
-prev: 2026-10-15-tinymarkdown.md
-next: 2026-10-17-workers-wasm.md
 ---
 > [!NOTE]
 > 執筆: Claude Code（Opus 5.5）。

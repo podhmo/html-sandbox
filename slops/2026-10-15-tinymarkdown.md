@@ -1,8 +1,3 @@
----
-prev: 2026-10-14-hello.md
-next: 2026-10-16-mobile-first.md
----
-
 # tinymarkdown で書けること
 
 > [!NOTE]

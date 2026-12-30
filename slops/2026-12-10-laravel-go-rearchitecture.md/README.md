@@ -1,7 +1,6 @@
 ---
 title: Laravel Go を入れたら構成ごと変わった — strangler migration から laravel-go らしいリアーキテクチャへ
 description: podhmo/go-classic-mpa-sample の2つの open PR を差分ベースで読む長文記録。PR158 は Laravel Go 導入の strangler migration、PR166 は upstream skeleton に近い production 構成へのリアーキテクチャ。元の net/http + html/template + internal/store 中心のコードが、routing/handler/view/form/SSE だけでなく persistence/auth/test/storybook/API 境界までどう変わったかを整理する。
-prev: ../2026-12-04-claude-code-stop-hook-issue-refs.md
 ---
 
 # Laravel Go を入れたら構成ごと変わった — strangler migration から laravel-go らしいリアーキテクチャへ

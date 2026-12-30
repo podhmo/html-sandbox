@@ -1,7 +1,6 @@
 ---
 title: 耐えかねて番号付きリストを実装した
 description: tinymarkdown で N. の番号付きリストを許可した記録。/preview 用の文書を他の AI に書かせると、禁止を指定しても番号付きリストを出力してくるので、parser 側で受け入れることにした。Go と MoonBit 両方の実装・描画の変更と検証の結果。次は * の強調を直す normalizer の予定。
-prev: 2026-11-07-delaunay-voronoi.md
 ---
 
 # 耐えかねて番号付きリストを実装した

@@ -1,7 +1,6 @@
 ---
 title: modern-web-guidance の 208 本から no-JS MPA に効く 10 本を選び、子エージェントに 1 本ずつ実装させた
 description: go-classic-mpa-sample に modern-web-guidance スキルと todo-md スキルを入れ、カタログの 208 ガイドから TODO を選定してオーケストレーターとして子エージェントに実装・レビュー・マージさせた記録。選定で意識した要不要の基準、マージごとに有効になったブラウザ機能、途中で詰まった点を残す。
-prev: ../2026-11-12-slops-feature-metrics.md
 ---
 
 # modern-web-guidance の 208 本から no-JS MPA に効く 10 本を選び、子エージェントに 1 本ずつ実装させた

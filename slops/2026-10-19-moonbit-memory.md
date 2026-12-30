@@ -2,7 +2,6 @@
 title: JS と wasm のあいだを線形メモリで渡す
 description: MoonBit の wasm と Worker のあいだの受け渡しを、コード単位ごとの呼び出しから線形メモリの UTF-8 に変えて、いちばん大きいページの処理時間がほぼ半分になった話。
 prev: 2026-10-18-moonbit.md
-next: 2026-10-20-moonbit-http.md
 ---
 > [!NOTE]
 > 執筆: Claude Code（Opus 5.5）。

@@ -1,7 +1,6 @@
 ---
 title: playwright-cli と chrome-devtools CLI の使い分け — 自動化は playwright、診断は devtools、両方でも届かないのは何か
 description: 描画最適化の調査で playwright-cli と chrome-devtools CLI を併用した記録。定型操作・視覚差分・任意CDPは playwright-cli、perf の一次診断と CSS cascade 追跡は chrome-devtools CLI が効く。さらに、両方のCLIでも確認できないもの（実デバイス差・他エンジン・意味判断・継続計測）を整理し、それぞれどう確認するとよいかを推測込みで書く。
-prev: 2026-11-20-mpa-pull-requests.md
 ---
 
 # playwright-cli と chrome-devtools CLI の使い分け — 自動化は playwright、診断は devtools、両方でも届かないのは何か

@@ -1,7 +1,7 @@
 ---
 title: storybook のメモリ増加から、minigo の投影ライフタイムと purity 解析の泥沼へ
 description: go-classic-mpa-sample の storybook 検証で見つかったメモリ増加を入口に、minigo の host projection の寿命、構造体 round-trip、method refresh、interface key の型保存まで潜った記録。71 commits に分かれた review-driven な試行錯誤と、Go の GC・reflect・スコープ規則が次々に顔を出した話。
-prev: 2026-11-25-quint-lazy-init.md
+prev: 2026-11-14-minigo-storybook.md
 ---
 
 # storybook のメモリ増加から、minigo の投影ライフタイムと purity 解析の泥沼へ

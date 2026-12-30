@@ -1,7 +1,6 @@
 ---
 title: Gom に defer を入れずに、defer が解いていた問題を解く — Scope の設計・実装・見つかったこと
 description: Go の defer は何を解いているのかを Go 標準ライブラリで数え、Gom ではそれを明示的なスコープハンドル Scope として解いた。インタビューで決めた論点、静的な脱出検査とその修飾 @noescape、生成 Go をネイティブの defer に落とす最適化、実装とレビューで見つかった穴、まだ足りないものをまとめる。
-prev: ../2026-11-21-ghost-function-in-report.md
 ---
 
 # Gom に defer を入れずに、defer が解いていた問題を解く

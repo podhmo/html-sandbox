@@ -1,7 +1,6 @@
 ---
 title: figure-docs 150図の写経から、svg-gen に curve / connector / text / chart を足した記録
 description: issue #200 の調査として figure-docs の business/dev references 150図を svg-gen で写経し、不足していた必須級4機能を stacked PR で実装した。手書きの path 文字列や baseline 計算を書き手へ戻さないために、どういう記述が必要になり、どういう表示ができるようになったかを、colorfulな生成図と検証結果つきで残す。
-prev: 2026-11-27-minigo-memory-projection.md
 ---
 
 # figure-docs 150図の写経から、svg-gen に curve / connector / text / chart を足した記録
