@@ -1,6 +1,7 @@
 ---
 title: zuruはGoでタスクを書くagent-firstなタスクランナー — JSONLイベントで読む実行の形
 description: podhmo/zuru をリポジトリ未読の読者向けに紹介する。Taskfile.go に Go の関数でタスクを書き、minigo が interpret し、実行結果を JSONL event stream として読むコンセプトと、init/list/run、依存実行、コマンド出力、dry-run、エラー分類の実例を整理する。
+audience: developers
 prev: 2026-12-14-consumer-defined-interfaces.md
 ---
 

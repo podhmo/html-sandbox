@@ -1,6 +1,7 @@
 ---
 title: endで閉じるScheme――SRFI 292 LameとRhombusの文法比較
 description: SRFI 292 Lameのdraftを読み、Rationaleが比較対象に挙げるSRFI 49/105/110/119、周辺reader SRFI、WIP実装がimportするSRFI 1/13/26/253を確認しながら、行指向・明示的end・let行・if-but・doブロックの具体例をScheme相当形つきで解説する。Racket側はRhombusに絞り、shrubbery notationとenforestationの2段構え、インデント、infix、条件分岐、局所束縛の違いを比較するAI-written bundle。
+audience: developers,niche
 ---
 
 # endで閉じるScheme――SRFI 292 LameとRhombusの文法比較
