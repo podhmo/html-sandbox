@@ -70,7 +70,7 @@ it does not mean the opposite audience. In particular, do not use
 use `self` merely because the article is a note.
 
 Do not add `form`. It remains a design candidate, but the first-stage list
-uses only `audience` and the automatic size and bundle labels.
+uses only `audience` and the automatic size, bundle, and series labels.
 
 ## Series navigation metadata
 

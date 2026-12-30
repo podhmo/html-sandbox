@@ -294,10 +294,14 @@ test "post list labels" {
   let long = repeated("x", 5000)
   let posts = load_posts([
     (
-      "2026-10-14-x.md", "---\naudience: developers,niche\n---\n# x\n\n\{long}",
+      "2026-10-14-x.md",
+      "---\naudience: developers,niche\nnext: 2026-10-01-old.md\n---\n# x\n\n\{long}",
     ),
+    ("2026-10-01-old.md", "# old"),
   ])
-  assert_eq(posts[0].list_labels(), ["開発者向け", "狭め", "中くらい"])
+  assert_eq(posts[0].list_labels(), [
+    "開発者向け", "狭め", "中くらい", "続きもの",
+  ])
 }
 
 ///|
@@ -336,7 +340,7 @@ test "slops list labels render as tags" {
   let body = s.render("/slops/").body.text()
   assert_true(
     body.contains(
-      "<time datetime=\"2026-10-19\">2026-10-19</time> <span class=\"post-label\">開発者向け</span> <span class=\"post-label\">狭め</span> <span class=\"post-label\">短い</span>",
+      "<time datetime=\"2026-10-19\">2026-10-19</time> <span class=\"post-label\">開発者向け</span> <span class=\"post-label\">狭め</span> <span class=\"post-label\">短い</span> <span class=\"post-label\">続きもの</span>",
     ),
   )
 }

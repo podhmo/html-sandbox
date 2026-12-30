@@ -151,12 +151,19 @@ func TestLengthLabel(t *testing.T) {
 
 func TestPostListLabels(t *testing.T) {
 	posts, err := LoadPosts(fstest.MapFS{
-		"2026-10-14-x.md": file("---\naudience: developers,niche\n---\n# x\n\n" + strings.Repeat("x", 5000)),
+		"2026-10-14-x.md":   file("---\naudience: developers,niche\nnext: 2026-10-01-old.md\n---\n# x\n\n" + strings.Repeat("x", 5000)),
+		"2026-10-01-old.md": file("# old"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := strings.Join(postListLabels(posts[0]), ","), "開発者向け,狭め,中くらい"; got != want {
+	var x Post
+	for _, p := range posts {
+		if p.Slug == "x" {
+			x = p
+		}
+	}
+	if got, want := strings.Join(postListLabels(x), ","), "開発者向け,狭め,中くらい,続きもの"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
