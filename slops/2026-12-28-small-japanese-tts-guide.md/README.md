@@ -1,6 +1,7 @@
 ---
 title: 754バイトまで小さくなる声――小型日本語TTSの仕組みと系譜
 description: フルTTSの構造を前提に、小型日本語TTSについてtiny-voca、chibi-tts、mame-tts、kome-tts、Koyori、awa-tts、Irodori-TTSの公開資料を読み合わせ、パイプライン、蒸留、量子化、辞書外注、entropy圧縮、サイズ計算の罠を自己完結的に解説するAI-written bundle。
+audience: developers,niche
 ---
 
 # 754バイトまで小さくなる声――小型日本語TTSの仕組みと系譜

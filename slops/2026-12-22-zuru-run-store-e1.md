@@ -1,6 +1,7 @@
 ---
 title: 過去の実行ログを読めるとagentの成功率は上がるのか — zuruのrun storeを72 episodesで測った
 description: zuruのrun storeを持つagentとstdoutだけを読めるagentを、同じ壊れたtask workspaceとhidden oracleで比較した記録。過去の実行ログはrerun-failed系の成功率を上げた一方、成功episode conditionalのtoken/bytesは下がらなかった。model callにはSarashina APIを使った。
+audience: developers,niche
 prev: 2026-12-20-zuru-jsonl-task-runner.md
 ---
 

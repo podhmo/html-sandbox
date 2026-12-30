@@ -1,3 +1,7 @@
+---
+audience: self,developers
+---
+
 # PR がマージされるまで待って、と言われたら。gh event listen を試す
 
 > [!NOTE]

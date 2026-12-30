@@ -1,6 +1,7 @@
 ---
 title: Markdown 用に軽量化した Zed を、iTerm2 + herdr 経由の Cmd+クリックで開く
 description: Zed の軽量化設定から始まり、herdr を挟んだ iTerm2 で相対パスが https:// に飛ぶ原因と、Smart Selection と herdr-open、macOS の open 関連付けで解決するまでの記録。
+audience: self,developers,niche
 ---
 
 # Markdown 用に軽量化した Zed を、iTerm2 + herdr 経由の Cmd+クリックで開く
