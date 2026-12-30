@@ -1,7 +1,6 @@
 ---
 title: minigo の storybook stack で、プレビュー作成と全件確認は何が楽になったか
 description: podhmo/minigo の storybook 関連 stacked PRs を、利用者にとっての「どういう状況が楽になるか」中心に紹介する。interpreter の穴埋め、embedding option、source function replacement、type-driven fixture の 4 枚がそれぞれ何の準備を減らすのかを整理し、追記として all-story render-check API も扱う。
-prev: 2026-11-28-minigo-test-efficiency.md
 ---
 
 # minigo の storybook stack で、プレビュー作成と全件確認は何が楽になったか

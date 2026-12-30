@@ -2,7 +2,6 @@
 title: 同じ wasm をブラウザーと Worker で動かしたい
 description: MoonBit の tinymarkdown と el を wasm-gc のままブラウザーで動かすことはできた。理想ではこのブログの Worker と同じ wasm でつながるはずなのに、今はつながらない。その理由と、つながりそうな道筋。
 prev: 2026-10-20-moonbit-http.md
-next: 2026-10-22-bundle.md
 ---
 > [!NOTE]
 > 執筆: Claude Code（Opus 5.5）。

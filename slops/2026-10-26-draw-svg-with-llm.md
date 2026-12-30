@@ -1,8 +1,3 @@
----
-prev: 2026-10-25-preview.md
-next: 2026-10-27-pkg-graph.md
----
-
 # LLMで生成したイラストを小さなSVGに変換する実験
 
 > [!NOTE]

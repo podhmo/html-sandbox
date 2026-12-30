@@ -53,7 +53,7 @@ fn audience_label(audience : String) -> String {
 ///|
 /// Post::list_labels are the small metadata labels of a slops list card:
 /// the author-chosen audience first, then the computed size, bundle shape,
-/// and whether the article belongs to a series.
+/// and whether curated navigation connects it to a series.
 fn Post::list_labels(self : Post) -> Array[String] {
   let labels = []
   for a in self.audience {

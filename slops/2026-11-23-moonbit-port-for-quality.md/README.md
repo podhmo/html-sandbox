@@ -1,7 +1,6 @@
 ---
 title: MoonBitへの書き換えで品質を上げるためにすること
 description: TypeScript 製の SVG 図形キットを MoonBit に移植した作業を題材に、「形の写し直し」ではなく「言語の仕組みで不変条件を押し上げる」ために何をするかを整理する。enum + match で状態数を型に落とす、Option で sentinel を消す、.mbtx の import 制約や Option 引数の記述コストなどの落とし穴、そしてこの作業を人間が頼むならどうプロンプトとステップを組むか。
-prev: ../2026-11-23-repl-completion.md
 ---
 
 # MoonBitへの書き換えで品質を上げるためにすること

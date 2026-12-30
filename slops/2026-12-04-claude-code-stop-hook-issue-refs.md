@@ -2,7 +2,6 @@
 title: Claude Code の Stop hook で #NNNNN から issue タイトルと state を出すまで
 description: 応答中の #NNNNN を LLM の注意を使わずに解決するため、Stop hook の systemMessage でタイトル・state・URL を表示する仕組みを作った経緯。transcript_path が空振りする問題、OSC 8 が消える経路、Stop says 欄で改行や Markdown がどう扱われるかを整理する。
 audience: self,developers,niche
-prev: 2026-11-28-minigo-storybook-preview-stack.md
 ---
 
 # Claude Code の Stop hook で #NNNNN から issue タイトルと state を出すまで

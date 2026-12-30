@@ -1,7 +1,6 @@
 ---
 title: minigo を clone して組み込み、sqlite なしで全ページをモック表示する storybook を no-JS MPA に立てた
 description: go-classic-mpa-sample に unstable な minigo をローカル clone で取り込み、examples/storybook を参考に cmd/storybook を作り、全 10 story の描画確認・再起動不要の編集ループ・モバイル幅のビューポート切替まで積んだ記録。stacked PRs 4 本と minigo へのフィードバック issue、もっと良くする方向を残す。
-prev: ../2026-11-14-mpa-modern-web-guidance.md
 ---
 
 # minigo を clone して組み込み、sqlite なしで全ページをモック表示する storybook を no-JS MPA に立てた

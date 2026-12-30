@@ -2,9 +2,9 @@
 // posts/ or slops/ — from the repository's history: every *.md file or
 // *.md directory directly under it, in the order git added it, the most
 // recently added first. The blog lists same-day articles by this order
-// (it packs the result as a ".order" file), and tools/slops-nav builds
-// its chain by it. Without git — no binary, not a repository, no
-// history — it returns nothing and callers fall back to name order.
+// (it packs the result as a ".order" file). Without git — no binary,
+// not a repository, no history — it returns nothing and callers fall
+// back to name order.
 // tools/article-order.sh is the shell twin of this package for the pack
 // scripts.
 package gitorder

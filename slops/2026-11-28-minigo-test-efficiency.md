@@ -1,7 +1,6 @@
 ---
 title: minigo test を速くしたとき、何を共有し何を分けたか
 description: minigo test の in-process 化と difffuzz 並列化で何が速くなったのか、なぜ速くなったのか、どこに使えてどこに使えないのかを整理する。shared state にすると速いが意味が変わる、という当たり前で厄介な境界と、tagged オプションの余談。
-prev: 2026-11-27-svg-gen-figure-docs-required.md
 ---
 
 # minigo test を速くしたとき、何を共有し何を分けたか

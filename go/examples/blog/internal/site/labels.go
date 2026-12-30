@@ -48,7 +48,7 @@ func parseAudience(name, value string) ([]string, error) {
 
 // postListLabels are the small metadata labels of a slops list card: the
 // author-chosen audience first, then the computed size, bundle shape, and
-// whether the article belongs to a series.
+// whether curated navigation connects it to a series.
 func postListLabels(p Post) []string {
 	labels := make([]string, 0, len(p.Audience)+3)
 	for _, a := range p.Audience {
