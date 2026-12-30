@@ -30,6 +30,13 @@ when a reusable instruction for another LLM is needed.
 - Do not rely on other emphasis, `![]()` images, `data:` images,
   Mermaid rendering, or syntax highlighting. Explain or simplify instead
   of extending the renderer as part of an article-writing task.
+- Footnotes are supported: write `[^label]` in the text and a definition
+  line `[^label]: text` anywhere in the document (conventionally at the
+  end). Numbering follows the order of first reference, not definition
+  position. See the implementation-notes article
+  [2026-10-31-footnotes](../../../slops/2026-10-31-footnotes.md) for the
+  exact edge behavior (undefined references stay literal, unreferenced
+  definitions are dropped, bundle members are numbered per document).
 - Front matter, if used, is simple `key: value`, not general YAML.
   Only `title`, `description`, `audience`, `prev`, and `next` are allowed.
   Give a single-file article or bundle face a title there or in a `#`
