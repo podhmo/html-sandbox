@@ -47,50 +47,6 @@
 - [ ] **slops-nav が同じ日付の既存記事で prev/next の食い違いを 22 件報告する**: `cd tools/slops-nav && go run . ../../slops`
   が 10-24〜10-29 と 11-05 の同日記事について、git の追加順（`go/pkg/gitorder`）と front matter の prev/next が
   合わないと報告する（2026-11-07 時点、新しい記事とは無関係）。`-w` で直すか、並びが意図どおりなら追加順の判定側を見直すかを決める。
-- [x] **fragment link 遷移後の見出しが sticky header に隠れる**: `/slops/css-cascade-layers` の bundle 内 link で確認。
-  site header が `position: sticky` のため、anchor 遷移直後は対象見出しの上部が隠れる。見出しに `scroll-margin-top` を付けるか、
-  header 高さを変数化して全ページで確認する（[PR #228](https://github.com/podhmo/html-sandbox/pull/228)）。
-- [x] **slops の Markdown を整える normalizer を作る**: `*` の太字・強調（`**bold**`、`*em*`）は
-  write-slops で禁止しているが、AI の出力に残りやすい。lint で見つけて書き直させるのではなく、
-  gofmt のように通すだけで `*` の強調を外した文に直す normalizer を作る（`* ` のリスト記号はそのまま）。
-  できたら write-slops のスキルに、記事を書いたあと（`/preview` 用の Markdown も含む）に
-  これをかけるという指定を足す（[issue #142](https://github.com/podhmo/html-sandbox/issues/142)）。
-  - [x] SVG のコードブロックに ` ```svg ` のラベルを補う: `/preview` に渡す tinymarkdown を AI との対話で
-    作らせると、指定があってもフェンスの `svg` ラベルが漏れることが多い（ラベルがないと画像にならずコードとして出る）。
-    中身が `<svg` で始まるラベルなしのフェンスに `svg` を付ける。
-- [x] **モバイルで長いインラインコードが横スクロールを起こす**: pico が `code` を
-  inline-block にするため、空白のないパスなどが本文の幅を超えていた。site.css で
-  `pre` 外の `code` に `overflow-wrap: anywhere` を付けた
-  （[issue #153](https://github.com/podhmo/html-sandbox/issues/153)）。
-- [x] **MoonBit 側に残った sentinel 値とフラグを sum types / Option に寄せる**:
-  [issue #158](https://github.com/podhmo/html-sandbox/issues/158) の対応で
-  `moonbit/` 全体を走査して見つかった未対応の候補。判定基準と「enum にしない
-  もの」の線引きは[記事](slops/2026-11-11-moonbit-sum-types.md)に整理済み。
-  - [x] `links.mbt` の `Ref` が無い `scheme`/`query`/`fragment` を `""` で保持
-    → `String?`（`priv` なので `Ref::parse` と `resolve` の中で完結する）
-  - [x] `nav.mbt` の `page_title` の `""` 返しと `views.mbt` の
-    `PageMeta.title` の `""`（トップページ）→ `String?`
-  - [x] `worker.mbt` と adapter-abi 各種が「未ロード/ロード済み」を `base_url`
-    と `site` の2変数の同期で表現 → `Unloaded | Loaded(base~, result~)` enum
-  - [x] `inline.mbt` の `closing_run` と `tinymarkdown.mbt` の
-    `nest_items(parent=-1)` の `-1` → `Int32?`
-  - [x] 弱い候補の結論: `Post.members`/`Doc.members` は `Array[Member]` のまま。
-    空はパターンマッチ（`is [face, ..]` / `is []`）で表せるので `Option` 化は
-    しない（`ItemList?` は `kind` 無しに空を作れないので必要だった）。`router`
-    の `Route.subtree : Bool` も固有フィールドを持たないので見送り
-- [x] **sum types の指針に照らして残った MoonBit の候補を直す**:
-  [指針](slops/2026-11-11-moonbit-sum-types.md/01-guidelines.md)の末尾の表で
-  「候補」とした2件。どちらも1つの状態が型の違う2か所に分かれている形
-  （指針の「どの構造を」2）。振る舞いは変えず、`make check` と `make compare` で確かめる。
-  - [x] `pkg/http/router.mbt`: `Route.subtree : Bool` と `Segment` の `End`/`Rest` が
-    どれもパターン末尾の形を表し排他。`Tail { Exact; End; Subtree; Rest(String) }`
-    に畳み、`match_path` の末尾判定の if 連鎖と `rank` を match にする。上の #158 の
-    項目で `subtree` を見送った判断を、排他性の観点で覆すもの
-  - [x] `pkg/tinymarkdown/tinymarkdown.mbt` の `scan`: `Pending` が非空なのは
-    `Mode::Normal` のときだけなので `Normal(Pending)` の payload にする。あわせて
-    `Code`/`Footnote` を閉じる処理が閉じる行と入力の終わりの2か所にあるのを
-    `close(mode)` に寄せる（指針の state machine 4）。`Code.info` の `""` → `None`
-    変換の重複も消える
 - [ ] **隠れたキャラクター・文書構造を検査する自作 lint を作る**: slops 記事への
   yomiyasu lint 適用で、文レベルの欠陥は候補に出るが文書レベル（網羅的対称・
   足場構造・一様リズム）は届かないことが分かった。文単位は Zonder の hidden
@@ -104,31 +60,6 @@
     文書構造メトリクス）を執筆者別に集計し、分ける力があるか眺める。
     分離度が見えた特徴量だけを lint の規則候補にする。
     [issue #172](https://github.com/podhmo/html-sandbox/issues/172)
-- [x] **svg-gen に figure-docs の必須級機能を入れる**: business/dev references
-  150 図の probe で見えた不足のうち、raw な座標・制御点・baseline 計算を
-  書き手へ戻す 4 件を入れる。優先度と対象図の分類は
-  [優先度分類](docs/sketch/ja/figure-docs-svg-gen-priority.md)、監査は
-  [不足機能のメモ](docs/sketch/ja/figure-docs-svg-gen-audit.md)を参照
-  （[issue #200](https://github.com/podhmo/html-sandbox/issues/200)）。
-  - [x] **typed curve/path builder と curve-aware lint を作る**: move/line/
-    cubic/quadratic/arc/close を型付きで組み、endpoint/control point から
-    bounds を推定する。`check.mbtx` が C/S/Q/A を検査できるようにする。
-  - [x] **connector/arrowhead/port/edge label を作る**: closed triangle head、
-    orthogonal elbow、shape edge 上の port、connector 上の label anchor を入れる。
-  - [x] **baseline-aware な text measurement/placement を作る**: text block の
-    bbox を扱い、shape/edge の上下左右へ baseline を意識して label を置けるようにする。
-  - [x] **basic chart builder を作る**: column/bar（grouped/stacked/diverging）、
-    area/band、pie/donut slice をデータから組めるようにする。
-- [x] **slops 一覧にタグ風のメタデータを表示する**: 第一段階では description と `form` を出さず、
-  `audience`、分量、bundle、続きものをタグ風に並べる。`audience` を front matter に入れられるようにし、
-  Go と MoonBit の両方で同じ表示にする。設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md) の
-  「追記: 第一段階の表示方針」を参照。
-- [x] **write-slops に audience メタデータの指針を追加する**: 新しい slops を書くときに
-  `audience` の固定語彙（`self`、`developers`、`niche`、`general`）をどう選ぶか、未指定のままにしてよい条件を
-  スキルへ足す。`form` は第一段階では使わない。設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md)。
-- [x] **既存の slops 記事に audience メタデータを付ける**: 一覧表示と loader の対応が入ったあと、
-  直近の記事と代表例から `audience` を付ける。全件 backfill は必須にせず、付けながら語彙の使いやすさを確かめる。
-  設計は [slops-list-labels.md](docs/sketch/ja/slops-list-labels.md)。
 
 ### Future work
 
