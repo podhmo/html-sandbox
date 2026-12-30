@@ -165,9 +165,17 @@ error[E0301]: non-exhaustive match on `Verdict`
     |                                               ^^^^^^^^^
 ...
     |  patterns not covered:
+    |    Empty
+    = help: add the missing arms (placeholder)
+
+error[E0301]: non-exhaustive match on `Verdict`
+   --> main.gom:29:50
+    |
+29  | fn describe (s: String) (v: Verdict) -> String = match v {
+...
 ```
 
-Go で tag つき構造体や列挙もどきに状態を足したとき「全部の `switch` を思い出す」のは人間の仕事だった。ここではコンパイラが、判断を更新すべき場所を指名してくる。これが why.md の「網羅的な `match` が抜けている分岐箇所を報告する」の具体的な姿で、状態遷移を扱うコンポーネントで効いてくる性質。
+Go で tag つき構造体や列挙もどきに状態を足したとき「全部の `switch` を思い出す」のは人間の仕事だった。ここではコンパイラが、判断を更新すべき場所 — `tally` と `describe` の両方 — をすべて指名してくる。これが why.md の「網羅的な `match` が抜けている分岐箇所を報告する」の具体的な姿で、状態遷移を扱うコンポーネントで効いてくる性質。
 
 ### 本題: jobsm — 標準入力を読む状態機械
 
