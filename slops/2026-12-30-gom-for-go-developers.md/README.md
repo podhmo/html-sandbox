@@ -215,7 +215,7 @@ final: Failed ~reason: "c" ~attempts: 3
 素直に通ったものも多かったが、摩擦はちゃんとあった。正直な記録:
 
 - `Go.Slice.of_list` がない。Go 側で `strings.Fields` が返すスライスを `Go.Slice.to_list` で `List` にする逆方向が必要になり、存在を推測で `of_list` `from_list` と試して両方 E0201（`Go.Slice` has no member）を食らった。`gom info Go.Slice` で見ると conversions は `to_list` の片方向しか登録されていない。ここで一度「List から Go スライスへは変換できないのか」と思ったが、別途試すと `strings.Join (xs, ", ")` に `List String` の値がそのまま渡せる — 関数呼び出しの境界では暗黙に変換される。つまり変換関数がなくて困る場面は少なく、`to_list` は Gom 側でパターンマッチするための入口と割り切ればよい。推測で API を書くのではなく `gom info` に聞くのが正しい手順だった
-- `gom run main.gom` は兄弟ファイルをコンパイルしない。パース側を `io.gom` に分けたら `undefined name parse_event` になった。`gom run main.gom io.gom` と全部のファイルを渡すと動く。1ディレクトリ1パッケージのモデルなのに run はファイル単位、というのは初見では意外だった
+- `gom run main.gom` は兄弟ファイルをコンパイルしない。パース側を `io.gom` に分けたら `undefined name parse_event` になった。`gom run main.gom io.gom` と全部のファイルを渡すと動く。当初は「1ディレクトリ1パッケージなのに意外」と書いたのだが、これは正確ではない — `go run main.go` もファイル指定では兄弟を見ず（`undefined` になり、`go run .` のパッケージ指定なら見える）、`gom run` はこの Go 側のセマンティクスをそのまま引き継いでいる。Go 開発者にはむしろ馴染みの挙動で、ファイルを列挙するかパッケージとして扱うかの対応関係まで同じと考えてよい
 - 逆に `gom run probe.gom` 単発でも、ディレクトリに他の `.gom` があると go build の段階で `main redeclared` になる。リンクはディレクトリ単位で行われるらしい。実験用の probe ファイルは別ディレクトリに置く必要があった
 - `${state}` の文字列補間は直和型にも効き、`Running ~attempt: 1` のような Gom 風の表記で出る。専用の describe 関数を書く覚悟をしていたのでこれは嬉しい誤算。デバッグ出力が無料で読める
 - `strings.Cut` のような3値返しはタプルとして `("crash", reason, true)` とパターンマッチできた。Go の複数返り値の写像が素直
