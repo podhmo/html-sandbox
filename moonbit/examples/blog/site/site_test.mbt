@@ -694,6 +694,7 @@ test "favicon and site.css" {
     Some("public, max-age=31536000, immutable"),
   )
   assert_true(res.body.text().contains("body > header"))
+  assert_true(res.body.text().contains("scroll-margin-top"))
 }
 
 ///|
