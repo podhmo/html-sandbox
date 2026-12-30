@@ -31,8 +31,9 @@ when a reusable instruction for another LLM is needed.
   Mermaid rendering, or syntax highlighting. Explain or simplify instead
   of extending the renderer as part of an article-writing task.
 - Front matter, if used, is simple `key: value`, not general YAML.
-  Only `title`, `description`, `prev`, and `next` are allowed. Give a
-  single-file article or bundle face a title there or in a `#` heading.
+  Only `title`, `description`, `audience`, `prev`, and `next` are allowed.
+  Give a single-file article or bundle face a title there or in a `#`
+  heading.
 - Turn repository, issue, and pull-request references into Markdown
   links the reader can follow — a bare `owner/repo` or `#123` in prose
   does not autolink. Use `[podhmo/minigo](https://github.com/podhmo/minigo)`,
@@ -40,6 +41,36 @@ when a reusable instruction for another LLM is needed.
   `[#65](https://github.com/podhmo/html-sandbox/issues/65)` shapes.
   Repeat the link when the same reference comes up again later in the
   article rather than only on first mention.
+
+## Audience metadata
+
+A slops article may carry one `audience` line in its front matter. The
+value is a comma-separated list of fixed positive markers, written in the
+order they should be read:
+
+| marker | use when |
+| - | - |
+| `self` | the future author or the author's own working environment is the first reader |
+| `developers` | the article assumes a software development context |
+| `niche` | reading it well needs interest in a specific repository, technology, or problem |
+| `general` | it can be read without being in a technical profession or having specific prerequisites |
+
+The markers are independent, not a partition. A debugging note for the
+author's own repository can be `audience: self,developers,niche`; a
+general software technique can be only `audience: developers`. `general`
+and `niche` rarely meet, but a narrow subject explained for a broad
+readership may carry both.
+
+Use a marker only as a positive claim. Leave `audience` out when no marker
+is honestly useful, when the article is being labelled only because empty
+metadata feels wrong, or when the choice depends on forcing a borderline
+classification. Missing metadata means only that no audience was claimed;
+it does not mean the opposite audience. In particular, do not use
+`general` as the default for everything that is not `niche`, and do not
+use `self` merely because the article is a note.
+
+Do not add `form`. It remains a design candidate, but the first-stage list
+uses only `audience` and the automatic size, bundle, and series labels.
 
 ## Try SVG illustrations in slops articles
 
