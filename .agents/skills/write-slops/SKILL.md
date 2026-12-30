@@ -70,7 +70,17 @@ it does not mean the opposite audience. In particular, do not use
 use `self` merely because the article is a note.
 
 Do not add `form`. It remains a design candidate, but the first-stage list
-uses only `audience` and the automatic size, bundle, and series labels.
+uses only `audience` and the automatic size and bundle labels.
+
+## Series navigation metadata
+
+`prev` and `next` are semantic navigation links, not publication-order
+metadata. Add one only when the target is genuinely part of the same line of
+thought — a prerequisite, continuation, or deliberate sequel. Never derive
+one from the chronologically adjacent article, backfill links across slops,
+or require reciprocal pairs. Missing metadata means only that no curated
+relation exists. A follow-up usually needs only `prev`; use `next` only when
+that forward path is maintained deliberately.
 
 ## Try SVG illustrations in slops articles
 
