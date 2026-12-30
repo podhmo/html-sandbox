@@ -222,8 +222,8 @@ final: Failed ~reason: "c" ~attempts: 3
 
 素直に通ったものも多かったが、摩擦はちゃんとあった。正直な記録:
 
-- `Go.Slice.of_list` がない。Go 側で `strings.Fields` が返すスライスを `Go.Slice.to_list` で `List` にする逆方向が必要になり、存在を推測で `of_list` `from_list` と試して両方 E0201（`Go.Slice` has no member）を食らった。別途試すと `strings.Join (xs, ", ")` には `List String` がそのまま渡せる — 関数呼び出しの境界では暗黙に変換される。つまり変換関数がなくて困る場面は少ない。これは欠落ではなく copy/ownership の見通しを保つ意図的な設計だと、作者に教えてもらった [1]。推測で API を書くのではなく `gom info` や interop リファレンスに聞くのが正しい手順だった
-- `gom run main.gom` は兄弟ファイルをコンパイルしない。パース側を `io.gom` に分けたら `undefined name parse_event` になった。`gom run main.gom io.gom` と全部のファイルを渡すと動く。当初は「1ディレクトリ1パッケージなのに意外」と書いたのだが、これは正確ではない — この挙動は `go run` のファイル指定モードを引き継いだもので、Go 開発者にはむしろ馴染みの挙動だと作者に指摘された [2]。言われて `go run` 側でも確かめると、`go run main.go` は兄弟の関数を `undefined` とし、`go run .` や `go run main.go other.go` では見える。対応関係も同じで、`gom run ./`（または `gom run .`）のパッケージ指定なら兄弟ファイル込みで動くことも実際に確認した
+- `Go.Slice.of_list` がない。Go 側で `strings.Fields` が返すスライスを `Go.Slice.to_list` で `List` にする逆方向が必要になり、存在を推測で `of_list` `from_list` と試して両方 E0201（`Go.Slice` has no member）を食らった。別途試すと `strings.Join (xs, ", ")` には `List String` がそのまま渡せる — 関数呼び出しの境界では暗黙に変換される。つまり変換関数がなくて困る場面は少ない。これは欠落ではなく copy/ownership の見通しを保つ意図的な設計だと、作者に教えてもらった[^slice]。推測で API を書くのではなく `gom info` や interop リファレンスに聞くのが正しい手順だった
+- `gom run main.gom` は兄弟ファイルをコンパイルしない。パース側を `io.gom` に分けたら `undefined name parse_event` になった。`gom run main.gom io.gom` と全部のファイルを渡すと動く。当初は「1ディレクトリ1パッケージなのに意外」と書いたのだが、これは正確ではない — この挙動は `go run` のファイル指定モードを引き継いだもので、Go 開発者にはむしろ馴染みの挙動だと作者に指摘された[^gorun]。言われて `go run` 側でも確かめると、`go run main.go` は兄弟の関数を `undefined` とし、`go run .` や `go run main.go other.go` では見える。対応関係も同じで、`gom run ./`（または `gom run .`）のパッケージ指定なら兄弟ファイル込みで動くことも実際に確認した
 - 逆に `gom run probe.gom` 単発でも、ディレクトリに他の `.gom` があると go build の段階で `main redeclared` になる。リンクはディレクトリ単位で行われるらしい。実験用の probe ファイルは別ディレクトリに置く必要があった
 - `${state}` の文字列補間は直和型にも効き、`Running ~attempt: 1` のような Gom 風の表記で出る。専用の describe 関数を書く覚悟をしていたのでこれは嬉しい誤算。デバッグ出力が無料で読める
 - `strings.Cut` のような3値返しはタプルとして `("crash", reason, true)` とパターンマッチできた。Go の複数返り値の写像が素直
@@ -253,12 +253,10 @@ final: Failed ~reason: "c" ~attempts: 3
 - [docs/ja/go-to-gom-migration.md](https://github.com/podhmo/gom/blob/main/docs/ja/go-to-gom-migration.md) — Go からの移行ガイド（日本語）
 - [gom-agent-guide](https://github.com/podhmo/gom/blob/main/skills/gom-agent-guide/SKILL.md) — 構文ツアーとありがちな間違い集。エージェント向けだが人間にも有用
 
-## 脚注
-
-[1] `Go.Slice` と `List` の変換規則について、作者からの説明: トップレベルの `[]T` は immutable な `List` へコピーして境界を渡し、`Go.Slice` はコピーなしの Go 所有ビュー。`to_list` は「Go 所有のビューをスナップショットして Gom 側で `match` する入口」で、逆方向は関数呼び出し境界の暗黙コピーか明示的な `Go.conv` で足りるため `of_list` は置いていない。`of_list` があるとコピーと ownership が隠れて見えにくい、という意図。根拠は [2026-11-04-goconv-list-slice-copies.md](https://github.com/podhmo/gom/blob/main/docs/decisions/2026-11-04-goconv-list-slice-copies.md) と [2026-11-05-go-slice-ops.md](https://github.com/podhmo/gom/blob/main/docs/decisions/2026-11-05-go-slice-ops.md)、利用手順は [go-interop.md](https://github.com/podhmo/gom/blob/main/skills/gom-agent-guide/references/go-interop.md)。
-
-[2] `gom run` の兄弟ファイル非包含について、作者からの指摘: `go run` も `./` を指定せず `./main.go` のファイル指定だと兄弟ファイルを見ない。つまり `gom run` のこの挙動は Go 側のセマンティクスをそのまま引き継いでおり、Gom 独自の意外さではない。ファイルを列挙するかパッケージとして扱うかの対応関係は Go と同じ、と考えてよい。
-
 ## この記事の出処と注意
 
 この記事は AI が書いた。情報源は2種類ある。「Go で嬉しいこと」「全体を書き換えない」「採用パス」といった適性の話は [podhmo/gom](https://github.com/podhmo/gom) の README・docs/why.md からの引用・要約で、筆者が実用開発で検証した主張ではない。一方「実際に作ってみた」の章と、そこから導いた「ちょうど良い課題」の経験則は、この記事のために main ブランチ（v0.2.0 以降の開発版）からビルドしたツールチェーンで実際に書いて動かした結果の転記で、試行錯誤の記録は実際に踏んだ順のまま書いている。どちらの種類の記述かは章ごとに判別できるようにした。チュートリアル由来のコード例は、そのままの形か縮約した形で引用している。v0.2.0 時点の情報で、開発中の言語なので最新の仕様はリポジトリ側を確認してほしい。
+
+[^slice]: `Go.Slice` と `List` の変換規則について、作者からの説明: トップレベルの `[]T` は immutable な `List` へコピーして境界を渡し、`Go.Slice` はコピーなしの Go 所有ビュー。`to_list` は「Go 所有のビューをスナップショットして Gom 側で `match` する入口」で、逆方向は関数呼び出し境界の暗黙コピーか明示的な `Go.conv` で足りるため `of_list` は置いていない。`of_list` があるとコピーと ownership が隠れて見えにくい、という意図。根拠は [2026-11-04-goconv-list-slice-copies.md](https://github.com/podhmo/gom/blob/main/docs/decisions/2026-11-04-goconv-list-slice-copies.md) と [2026-11-05-go-slice-ops.md](https://github.com/podhmo/gom/blob/main/docs/decisions/2026-11-05-go-slice-ops.md)、利用手順は [go-interop.md](https://github.com/podhmo/gom/blob/main/skills/gom-agent-guide/references/go-interop.md)。
+
+[^gorun]: `gom run` の兄弟ファイル非包含について、作者からの指摘: `go run` も `./` を指定せず `./main.go` のファイル指定だと兄弟ファイルを見ない。つまり `gom run` のこの挙動は Go 側のセマンティクスをそのまま引き継いでおり、Gom 独自の意外さではない。ファイルを列挙するかパッケージとして扱うかの対応関係は Go と同じ、と考えてよい。
