@@ -111,7 +111,7 @@ func TestSlopsListLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, body := get(t, h, "/slops/")
-	want := `<time datetime="2026-10-19">2026-10-19</time> <span class="post-label">開発者向け</span> <span class="post-label">狭め</span> <span class="post-label">短い</span> <span class="post-label">続きもの</span>`
+	want := `<time datetime="2026-10-19">2026-10-19</time> <span class="post-label">開発者向け</span> <span class="post-label">狭め</span> <span class="post-label">短い</span>`
 	if !strings.Contains(body, want) {
 		t.Errorf("body does not contain %q", want)
 	}
