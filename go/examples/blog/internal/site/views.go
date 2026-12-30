@@ -122,9 +122,15 @@ func articleList(env pageEnv, posts []Post, collection, listPath string) pe.Node
 		if p.collection() != collection {
 			continue
 		}
+		info := []pe.Node{pe.Date(p.Date)}
+		if collection == "slops" {
+			for _, label := range postListLabels(p) {
+				info = append(info, pe.Text(" "), el.El(el.Span, el.Attr(el.Class, "post-label"), pe.Text(label)))
+			}
+		}
 		body = append(body, pe.Article(pe.Hgroup(
 			pe.H2(pe.A(postPath(p), linkedTitle(p.Title)...)),
-			pe.P(pe.Date(p.Date)),
+			pe.P(info...),
 		)))
 	}
 	meta := pageMeta{Description: siteDescription, URL: env.BaseURL + listPath, Type: "website"}

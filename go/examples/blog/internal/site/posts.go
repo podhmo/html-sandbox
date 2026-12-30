@@ -21,6 +21,7 @@ type Post struct {
 	Date        time.Time
 	Title       string   // front matter "title", or the first "#" heading
 	Description string   // front matter "description", or the first paragraph
+	Audience    []string // front matter "audience", fixed positive markers
 	Prev        *navItem // front matter "prev", resolved by newSite
 	Next        *navItem // front matter "next", resolved by newSite
 	prevRaw     string   // front matter "prev", as written
@@ -44,7 +45,7 @@ func (p Post) linkBase() string {
 
 // frontMatterKeys are the keys a post or document may set; others are
 // reported as typos.
-var frontMatterKeys = []string{"title", "description", "prev", "next"}
+var frontMatterKeys = []string{"title", "description", "audience", "prev", "next"}
 
 // checkMeta reports a key of meta that is not in frontMatterKeys.
 func checkMeta(name string, meta map[string]string) error {
@@ -122,7 +123,11 @@ func LoadPosts(fsys fs.FS) ([]Post, error) {
 		if description == "" {
 			description = firstParagraph(doc.Children)
 		}
-		posts = append(posts, Post{Slug: slug, File: name, Date: date, Title: title, Description: description, prevRaw: meta["prev"], nextRaw: meta["next"], Doc: doc, Markdown: string(src)})
+		audience, err := parseAudience(name, meta["audience"])
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, Post{Slug: slug, File: name, Date: date, Title: title, Description: description, Audience: audience, prevRaw: meta["prev"], nextRaw: meta["next"], Doc: doc, Markdown: string(src)})
 	}
 	// Posts are listed newest first; same-day ties go to the article
 	// added last per the collection's .order file (orderRanks), then to
@@ -162,7 +167,11 @@ func loadPostBundle(fsys fs.FS, name string, date time.Time, slug string) (Post,
 	if description == "" {
 		description = firstParagraph(face.Doc.Children)
 	}
-	return Post{Slug: slug, File: name, Date: date, Title: title, Description: description, prevRaw: meta["prev"], nextRaw: meta["next"], Doc: face.Doc, Markdown: face.Raw, Members: members}, nil
+	audience, err := parseAudience(face.Source, meta["audience"])
+	if err != nil {
+		return Post{}, err
+	}
+	return Post{Slug: slug, File: name, Date: date, Title: title, Description: description, Audience: audience, prevRaw: meta["prev"], nextRaw: meta["next"], Doc: face.Doc, Markdown: face.Raw, Members: members}, nil
 }
 
 // firstTitle returns the title of the first top-level "#" section.

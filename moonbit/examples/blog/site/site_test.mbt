@@ -166,6 +166,21 @@ test "load posts errors" {
       [("2026-10-14-x.md", "---\ntitel: x\n---\n# x")],
       "unknown front matter key \"titel\"",
     ),
+    (
+      "unknown audience",
+      [("2026-10-14-x.md", "---\naudience: team\n---\n# x")],
+      "unknown audience \"team\"",
+    ),
+    (
+      "empty audience",
+      [("2026-10-14-x.md", "---\naudience: self,\n---\n# x")],
+      "audience has an empty value",
+    ),
+    (
+      "duplicate audience",
+      [("2026-10-14-x.md", "---\naudience: self,self\n---\n# x")],
+      "duplicate audience \"self\"",
+    ),
   ]
   for (name, files, want) in cases {
     let msg = try @site.load_posts(files) catch {
@@ -209,6 +224,14 @@ test "load posts front matter" {
     let p = @site.load_posts([("2026-10-14-x.md", src)])[0]
     assert_eq((p.title, p.description), (title, description), msg=name)
   }
+}
+
+///|
+test "load posts audience" {
+  let posts = @site.load_posts([
+    ("2026-10-14-x.md", "---\naudience: self, developers,niche\n---\n# x"),
+  ])
+  assert_eq(posts[0].audience, ["self", "developers", "niche"])
 }
 
 ///|
